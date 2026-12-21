@@ -1,0 +1,35 @@
+DATA03-ORDER-IDENTITY D5-A Linux self-test evidence (synthetic only)
+Environment: Linux-6.18.64-x86_64-with-glibc2.41; Python 3.13.5; SQLite 3.46.1; nonroot oai
+Final commands (from isolated project root):
+runuser -u oai -- env PYTHONPATH=src python -m unittest discover -s tests/unit -p 'test_order_resolution.py' -v
+test_conflicts_before_read (test_order_resolution.CohortTests.test_conflicts_before_read) ... ok
+test_error_delivery_isolated_and_exact_code (test_order_resolution.CohortTests.test_error_delivery_isolated_and_exact_code) ... ok
+test_limits_before_any_materialization (test_order_resolution.CohortTests.test_limits_before_any_materialization) ... ok
+test_master_read_failure_never_uses_candidate (test_order_resolution.CohortTests.test_master_read_failure_never_uses_candidate) ... ok
+test_new_master_revision_not_cached (test_order_resolution.CohortTests.test_new_master_revision_not_cached) ... ok
+test_no_eligible_still_checks_master_contract (test_order_resolution.CohortTests.test_no_eligible_still_checks_master_contract) ... ok
+test_partial_cancelled_and_completed_and_missing (test_order_resolution.CohortTests.test_partial_cancelled_and_completed_and_missing) ... ok
+test_repeated_observation_not_extra_demand (test_order_resolution.CohortTests.test_repeated_observation_not_extra_demand) ... ok
+test_same_external_key_different_accounts (test_order_resolution.CohortTests.test_same_external_key_different_accounts) ... ok
+test_same_order_independent_shipping_single_actual_read (test_order_resolution.CohortTests.test_same_order_independent_shipping_single_actual_read) ... ok
+test_claim_stage (test_order_resolution.ResolutionTests.test_claim_stage) ... ok
+test_identity_occurrence_and_ordering (test_order_resolution.ResolutionTests.test_identity_occurrence_and_ordering) ... ok
+test_missing_and_invalid_values (test_order_resolution.ResolutionTests.test_missing_and_invalid_values) ... ok
+test_new_repeated_and_confirmation_only (test_order_resolution.ResolutionTests.test_new_repeated_and_confirmation_only) ... ok
+test_partial_quantity_and_no_double_subtraction (test_order_resolution.ResolutionTests.test_partial_quantity_and_no_double_subtraction) ... ok
+test_protected_progress_and_reappearance (test_order_resolution.ResolutionTests.test_protected_progress_and_reappearance) ... ok
+test_tracking_pure_legacy_contract (test_order_resolution.ResolutionTests.test_tracking_pure_legacy_contract) ... ok
+test_unpaid_and_confirmed_cancelled (test_order_resolution.ResolutionTests.test_unpaid_and_confirmed_cancelled) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.318s
+
+OK
+runuser -u oai -- env PYTHONPATH=src python -m unittest discover -s tests/unit -p 'test_product*.py'
+........................................................................
+----------------------------------------------------------------------
+Ran 72 tests in 2.638s
+
+OK
+Initial 17-test run had one failure: test_claim_stage used changed state under identical occurrence; corrected fixture to a new occurrence/version. Conflict checks unchanged. Final test added separate account case and actual management edit. Existing tests unchanged.
+CORE 521 and prior independent replay not executed for D5-A. Windows and independent audit pending. No operational files or API.

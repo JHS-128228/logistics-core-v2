@@ -1,0 +1,13 @@
+QA-04-R1 Windows 사용자 제출 요약 (2026-12-01)
+후보: QA04_R1_REMEDIATION_20261201
+실행 명령: 직전 안내의 unittest discover -s tests\unit -p "test_data0*.py" -v (명령 자체는 이번 사용자 발췌에 없음)
+제출 원문:
+Ran 63 tests in 24.599s
+
+OK
+
+python -X utf8 scripts\prepare_data02.py --plan
+{"status": "PLAN_ONLY", "routes": ["c_daily", "c_minute", "c_shipment", "c_order", "c_history", "c_returns", "c_return", "c_withdraw", "c_exchange", "c_products", "c_product", "c_partial", "c_withdraw_ids", "c_summary", "n_conditional", "n_changed", "n_order_ids", "n_details", "n_products", "n_origin", "n_channel", "n_group", "n_bundle", "n_guides", "n_standard", "n_carriers"], "excluded_or_pending": {"c_inventory": "OUT_OF_SCOPE_PRICE_STOCK", "c_product_time_frame": "OUT_OF_SCOPE_DUPLICATE_PRODUCT_LIST", "c_outbound": "PENDING_ADDRESS_SCOPE", "c_return_centers": "PENDING_ADDRESS_SCOPE", "c_return_center": "PENDING_ADDRESS_SCOPE", "n_bundle_list": "SIDE_EFFECT_EXCLUDED", "n_hope_list": "PENDING_SERVICE_SCOPE", "n_hope_detail": "PENDING_SERVICE_SCOPE", "n_seller_logistics": "OUT_OF_SCOPE_SPECIAL_SERVICE"}, "limits": {"calls_per_channel": 600, "product_pages": 20, "product_details_per_type": 100, "order_pages_per_state": 3}, "live_calls": 0, "collection_enabled": false, "export_enabled": false}
+
+개발 측 확인: 후보 ZIP CRC 정상, R1 및 DATA01 패치 기준 manifest 6/6 일치, Linux 임시 파일의 --plan 재실행 결과 전체 JSON 일치.
+Windows 직접 실행, 개별 시험 로그, Python 버전, PC 소스 해시, Git, 실제 저장 경로/권한 및 API 응답 미확인. 이번 문서 작업에서 시험 재실행 및 운영 데이터/API 접근 없음.

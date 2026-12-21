@@ -1,0 +1,38 @@
+old=514 new=540
+MOD docs/PROJECT_STATUS.md
+ADD docs/logic/domain/DATA_02C_BUSINESS_OBSERVATIONS.md
+ADD docs/logic/domain/DATA_02C_BUSINESS_R1_SHA256.json
+ADD docs/logic/domain/DATA_02C_PRODUCT_MAPPING_VERIFICATION_PLAN.md
+ADD docs/qa/DATA02C_BUSINESS_AUDIT/AUDIT_REPORT.md
+ADD docs/qa/DATA02C_BUSINESS_AUDIT/FINDINGS.md
+ADD docs/qa/DATA02C_BUSINESS_AUDIT/TEST_RESULT.md
+ADD docs/qa/DATA02C_BUSINESS_AUDIT/VERDICT.md
+ADD docs/qa/DATA02C_BUSINESS_AUDIT/active_suite.txt
+ADD docs/qa/DATA02C_BUSINESS_AUDIT/independent_suite.txt
+ADD docs/qa/DATA02C_BUSINESS_AUDIT/index_interleave_diagnostic.txt
+ADD docs/qa/DATA02C_BUSINESS_AUDIT/locked_policy_suite.txt
+ADD docs/qa/DATA02C_BUSINESS_AUDIT/source_sha256.txt
+ADD docs/qa/DATA02C_BUSINESS_AUDIT/test_business_independent.py
+ADD docs/qa/DATA02C_BUSINESS_DEVELOPMENT_REVIEW.md
+ADD docs/qa/DATA02C_BUSINESS_DEVELOPMENT_active.txt
+ADD docs/qa/DATA02C_BUSINESS_DEVELOPMENT_hash.txt
+ADD docs/qa/DATA02C_BUSINESS_DEVELOPMENT_locked.txt
+ADD docs/qa/DATA02C_BUSINESS_DEVELOPMENT_replay.txt
+ADD docs/qa/DATA02C_F13_R1.diff
+ADD docs/qa/DATA02C_F13_R1_LINUX.txt
+ADD docs/qa/DATA02C_F13_R1_RESULT.md
+ADD docs/qa/DATA02C_F13_R1_REVALIDATION_REQUEST.md
+ADD docs/qa/DATA02C_F13_R1_WINDOWS_SUMMARY.txt
+ADD docs/qa/data02c_hash_check.py
+ADD docs/qa/data02c_r1_hash_check.py
+MOD scripts/data02_business_probe.py
+MOD scripts/data02_structure_probe.py
+MOD scripts/prepare_data02.py
+ADD tests/unit/test_data02_business_r1.py
+MANIFEST scripts/prepare_data02.py True
+MANIFEST scripts/data02_structure_probe.py True
+MANIFEST scripts/data02_business_probe.py True
+MANIFEST tests/unit/test_data02_business_r1.py True
+MANIFEST tests/unit/test_data02_business_probe.py True
+MANIFEST scripts/data02_followup.py True
+CORE files same 17

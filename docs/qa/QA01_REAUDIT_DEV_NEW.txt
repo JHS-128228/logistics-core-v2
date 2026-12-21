@@ -1,0 +1,52 @@
+test_A01_success_data_identity_and_none (test_qa01_r1_independent.RetryTests.test_A01_success_data_identity_and_none) ... ok
+test_A02_db_commit_malformed_fact_matrix (test_qa01_r1_independent.RetryTests.test_A02_db_commit_malformed_fact_matrix) ... ok
+test_A03_db_rollback_then_safe_retry (test_qa01_r1_independent.RetryTests.test_A03_db_rollback_then_safe_retry) ... ok
+test_A04_db_commit_record_failure (test_qa01_r1_independent.RetryTests.test_A04_db_commit_record_failure) ... ok
+test_A05_control_failure_after_operation (test_qa01_r1_independent.RetryTests.test_A05_control_failure_after_operation) ... ok
+test_A06_invalid_clock_no_attempt (test_qa01_r1_independent.RetryTests.test_A06_invalid_clock_no_attempt) ... ok
+test_A07_mutation_uncertain_record_failure (test_qa01_r1_independent.RetryTests.test_A07_mutation_uncertain_record_failure) ... ok
+test_A08_uncertain_publish_with_record_failure_logged (test_qa01_r1_independent.StorageLogTests.test_A08_uncertain_publish_with_record_failure_logged) ... ok
+test_A09_confirmed_publish_with_cleanup_failure (test_qa01_r1_independent.StorageLogTests.test_A09_confirmed_publish_with_cleanup_failure) ... ok
+test_A10_auth_refresh_identity (test_qa01_r1_independent.StorageLogTests.test_A10_auth_refresh_identity) ... ok
+test_A11_log_retry_diagnostics (test_qa01_r1_independent.StorageLogTests.test_A11_log_retry_diagnostics) ... ok
+test_A12_storage_control_failure_loggable (test_qa01_r1_independent.StorageLogTests.test_A12_storage_control_failure_loggable) ... 
+  test_A12_storage_control_failure_loggable (test_qa01_r1_independent.StorageLogTests.test_A12_storage_control_failure_loggable) (name='monotonic') ... ERROR
+  test_A12_storage_control_failure_loggable (test_qa01_r1_independent.StorageLogTests.test_A12_storage_control_failure_loggable) (name='cancelled') ... ERROR
+test_A13_storage_final_stop_reason_in_log (test_qa01_r1_independent.StorageLogTests.test_A13_storage_final_stop_reason_in_log) ... FAIL
+test_A14_uncertain_publish_cleanup_both_fail (test_qa01_r1_independent.StorageLogTests.test_A14_uncertain_publish_cleanup_both_fail) ... ok
+
+======================================================================
+ERROR: test_A12_storage_control_failure_loggable (test_qa01_r1_independent.StorageLogTests.test_A12_storage_control_failure_loggable) (name='monotonic')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qa_reaudit_hrjj9651/audit/test_qa01_r1_independent.py", line 100, in test_A12_storage_control_failure_loggable
+    row=log.storage(r,ATT); self.assertEqual(row['error_code'],code); self.assertEqual(row['outcome'],'BLOCKED')
+  File "/tmp/qa_reaudit_hrjj9651/core/src/logistics_core/event_log.py", line 312, in storage
+    if result.error_code is not None and result.error_code not in _STORAGE_CODES: raise LogError('INVALID_STORAGE_CODE')
+                                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+logistics_core.event_log.LogError: INVALID_STORAGE_CODE
+
+======================================================================
+ERROR: test_A12_storage_control_failure_loggable (test_qa01_r1_independent.StorageLogTests.test_A12_storage_control_failure_loggable) (name='cancelled')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qa_reaudit_hrjj9651/audit/test_qa01_r1_independent.py", line 100, in test_A12_storage_control_failure_loggable
+    row=log.storage(r,ATT); self.assertEqual(row['error_code'],code); self.assertEqual(row['outcome'],'BLOCKED')
+  File "/tmp/qa_reaudit_hrjj9651/core/src/logistics_core/event_log.py", line 312, in storage
+    if result.error_code is not None and result.error_code not in _STORAGE_CODES: raise LogError('INVALID_STORAGE_CODE')
+                                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+logistics_core.event_log.LogError: INVALID_STORAGE_CODE
+
+======================================================================
+FAIL: test_A13_storage_final_stop_reason_in_log (test_qa01_r1_independent.StorageLogTests.test_A13_storage_final_stop_reason_in_log)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qa_reaudit_hrjj9651/audit/test_qa01_r1_independent.py", line 107, in test_A13_storage_final_stop_reason_in_log
+    row=log.storage(r,ATT); self.assertEqual(row['error_code'],'TEMPORARY_IO'); self.assertIn('ATTEMPT_BUDGET',json.dumps(row))
+                                                                                ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'ATTEMPT_BUDGET' not found in '{"schema_version": 1, "event_seq": 1, "occurred_at": "2026-11-30T04:39:00.070003+00:00", "channel": "coupang", "work_code": "CP12-20261129-Q02", "execution_code": "CP12-20261129-Q02-E01", "category": "STORAGE", "level": "ERROR", "event_code": "RAW_STORAGE", "outcome": "BLOCKED", "attempt_code": "CP12-20261129-Q02-E01-REQ003-A01", "published": false, "error_code": "TEMPORARY_IO", "raw_ref": null, "sha256": null, "byte_count": null, "received_at": null, "stored_at": null, "disposition": null, "warning": null, "publication_state": "NOT_PUBLISHED", "target_ref": "data/coupang/raw/logistics_core/CP12/20261129/Q02/E01/REQ003-A01.json", "expected_sha256": "e184e0646acd65a72cf76eacc31322199dcad1dd4c315b5e6500b93269eef64e", "expected_byte_count": 17, "cleanup_error": null}'
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.044s
+
+FAILED (failures=1, errors=2)

@@ -1,0 +1,27 @@
+D5-B R3 개발 측 테스트 결과 (2026-12-04)
+Linux 비root uid 65534 Python 3.13.5 SQLite 3.46.1
+PYTHONPATH=src python -B -m unittest discover -s tests/unit -p 'test_order*.py' -v
+동일 명령 product/core 그룹 실행.
+PYTHONPATH=src:<audit fixture dir> python -B -m unittest -v independent_r2_tests.D6R2Independent
+원본 감사 클래스 17(상속 7+신규10); 중복 모듈 실행 31건은 합계 제외.
+R2 원본 실패 2건 직접 재현. R3 640+17=657 PASS, skip 0. Windows 미실시.
+Runner smoke: GROUPS를 실행 시점에 주문 그룹 하나로 제한한 시험, 전체 증거가 아님. 비교 함수 6개 조건 통과.
+
+order.log: Ran 47 tests in 4.148s
+
+OK
+product.log: Ran 72 tests in 2.466s
+
+OK
+core.log: Ran 521 tests in 28.750s
+
+OK
+audit17.log: Ran 17 tests in 1.871s
+
+OK
+runner_smoke.log: Ran 47 tests in 4.042s
+
+OK
+
+PASS
+Evidence ZIP (review before sharing): /tmp/D6_R3_EVIDENCE_2d5kxh8m/D6_R3_TEST_EVIDENCE.zip

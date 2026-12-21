@@ -1,0 +1,15 @@
+test_W01_all_ancestors_participate_in_share_check (__main__.IndependentWinfix.test_W01_all_ancestors_participate_in_share_check) ... FAIL
+
+======================================================================
+FAIL: test_W01_all_ancestors_participate_in_share_check (__main__.IndependentWinfix.test_W01_all_ancestors_participate_in_share_check)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/QA04_WINFIX/test_winfix_independent.py", line 19, in test_W01_all_ancestors_participate_in_share_check
+    self.assertTrue(all(a[1]&1 and a[1]&0x80 and not a[2]&4 and a[4]==3 and a[5]&0x200000 for a in args))
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 1 test in 0.002s
+
+FAILED (failures=1)

@@ -1,0 +1,8 @@
+load_collection: INVALID_READ_QUERY
+index: {'state': 'SWEEP_FINISHED', 'calls': 20, 'stop_reason': None, 'bounded_limit_observed': False}
+first event: {'route': 'c_daily', 'result': 'EMPTY', 'sequence': 1, 'params': {'createdAtFrom': '2026-11-25+09:00', 'createdAtTo': '2026-12-01+09:00', 'status': 'ACCEPT', 'maxPerPage': 50}, 'body': None, 'target': None, 'attempted': True, 'vendor': 'TEST', 'variant': 'ACCEPT', 'file': '001_c_daily.json', 'sha256': 'a8ee1dfb05bf336958a7513405149e0344a8f2e33de0390eab293416b8a69da3'}
+second event: {'route': 'c_daily', 'result': 'FAILED', 'sequence': 2, 'params': {'createdAtFrom': '2026-11-25+09:00', 'createdAtTo': '2026-12-01+09:00', 'status': 'ACCEPT', 'maxPerPage': 50, 'nextToken': 'BAD\nCURSOR'}, 'body': None, 'target': None, 'attempted': False, 'vendor': 'TEST', 'variant': 'ACCEPT', 'error': 'INVALID_READ_QUERY'}
+local review: UNVERIFIED_PARTIAL_LOCAL_ONLY
+raw files recovered: 20
+live calls in review: 0
+export created: False

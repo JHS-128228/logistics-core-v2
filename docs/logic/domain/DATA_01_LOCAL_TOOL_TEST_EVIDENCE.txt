@@ -1,0 +1,15 @@
+test_inconsistent_group_no_fixture (test_data01_synthetic_db.Data01ToolTests.test_inconsistent_group_no_fixture) ... ok
+test_missing_source_never_creates (test_data01_synthetic_db.Data01ToolTests.test_missing_source_never_creates) ... ok
+test_no_approval_no_io (test_data01_synthetic_db.Data01ToolTests.test_no_approval_no_io) ... ok
+test_no_overwrite (test_data01_synthetic_db.Data01ToolTests.test_no_overwrite) ... ok
+test_read_only_source_connection (test_data01_synthetic_db.Data01ToolTests.test_read_only_source_connection) ... ok
+test_sample_preserves_group_order_rate_and_status (test_data01_synthetic_db.Data01ToolTests.test_sample_preserves_group_order_rate_and_status) ... ok
+test_source_sidecar_blocks (test_data01_synthetic_db.Data01ToolTests.test_source_sidecar_blocks) ... ok
+test_structure_only_no_values_or_ddl (test_data01_synthetic_db.Data01ToolTests.test_structure_only_no_values_or_ddl) ... ok
+test_unknown_profile_schema_only (test_data01_synthetic_db.Data01ToolTests.test_unknown_profile_schema_only) ... ok
+test_wal_mode_blocks (test_data01_synthetic_db.Data01ToolTests.test_wal_mode_blocks) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.106s
+
+OK

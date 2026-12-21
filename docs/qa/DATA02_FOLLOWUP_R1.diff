@@ -1,0 +1,341 @@
+--- a/scripts/data02_followup.py
++++ b/scripts/data02_followup.py
+@@ -24,8 +24,16 @@
+               'products': ('n_products','n_origin','n_channel','n_group'),
+               'policy': ('n_bundle','n_guides','n_standard','n_carriers')},
+ }
++# Fixed non-sensitive counts from the operator's approved pilot inspection.
++APPROVED_PILOT = 'f16bfb45fd784a9a9cb1f57f31698c03'
++APPROVED_COUNTS = {
++    'coupang': {'c_daily': {'RECEIVED':3,'EMPTY':2,'FAILED':1},
++                'c_minute': {'RECEIVED':1,'EMPTY':3}},
++    'naver': {'n_conditional': {'RECEIVED':5}, 'n_changed': {'RECEIVED':4}},
++}
++APPROVED_ERRORS = {'coupang': {'HTTP_504':1}, 'naver': {}}
+ PILOT_ROUTES = {'coupang': {'c_daily','c_minute'}, 'naver': {'n_conditional','n_changed'}}
+-SAFE_ERRORS = frozenset({'NETWORK_ERROR','RESPONSE_SIZE_LIMIT','BUDGET_EXHAUSTED','CONSECUTIVE_FAILURES','INVALID_TOKEN','SIGNATURE_INPUT_INVALID','BCRYPT_REQUIRED','LOCAL_STORAGE_FAILURE','COLLECT_ERROR','HTTP_ERROR','INTERRUPTED_OR_LOCAL_FAILURE'}) | d.PREFLIGHT_ERRORS
++SAFE_ERRORS = frozenset({'NETWORK_ERROR','RESPONSE_SIZE_LIMIT','BUDGET_EXHAUSTED','CONSECUTIVE_FAILURES','INVALID_TOKEN','SIGNATURE_INPUT_INVALID','BCRYPT_REQUIRED','LOCAL_STORAGE_FAILURE','COLLECT_ERROR','HTTP_ERROR','INTERRUPTED_OR_LOCAL_FAILURE','REPEATED_CURSOR'}) | d.PREFLIGHT_ERRORS
+ 
+ 
+ def error_code(value):
+@@ -44,7 +52,7 @@
+                        {k:str(v) for k,v in (params or {}).items()}, body],sort_keys=True)
+ 
+ 
+-def load_pilot(folder, channel, vendor=None):
++def load_pilot(folder, channel, vendor=None, *, approved=False):
+     index = d.strict_json(d.read_safe(folder/'index.json'))
+     if (type(index) is not dict or index.get('format_version') != 2 or
+         index.get('call_limit') != d.PILOT_CALLS or index.get('calls') != 10 or
+@@ -55,6 +63,12 @@
+     if (any(e['route'] not in PILOT_ROUTES[channel] for e in events) or
+         sum('file' in e for e in events)!=9):
+         raise d.Stop('PILOT_SCOPE_MISMATCH')
++    # File count is not a count of eligible responses; diagnostic envelopes
++    # remain local but cannot satisfy this reuse contract.
++    if (len(rows)!=9 or len(events)!=(10 if channel=='coupang' else 9)
++        or index['auth_calls']!=(0 if channel=='coupang' else 1)
++        or any(not e['attempted'] for e in events)):
++        raise d.Stop('PILOT_ELIGIBILITY_MISMATCH')
+     if channel=='coupang':
+         vendors={e['vendor'] for e in events}
+         if len(vendors)!=1 or (vendor is not None and vendors!={vendor}):
+@@ -62,6 +76,15 @@
+     old_keys={request_key(e['route'],e.get('target'),e['params'],e.get('body')) for e in events}
+     if len(old_keys)!=len(events): raise d.Stop('PILOT_DUPLICATE_RECORDS')
+     errors=Counter(error_code(e.get('error')) for e in events if e['result']=='FAILED')
++    if sum(errors.values())!=(1 if channel=='coupang' else 0):
++        raise d.Stop('PILOT_ELIGIBILITY_MISMATCH')
++    if approved:
++        actual={r:dict(Counter(e['result'] for e in events if e['route']==r))
++                for r in PILOT_ROUTES[channel]}
++        if (actual!=APPROVED_COUNTS[channel] or dict(errors)!=APPROVED_ERRORS[channel]
++            or index['state']!='STOPPED' or index['stop_reason']!='BUDGET_EXHAUSTED'
++            or index['bounded_limit_observed'] is not True):
++            raise d.Stop('PILOT_APPROVED_COUNTS_MISMATCH')
+     return rows,old_keys,dict(errors)
+ 
+ 
+@@ -87,7 +110,7 @@
+         super().__init__(client,folder)
+         self.rows=list(rows); self.old_keys=set(old_keys); self.keys=set(old_keys)
+         self.groups={r:g for g,rs in GROUPS[client.channel].items() for r in rs}
+-        self.spent=Counter(); self.skipped=Counter(); self.reasons={}; self.outcomes=Counter()
++        self.spent=Counter(); self.skipped=Counter(); self.reasons={}; self.outcomes=Counter(); self.claim_ambiguous=0
+ 
+     def get(self,route,target=None,params=None,body=None):
+         if route not in self.groups: raise d.Stop('FOLLOWUP_ROUTE_FORBIDDEN')
+@@ -104,7 +127,11 @@
+         self.keys.add(key); before=self.client.calls; n=len(self.events)
+         try:
+             obj=super().get(route,target=target,params=params,body=body)
+-            if obj is not None: self.rows.append((self.client.channel,route,obj,{}))
++            if obj is not None:
++                # Use the validated request journal, not the response's claim type
++                # alone. Keep context in memory; do not rewrite any raw body.
++                meta={'cancelType':self.events[-1]['params'].get('cancelType')} if route=='c_returns' else {}
++                self.rows.append((self.client.channel,route,obj,meta))
+             return obj
+         finally:
+             self.spent[group]+=self.client.calls-before
+@@ -159,7 +186,13 @@
+             if request_key(route,v) not in self.keys: self.get(route,target=v)
+ 
+     def _collect(self,now):
+-        if self.client.channel=='coupang': self.coupang(now)
++        if self.client.channel=='coupang':
++            self.coupang(now)
++            # The rest of the sweep may still run after pagination stops.
++            # Record the partial termination in the inherited durable index;
++            # a real channel-wide stop takes precedence.
++            if not self.halted and self.reasons.get('c_products')=='REPEATED_CURSOR':
++                self.halted='REPEATED_CURSOR'
+         else:
+             before=self.client.calls
+             try: self.client.authenticate()
+@@ -185,7 +218,12 @@
+         for _ in range(1,d.MAX_PRODUCT_PAGES):
+             cursor=obj.get('nextToken') if type(obj) is dict else None
+             if type(cursor) not in (str,int) or not str(cursor) or self.halted: break
+-            obj=self.get('c_products',params={**params,'nextToken':cursor})
++            page_params={**params,'nextToken':cursor}
++            if request_key('c_products',params=page_params) in self.keys:
++                self.limited=True; self.reasons['c_products']='REPEATED_CURSOR'
++                self.skipped['c_products']+=1
++                break
++            obj=self.get('c_products',params=page_params)
+             self.cproduct_details(1)
+         else: self.limited=True
+         # Expand representative products fairly, keeping each route's first chance.
+@@ -202,15 +240,30 @@
+         self.claim_details(3)
+ 
+     def claim_details(self,cap=1):
+-        receipts=ids(self.crows('c_returns'),'receiptId')
+-        self.targets('c_return',receipts,cap)
++        types={}; ambiguous=set()
++        for _,route,obj,meta in self.rows:
++            if route!='c_returns': continue
++            requested=meta.get('cancelType')
++            for row in objects(obj.get('data')):
++                for rid in ids([row],'receiptId'):
++                    reported=row.get('receiptType',requested)
++                    if (requested not in ('CANCEL','RETURN') or reported!=requested
++                        or (rid in types and types[rid]!=requested)):
++                        ambiguous.add(rid)
++                    else: types[rid]=requested
++        receipts=[rid for rid in types if rid not in ambiguous]
++        self.targets('c_return',[rid for rid in receipts if types[rid]=='RETURN'],cap)
+         cancel_ids=ids(self.crows('c_withdraw'),'cancelId')
+-        # Return receipt IDs are accepted by the existing official route contract.
+-        combined=list(dict.fromkeys(receipts+cancel_ids))[:50]
++        # Both confirmed types may be queried for withdrawal history.
++        combined=[rid for rid in dict.fromkeys(receipts+cancel_ids) if rid not in ambiguous][:50]
+         if combined:
+             if not self.outcomes['c_withdraw_ids']:
+                 self.get('c_withdraw_ids',body={'cancelIds':[int(v) for v in combined]})
+         else: self.reasons['c_withdraw_ids']='MISSING_PREREQUISITE'
++        if ambiguous:
++            self.limited=True
++            # Fixed counts only, never receipt IDs. Recomputed on each pass.
++            self.claim_ambiguous=len(ambiguous)
+ 
+     def cproduct_details(self,cap):
+         orders=self.crows('c_shipment','c_order','c_daily','c_minute')
+@@ -273,8 +326,10 @@
+                     if e.get('error') in ('HTTP_401','HTTP_403'): counts['AUTH_OR_PERMISSION_ERROR']+=1
+                     if e.get('error')=='HTTP_429': counts['RATE_LIMIT_ERROR']+=1
+             reason=self.reasons.get(route)
+-            if not ev: counts['CHANNEL_STOPPED' if self.halted else reason or 'NOT_QUERIED']+=1
+-            elif reason=='LIMIT_REACHED': counts[reason]+=1
++            if not ev: counts['CHANNEL_STOPPED' if self.halted and self.halted!='REPEATED_CURSOR' else reason or 'NOT_QUERIED']+=1
++            elif reason in ('LIMIT_REACHED','REPEATED_CURSOR'): counts[reason]+=1
++            if route in ('c_return','c_withdraw_ids') and self.claim_ambiguous:
++                counts['CLAIM_TYPE_UNVERIFIED']=self.claim_ambiguous
+             if self.skipped[route]: counts['DUPLICATE_SKIPPED']=self.skipped[route]
+             results[route]=dict(counts)
+         return {'calls':self.client.calls,'auth_calls':self.auth_calls,'spent':dict(self.spent),
+@@ -290,7 +345,7 @@
+         with d.windows_parent_guard(folder):
+             d.verify_live_directory(folder,private=True)
+             vendor=creds[ch]['COUPANG_VENDOR_ID'] if creds and ch=='coupang' else None
+-            out[ch]=load_pilot(folder,ch,vendor)
++            out[ch]=load_pilot(folder,ch,vendor,approved=(run==APPROVED_PILOT))
+     return out
+ 
+ 
+@@ -339,6 +394,11 @@
+     if args.collect_followup and not (FOLLOWUP_ENABLED and args.qa04_reviewed and args.allow_live_read and args.confirm_private_storage and args.confirm_same_account):
+         print(json.dumps({'status':'BLOCKED','reason':'FOLLOWUP_NOT_AUTHORIZED','live_calls':0})); return 2
+     try:
++        # Only the reviewed run may be inspected or executed via the operator CLI.
++        # Low-level functions remain usable with independent synthetic fixtures.
++        if (args.inspect_pilot or args.collect_followup)!=APPROVED_PILOT:
++            if args.inspect_pilot and not args.confirm_private_storage: raise d.Stop('PRIVATE_STORAGE_CONFIRMATION_REQUIRED')
++            raise d.Stop('PILOT_NOT_APPROVED')
+         project=Path(os.path.abspath(__file__)).parent.parent; company=project.parent/'CompanyData'
+         if args.inspect_pilot:
+             if not args.confirm_private_storage: raise d.Stop('PRIVATE_STORAGE_CONFIRMATION_REQUIRED')
+@@ -349,7 +409,7 @@
+     except d.Stop as exc:
+         # Only a fixed diagnostic vocabulary; never emit a raw exception or path.
+         safe={'INVALID_RUN','INVALID_PILOT_INDEX','PILOT_SCOPE_MISMATCH','PILOT_VENDOR_MISMATCH',
+-              'PILOT_DUPLICATE_RECORDS','INVALID_INDEX','RAW_CHANGED','UNEXPECTED_RAW_FILES',
++              'PILOT_DUPLICATE_RECORDS','PILOT_ELIGIBILITY_MISMATCH','PILOT_APPROVED_COUNTS_MISMATCH','PILOT_NOT_APPROVED','INVALID_INDEX','RAW_CHANGED','UNEXPECTED_RAW_FILES',
+               'INVALID_ENVELOPE','RESPONSE_STATE_MISMATCH','MISSING_RESPONSE',
+               'PRIVATE_STORAGE_CONFIRMATION_REQUIRED','FOLLOWUP_NOT_AUTHORIZED',
+               'WINDOWS_PATH_HANDLE_UNVERIFIED','WINDOWS_ACL_UNVERIFIED','WINDOWS_PRIVATE_ACL_UNVERIFIED',
+--- a/tests/unit/test_data02_followup.py
++++ b/tests/unit/test_data02_followup.py
+@@ -42,7 +42,9 @@
+                 return 200,d.json_bytes({'code':200,'data':data,**({'nextToken':str(n+1)} if n<20 else {})})
+             if '/seller-products/' in path and '/external-vendor-sku-codes/' not in path:
+                 sid=path.split('/seller-products/')[1].split('/')[0]; data={'sellerProductId':int(sid),'items':[{'externalVendorSkuCode':'SYNTH-SKU-'+sid}]}
+-            elif path.endswith('/returnRequests'): data=[{'receiptId':401}]
++            elif path.endswith('/returnRequests'):
++                kind=q['cancelType'][0]
++                data=[{'receiptId':401 if kind=='CANCEL' else 403,'receiptType':kind}]
+             elif path.endswith('/returnWithdrawRequests'): data=[{'cancelId':402}]
+             elif path.endswith('/exchangeRequests') or path.endswith('/returnWithdrawList') or '/returnRequests/' in path or path.endswith('/history') or path.endswith('/ordersheets') or '/external-vendor-sku-codes/' in path: data=[]
+             elif '/ordersheets/' in path: data=CORDER
+--- a/tests/unit/test_data02_followup_r1.py
++++ b/tests/unit/test_data02_followup_r1.py
+@@ -0,0 +1,138 @@
++"""F09–F11 regression: entirely synthetic fixtures, no live network."""
++import contextlib
++import hashlib
++import io
++import json
++from pathlib import Path
++import sys
++import tempfile
++import unittest
++from datetime import datetime, timedelta
++from unittest.mock import patch
++from urllib.parse import urlsplit, parse_qs
++sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'scripts'))
++import data02_followup as f
++import prepare_data02 as d
++NOW=datetime(2026,12,1,12,tzinfo=d.KST)
++
++class FollowupR1Tests(unittest.TestCase):
++    def setUp(self):
++        tmp=tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
++        self.root=Path(tmp.name).resolve(); self.sent=[]
++        guard=patch.object(d.request.OpenerDirector,'open',side_effect=AssertionError('network forbidden')); guard.start(); self.addCleanup(guard.stop)
++
++    def client(self,ch,send,limit=60):
++        def tx(method,url,headers,body):
++            self.sent.append((method,url,body)); return send(urlsplit(url),body)
++        c=d.Client(ch,{'COUPANG_VENDOR_ID':'TEST','COUPANG_ACCESS_KEY':'SYNTH','COUPANG_SECRET_KEY':'SYNTH'} if ch=='coupang' else {},tx,False,call_limit=limit)
++        if ch=='naver':
++            def auth():
++                c._send('POST','/external/v1/oauth2/token','',{},b'SYNTH'); c.token='SYNTH'
++            c.authenticate=auth
++        return c
++
++    def folder(self,name):
++        p=self.root/name; p.mkdir(); return p
++
++    def cp(self,data,**kwargs): return 200,d.json_bytes({'code':200,'data':data,**kwargs})
++
++    def test_receipt_context_conflicts_and_withdrawal(self):
++        p=self.folder('claims')
++        def send(url,body):
++            if url.path.endswith('/returnRequests'):
++                q=parse_qs(url.query)
++                if q['cancelType']==['CANCEL']:
++                    return self.cp([{'receiptId':101,'receiptType':'CANCEL'}, {'receiptId':102,'receiptType':'RETURN'}, {'receiptId':103,'receiptType':'CANCEL'}])
++                return self.cp([{'receiptId':201,'receiptType':'RETURN'}, {'receiptId':202}, {'receiptId':103,'receiptType':'RETURN'}, {'receiptId':203,'receiptType':'UNKNOWN'}, {'receiptId':204,'receiptType':None}])
++            return self.cp([])
++        c=self.client('coupang',send); col=f.Followup(c,p,[],set()); col.collect(NOW)
++        self.assertEqual([e['target'] for e in col.events if e['route']=='c_return'],['201','202'])
++        batch=next(e['body']['cancelIds'] for e in col.events if e['route']=='c_withdraw_ids')
++        self.assertEqual(set(batch),{101,201,202})
++        self.assertEqual(col.summary()['routes']['c_return']['CLAIM_TYPE_UNVERIFIED'],4)
++        self.assertTrue(col.limited); d.load_collection(p,'coupang')
++        # Validated original response still contains the conflicting value.
++        e=next(e for e in col.events if e['route']=='c_returns')
++        self.assertEqual(json.loads((p/e['file']).read_bytes())['data'][1]['receiptType'],'RETURN')
++
++    def test_cancel_only_still_withdraws(self):
++        p=self.folder('cancel')
++        def send(url,body):
++            if url.path.endswith('/returnRequests') and parse_qs(url.query)['cancelType']==['CANCEL']:
++                return self.cp([{'receiptId':101,'receiptType':'CANCEL'}])
++            return self.cp([])
++        col=f.Followup(self.client('coupang',send),p,[],set()); col.collect(NOW)
++        self.assertFalse(any(e['route']=='c_return' for e in col.events))
++        self.assertEqual(next(e['body'] for e in col.events if e['route']=='c_withdraw_ids'),{'cancelIds':[101]})
++        d.load_collection(p,'coupang')
++
++    def pilot(self,ch,p,*,wrong=False):
++        # Exact approved aggregate contract, but invented response values and requests.
++        # Use the production collection/journal machinery; only sweep sequence mocked.
++        if ch=='coupang':
++            outcomes=[('c_daily','RECEIVED')]*3+[('c_daily','EMPTY')]*2+[('c_daily','FAILED')]+[('c_minute','RECEIVED')]+[('c_minute','EMPTY')]*3
++        else:
++            outcomes=[('n_conditional','RECEIVED')]*5+[('n_changed','RECEIVED')]*4
++        if wrong: outcomes[0]=(outcomes[0][0],'EMPTY')
++        itr=iter(outcomes)
++        def send(url,body):
++            if url.path.endswith('/oauth2/token'): return 200,b'{}'
++            route,state=next(itr)
++            if state=='FAILED': return 504,b''
++            data=[{'orderId':123}] if state=='RECEIVED' else []
++            if ch=='coupang': return self.cp(data)
++            return 200,d.json_bytes({'data':{('contents' if route=='n_conditional' else 'lastChangeStatuses'):data}})
++        c=self.client(ch,send,10); col=d.Collection(c,p)
++        def sweep(now):
++            if ch=='naver': c.authenticate(); col.auth_calls=1
++            n=Counter()
++            for route,state in outcomes:
++                i=n[route]; n[route]+=1
++                if route=='c_daily': params={'createdAtFrom':'2026-11-25+09:00','createdAtTo':'2026-12-01+09:00','status':d.STATUSES[i],'maxPerPage':50}
++                elif route=='c_minute': params={'createdAtFrom':'2026-12-01T11:00+09:00','createdAtTo':'2026-12-01T12:00+09:00','status':d.STATUSES[i],'searchType':'timeFrame'}
++                elif route=='n_conditional':
++                    end=NOW-timedelta(days=i); start=end-timedelta(hours=12)
++                    params={'from':start.isoformat(timespec='milliseconds'),'to':end.isoformat(timespec='milliseconds'),'rangeType':'PAYED_DATETIME','page':1,'pageSize':100}
++                else: params={'lastChangedFrom':'2026-12-01T00:00:00.000+09:00','lastChangedTo':'2026-12-01T12:00:00.000+09:00','moreSequence':i+1,'limitCount':100}
++                col.get(route,params=params)
++        from collections import Counter
++        col._collect=sweep; col.collect(NOW)
++        return col
++
++    def test_approved_exact_counts_both_channels(self):
++        for ch in d.HOSTS:
++            with self.subTest(channel=ch):
++                p=self.folder(ch); self.pilot(ch,p)
++                before={q.name:hashlib.sha256(q.read_bytes()).hexdigest() for q in p.iterdir()}
++                rows,keys,errors=f.load_pilot(p,ch,approved=True)
++                self.assertEqual(len(rows),9); self.assertEqual(errors,f.APPROVED_ERRORS[ch]); self.assertEqual(len(keys),10 if ch=='coupang' else 9)
++                self.assertEqual(before,{q.name:hashlib.sha256(q.read_bytes()).hexdigest() for q in p.iterdir()})
++
++    def test_wrong_distribution_even_when_eligible(self):
++        for ch in d.HOSTS:
++            with self.subTest(channel=ch):
++                p=self.folder(ch); self.pilot(ch,p,wrong=True)
++                self.assertEqual(len(f.load_pilot(p,ch)[0]),9)
++                with self.assertRaisesRegex(d.Stop,'PILOT_APPROVED_COUNTS_MISMATCH'): f.load_pilot(p,ch,approved=True)
++
++    def test_unapproved_cli_run_denied_before_access(self):
++        with patch.object(f,'FOLLOWUP_ENABLED',True),patch.object(f,'run_live',side_effect=AssertionError) as live,patch.object(f,'read_pilots',side_effect=AssertionError) as read,contextlib.redirect_stdout(io.StringIO()) as out:
++            self.assertEqual(f.main(['--collect-followup','a'*32,'--qa04-reviewed','--allow-live-read','--confirm-private-storage','--confirm-same-account']),2)
++            self.assertEqual(f.main(['--inspect-pilot','a'*32,'--confirm-private-storage']),2)
++            live.assert_not_called(); read.assert_not_called()
++        self.assertEqual([json.loads(x)['reason'] for x in out.getvalue().splitlines()],['PILOT_NOT_APPROVED']*2)
++
++    def test_repeated_cursor_reason_persisted(self):
++        p=self.folder('repeat')
++        def send(url,body): return self.cp([],nextToken='LOOP') if url.path.endswith('/seller-products') else self.cp([])
++        col=f.Followup(self.client('coupang',send),p,[],set()); col.collect(NOW)
++        idx=json.loads((p/'index.json').read_bytes()); self.assertTrue(idx['bounded_limit_observed']); self.assertEqual(idx['stop_reason'],'REPEATED_CURSOR')
++        self.assertEqual(col.summary()['routes']['c_products'],{'EMPTY':2,'REPEATED_CURSOR':1,'DUPLICATE_SKIPPED':1})
++        self.assertEqual(col.summary()['stop_reason'],'REPEATED_CURSOR'); d.load_collection(p,'coupang')
++        self.assertTrue(any(e['route']=='c_returns' and e['params'].get('status')=='PR' for e in col.events))
++
++    def test_no_cursor_not_partial(self):
++        p=self.folder('normal'); col=f.Followup(self.client('coupang',lambda *a:self.cp([])),p,[],set()); col.collect(NOW)
++        idx=json.loads((p/'index.json').read_bytes()); self.assertFalse(idx['bounded_limit_observed']); self.assertIsNone(idx['stop_reason']); d.load_collection(p,'coupang')
++
++if __name__=='__main__': unittest.main()

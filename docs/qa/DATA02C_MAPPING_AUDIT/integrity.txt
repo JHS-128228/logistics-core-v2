@@ -1,0 +1,10 @@
+zip_sha256=d778ab2981182ff3919952c2be63535dd242967f575522556574b5f0e9d0cb68
+crc=None
+prior_sha256=6bf8e2d265175f5167a48944e1300fd05d850c3c318053c9b03395d9e5f9011b
+selected_files=564
+prior_selected_files=540
+changed=1 added=24 removed=0
+core_same=17/17
+post_test_mismatches=[]
+manifest={"scripts/data02_mapping_probe.py": true, "tests/unit/test_data02_mapping_probe.py": true, "scripts/prepare_data02.py": true, "scripts/data02_followup.py": true, "scripts/data02_structure_probe.py": true, "scripts/data02_business_probe.py": true}
+excluded: .venv/.git/__pycache__/egg-info/CompanyData and files outside source/test/doc/config allowlist. No production data opened.

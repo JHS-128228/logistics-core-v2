@@ -1,0 +1,44 @@
+{
+  "status": "PILOT_COUNTS_VERIFIED",
+  "channels": {
+    "coupang": {
+      "status": "INDEX_AND_RESPONSES_VERIFIED",
+      "calls": 10,
+      "auth_calls": 0,
+      "saved_response_files": 9,
+      "state": "STOPPED",
+      "stop_reason": "BUDGET_EXHAUSTED",
+      "limited": true,
+      "routes": {
+        "c_daily": {
+          "RECEIVED": 3,
+          "EMPTY": 2,
+          "FAILED": 1
+        },
+        "c_minute": {
+          "RECEIVED": 1,
+          "EMPTY": 3
+        }
+      }
+    },
+    "naver": {
+      "status": "INDEX_AND_RESPONSES_VERIFIED",
+      "calls": 10,
+      "auth_calls": 1,
+      "saved_response_files": 9,
+      "state": "STOPPED",
+      "stop_reason": "BUDGET_EXHAUSTED",
+      "limited": true,
+      "routes": {
+        "n_conditional": {
+          "RECEIVED": 5
+        },
+        "n_changed": {
+          "RECEIVED": 4
+        }
+      }
+    }
+  },
+  "live_calls": 0,
+  "export_created": false
+}

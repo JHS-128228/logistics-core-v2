@@ -1,0 +1,129 @@
+Linux Python 3.13.5; isolated source reconstruction from hash-matched archives.
+Baseline command: runuser -u nobody -- env PYTHONPATH=<isolated src:scripts> python -B -m unittest discover -s tests/unit -p "test_data0*.py" -v
+test_inconsistent_group_no_fixture (test_data01_synthetic_db.Data01ToolTests.test_inconsistent_group_no_fixture) ... ok
+test_missing_source_never_creates (test_data01_synthetic_db.Data01ToolTests.test_missing_source_never_creates) ... ok
+test_no_approval_no_io (test_data01_synthetic_db.Data01ToolTests.test_no_approval_no_io) ... ok
+test_no_overwrite (test_data01_synthetic_db.Data01ToolTests.test_no_overwrite) ... ok
+test_read_only_source_connection (test_data01_synthetic_db.Data01ToolTests.test_read_only_source_connection) ... ok
+test_sample_preserves_group_order_rate_and_status (test_data01_synthetic_db.Data01ToolTests.test_sample_preserves_group_order_rate_and_status) ... ok
+test_source_sidecar_blocks (test_data01_synthetic_db.Data01ToolTests.test_source_sidecar_blocks) ... ok
+test_structure_only_no_values_or_ddl (test_data01_synthetic_db.Data01ToolTests.test_structure_only_no_values_or_ddl) ... ok
+test_unknown_profile_schema_only (test_data01_synthetic_db.Data01ToolTests.test_unknown_profile_schema_only) ... ok
+test_wal_mode_blocks (test_data01_synthetic_db.Data01ToolTests.test_wal_mode_blocks) ... ok
+test_401_429_immediate_stop (test_data02_followup.FollowupTests.test_401_429_immediate_stop) ... ok
+test_all_group_budgets_exhaustion_including_auth (test_data02_followup.FollowupTests.test_all_group_budgets_exhaustion_including_auth) ... ok
+test_auth_failure_keeps_index (test_data02_followup.FollowupTests.test_auth_failure_keeps_index) ... ok
+test_batch_duplicate_normalized (test_data02_followup.FollowupTests.test_batch_duplicate_normalized) ... ok
+test_coupang_all_routes_and_budgets (test_data02_followup.FollowupTests.test_coupang_all_routes_and_budgets) ... ok
+test_duplicate_old_and_new_failures_not_retried (test_data02_followup.FollowupTests.test_duplicate_old_and_new_failures_not_retried) ... ok
+test_error_code_does_not_echo_private_text (test_data02_followup.FollowupTests.test_error_code_does_not_echo_private_text) ... ok
+test_group_budget_not_transferred (test_data02_followup.FollowupTests.test_group_budget_not_transferred) ... ok
+test_inspection_requires_storage_confirmation (test_data02_followup.FollowupTests.test_inspection_requires_storage_confirmation) ... ok
+test_invalid_cursor_journal_is_reusable (test_data02_followup.FollowupTests.test_invalid_cursor_journal_is_reusable) ... ok
+test_missing_prereq_explicit (test_data02_followup.FollowupTests.test_missing_prereq_explicit) ... ok
+test_naver_all_routes_and_auth_budget (test_data02_followup.FollowupTests.test_naver_all_routes_and_auth_budget) ... ok
+test_once_marker_exclusive_and_old_files_preserved (test_data02_followup.FollowupTests.test_once_marker_exclusive_and_old_files_preserved) ... ok
+test_pilot_immutable_and_vendor_mismatch (test_data02_followup.FollowupTests.test_pilot_immutable_and_vendor_mismatch) ... ok
+test_prior_gate_and_followup_locked_before_access (test_data02_followup.FollowupTests.test_prior_gate_and_followup_locked_before_access) ... ok
+test_three_failures_stop (test_data02_followup.FollowupTests.test_three_failures_stop) ... ok
+test_approved_exact_counts_both_channels (test_data02_followup_r1.FollowupR1Tests.test_approved_exact_counts_both_channels) ... ok
+test_cancel_only_still_withdraws (test_data02_followup_r1.FollowupR1Tests.test_cancel_only_still_withdraws) ... ok
+test_no_cursor_not_partial (test_data02_followup_r1.FollowupR1Tests.test_no_cursor_not_partial) ... ok
+test_receipt_context_conflicts_and_withdrawal (test_data02_followup_r1.FollowupR1Tests.test_receipt_context_conflicts_and_withdrawal) ... ok
+test_repeated_cursor_reason_persisted (test_data02_followup_r1.FollowupR1Tests.test_repeated_cursor_reason_persisted) ... ok
+test_unapproved_cli_run_denied_before_access (test_data02_followup_r1.FollowupR1Tests.test_unapproved_cli_run_denied_before_access) ... ok
+test_wrong_distribution_even_when_eligible (test_data02_followup_r1.FollowupR1Tests.test_wrong_distribution_even_when_eligible) ... ok
+test_429_stops_immediately (test_data02_naver_recovery.NaverRecoveryTests.test_429_stops_immediately) ... ok
+test_cli_locks_and_explicit_approval (test_data02_naver_recovery.NaverRecoveryTests.test_cli_locks_and_explicit_approval) ... ok
+test_duplicate_requests_skipped (test_data02_naver_recovery.NaverRecoveryTests.test_duplicate_requests_skipped) ... ok
+test_forbidden_routes_and_wrong_limit (test_data02_naver_recovery.NaverRecoveryTests.test_forbidden_routes_and_wrong_limit) ... ok
+test_only_eight_routes_and_budgets (test_data02_naver_recovery.NaverRecoveryTests.test_only_eight_routes_and_budgets) ... ok
+test_permission_error_stops_immediately (test_data02_naver_recovery.NaverRecoveryTests.test_permission_error_stops_immediately) ... ok
+test_prior_integrity_and_new_recovery_once (test_data02_naver_recovery.NaverRecoveryTests.test_prior_integrity_and_new_recovery_once) ... ok
+test_prior_raw_tamper_blocks (test_data02_naver_recovery.NaverRecoveryTests.test_prior_raw_tamper_blocks) ... ok
+test_approved_cli_only_calls_collector_once (test_data02_pilot_activation.PilotActivation.test_approved_cli_only_calls_collector_once) ... ok
+test_collect_requires_explicit_approvals (test_data02_pilot_activation.PilotActivation.test_collect_requires_explicit_approvals) ... ok
+test_plan_only_activation (test_data02_pilot_activation.PilotActivation.test_plan_only_activation) ... ok
+test_report_and_export_denied_before_path_access (test_data02_pilot_activation.PilotActivation.test_report_and_export_denied_before_path_access) ... ok
+test_alias_link_and_channel_isolation (test_data02_prepare.TestData02.test_alias_link_and_channel_isolation) ... ok
+test_all_routes_fixed (test_data02_prepare.TestData02.test_all_routes_fixed) ... ok
+test_budget_exhaustion_no_fake_request_events (test_data02_prepare.TestData02.test_budget_exhaustion_no_fake_request_events) ... ok
+test_business_error_saved_privately (test_data02_prepare.TestData02.test_business_error_saved_privately) ... ok
+test_category_and_group_link (test_data02_prepare.TestData02.test_category_and_group_link) ... ok
+test_channel_mismatch_and_budget (test_data02_prepare.TestData02.test_channel_mismatch_and_budget) ... ok
+test_collect_coupang_mock_all_types (test_data02_prepare.TestData02.test_collect_coupang_mock_all_types) ... ok
+test_collect_naver_mock_all_types (test_data02_prepare.TestData02.test_collect_naver_mock_all_types) ... ok
+test_coupang_cursor_and_cap (test_data02_prepare.TestData02.test_coupang_cursor_and_cap) ... ok
+test_default_gate_no_access (test_data02_prepare.TestData02.test_default_gate_no_access) ... ok
+test_excluded_routes_not_callable (test_data02_prepare.TestData02.test_excluded_routes_not_callable) ... ok
+test_hardlink_refusal (test_data02_prepare.TestData02.test_hardlink_refusal) ... ok
+test_hmac_query (test_data02_prepare.TestData02.test_hmac_query) ... ok
+test_http_error_not_empty_and_no_raw_error (test_data02_prepare.TestData02.test_http_error_not_empty_and_no_raw_error) ... ok
+test_naver_auth_not_saved (test_data02_prepare.TestData02.test_naver_auth_not_saved) ... ok
+test_naver_cursor_passes_more_sequence (test_data02_prepare.TestData02.test_naver_cursor_passes_more_sequence) ... ok
+test_naver_order_documented_ids_only (test_data02_prepare.TestData02.test_naver_order_documented_ids_only) ... ok
+test_new_envelope_is_not_automatically_success (test_data02_prepare.TestData02.test_new_envelope_is_not_automatically_success) ... ok
+test_new_list_carriers_replay (test_data02_prepare.TestData02.test_new_list_carriers_replay) ... ok
+test_new_naver_read_targets (test_data02_prepare.TestData02.test_new_naver_read_targets) ... ok
+test_null_data_not_empty (test_data02_prepare.TestData02.test_null_data_not_empty) ... ok
+test_permission_summary_and_limit_flag (test_data02_prepare.TestData02.test_permission_summary_and_limit_flag) ... ok
+test_plan_exclusions_and_limits (test_data02_prepare.TestData02.test_plan_exclusions_and_limits) ... ok
+test_raw_modified_blocks_replay (test_data02_prepare.TestData02.test_raw_modified_blocks_replay) ... ok
+test_redirect_handler_denies (test_data02_prepare.TestData02.test_redirect_handler_denies) ... ok
+test_reject_path_injection (test_data02_prepare.TestData02.test_reject_path_injection) ... ok
+test_reject_vendor_and_body (test_data02_prepare.TestData02.test_reject_vendor_and_body) ... ok
+test_replay_no_network (test_data02_prepare.TestData02.test_replay_no_network) ... ok
+test_secret_key_blocks_export (test_data02_prepare.TestData02.test_secret_key_blocks_export) ... ok
+test_shape_types_dates_and_order (test_data02_prepare.TestData02.test_shape_types_dates_and_order) ... ok
+test_strict_json (test_data02_prepare.TestData02.test_strict_json) ... ok
+test_synthetic_export_no_source_values_or_files (test_data02_prepare.TestData02.test_synthetic_export_no_source_values_or_files) ... ok
+test_unexpected_raw_file_blocks (test_data02_prepare.TestData02.test_unexpected_raw_file_blocks) ... ok
+test_unfinished_run_blocks (test_data02_prepare.TestData02.test_unfinished_run_blocks) ... ok
+test_unknown_dynamic_field_blocks_all_export (test_data02_prepare.TestData02.test_unknown_dynamic_field_blocks_all_export) ... ok
+test_unknown_enum_not_retained (test_data02_prepare.TestData02.test_unknown_enum_not_retained) ... ok
+test_unknown_field_new_route_blocks (test_data02_prepare.TestData02.test_unknown_field_new_route_blocks) ... ok
+test_withdraw_post_strict_body (test_data02_prepare.TestData02.test_withdraw_post_strict_body) ... ok
+test_withdraw_relation_in_export (test_data02_prepare.TestData02.test_withdraw_relation_in_export) ... ok
+test_all_routes_have_envelope_and_path_candidate (test_data02_qa04_r1.R1.test_all_routes_have_envelope_and_path_candidate) ... ok
+test_auth_checkpoint_after_failure (test_data02_qa04_r1.R1.test_auth_checkpoint_after_failure) ... ok
+test_collection_and_export_independent_cli (test_data02_qa04_r1.R1.test_collection_and_export_independent_cli) ... ok
+test_export_gate_is_separate_from_network_gate (test_data02_qa04_r1.R1.test_export_gate_is_separate_from_network_gate) ... ok
+test_journal_and_counter_replay (test_data02_qa04_r1.R1.test_journal_and_counter_replay) ... ok
+test_live_acl_failure_before_credentials_or_network (test_data02_qa04_r1.R1.test_live_acl_failure_before_credentials_or_network) ... ok
+test_local_review_partial_no_network_no_value (test_data02_qa04_r1.R1.test_local_review_partial_no_network_no_value) ... ok
+test_local_write_failure_stops_before_next_call (test_data02_qa04_r1.R1.test_local_write_failure_stops_before_next_call) ... ok
+test_path_and_type_rejection (test_data02_qa04_r1.R1.test_path_and_type_rejection) ... ok
+test_permission_failure_does_not_block_other_route_after_success (test_data02_qa04_r1.R1.test_permission_failure_does_not_block_other_route_after_success) ... ok
+test_query_values_and_missing_required (test_data02_qa04_r1.R1.test_query_values_and_missing_required) ... ok
+test_rate_and_auth_stop_immediate (test_data02_qa04_r1.R1.test_rate_and_auth_stop_immediate) ... ok
+test_repeated_403_5xx_network_stop (test_data02_qa04_r1.R1.test_repeated_403_5xx_network_stop) ... ok
+test_unknown_change_enum_not_copied (test_data02_qa04_r1.R1.test_unknown_change_enum_not_copied) ... ok
+test_actual_entry_uses_pilot_cap (test_data02_qa04_r2.R2.test_actual_entry_uses_pilot_cap) ... ok
+test_coupang_pilot_cap (test_data02_qa04_r2.R2.test_coupang_pilot_cap) ... ok
+test_f07_partial_verified_and_not_sent (test_data02_qa04_r2.R2.test_f07_partial_verified_and_not_sent) ... ok
+test_live_requires_private_confirmation (test_data02_qa04_r2.R2.test_live_requires_private_confirmation) ... ok
+test_naver_pilot_cap_includes_auth (test_data02_qa04_r2.R2.test_naver_pilot_cap_includes_auth) ... ok
+test_plan_and_preflight_no_unlock (test_data02_qa04_r2.R2.test_plan_and_preflight_no_unlock) ... ok
+test_preflight_no_secret_content_or_network (test_data02_qa04_r2.R2.test_preflight_no_secret_content_or_network) ... ok
+test_read_normal_and_hardlink_rejected (test_data02_qa04_r2.R2.test_read_normal_and_hardlink_rejected) ... ok
+test_read_replacement_not_returned (test_data02_qa04_r2.R2.test_read_replacement_not_returned) ... ok
+test_rejected_record_cannot_have_raw_hash (test_data02_qa04_r2.R2.test_rejected_record_cannot_have_raw_hash) ... ok
+test_rejection_error_code_must_match (test_data02_qa04_r2.R2.test_rejection_error_code_must_match) ... ok
+test_valid_request_cannot_be_disguised_as_preflight_rejection (test_data02_qa04_r2.R2.test_valid_request_cannot_be_disguised_as_preflight_rejection) ... ok
+test_all_ancestors_request_directory_data_access_without_delete_sharing (test_data02_windows_guard.WindowsGuardContract.test_all_ancestors_request_directory_data_access_without_delete_sharing) ... ok
+test_failed_handle_open_closes_prior_handle_and_prevents_work (test_data02_windows_guard.WindowsGuardContract.test_failed_handle_open_closes_prior_handle_and_prevents_work) ... ok
+test_reparse_handle_stops_and_releases (test_data02_windows_guard.WindowsGuardContract.test_reparse_handle_stops_and_releases) ... ok
+
+----------------------------------------------------------------------
+Ran 113 tests in 2.208s
+
+OK
+
+Activation check (mock dispatch; no network or local operational access):
+{"status": "NAVER_RECOVERY_ACTIVATION_OK", "candidate_sha256": "1f2b4b3115fd34ad1ab1150c9e3b374641e6b07d407eb2e6e2024f1ce86945bc", "audited_files": 14, "unchanged_audited_files": 13, "core_files": 17, "core_boundary_imports": 3, "single_switch_diff": true, "recovery_enabled": true, "followup_enabled": false, "pilot_enabled": false, "local_review_enabled": false, "export_enabled": false, "calls_per_channel": 52, "coupang_calls": 0, "routes": 8, "approval_gates_mock_verified": true, "live_calls": 0, "export_created": false}
+
+Synthetic extra source line rejection (exit 1):
+{"status": "NAVER_RECOVERY_ACTIVATION_BLOCKED", "stage": "ACTIVATION_DIFF", "live_calls": 0, "export_created": false}
+
+Restored original active bytes; activation check passed again.
+Windows not run; no actual API or operational file access.

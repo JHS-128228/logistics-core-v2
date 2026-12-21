@@ -1,0 +1,29 @@
+test_actual_second_connection_lock_then_release (test_core_db_retry_cycle.DbCycleTests.test_actual_second_connection_lock_then_release) ... ok
+test_application_limit_preserves_pending (test_core_db_retry_cycle.DbCycleTests.test_application_limit_preserves_pending) ... ok
+test_application_retries_after_rollback (test_core_db_retry_cycle.DbCycleTests.test_application_retries_after_rollback) ... ok
+test_apply_commit_ack_lost_no_replay (test_core_db_retry_cycle.DbCycleTests.test_apply_commit_ack_lost_no_replay) ... ok
+test_cancel_before_first_entry (test_core_db_retry_cycle.DbCycleTests.test_cancel_before_first_entry) ... ok
+test_cancel_during_wait (test_core_db_retry_cycle.DbCycleTests.test_cancel_during_wait) ... ok
+test_cleanup_failure_no_replay_even_if_busy (test_core_db_retry_cycle.DbCycleTests.test_cleanup_failure_no_replay_even_if_busy) ... ok
+test_commit_busy_rollback_observe_and_retry_with_same_id (test_core_db_retry_cycle.DbCycleTests.test_commit_busy_rollback_observe_and_retry_with_same_id) ... ok
+test_deadline_before_wait (test_core_db_retry_cycle.DbCycleTests.test_deadline_before_wait) ... ok
+test_failure_view_keeps_cause_and_stop (test_core_db_retry_cycle.DbCycleTests.test_failure_view_keeps_cause_and_stop) ... ok
+test_legacy_api_cannot_replay_managed_failure (test_core_db_retry_cycle.DbCycleTests.test_legacy_api_cannot_replay_managed_failure) ... ok
+test_legacy_failed_cycle_cannot_get_new_budget (test_core_db_retry_cycle.DbCycleTests.test_legacy_failed_cycle_cannot_get_new_budget) ... ok
+test_log_failure_does_not_repeat_successful_db (test_core_db_retry_cycle.DbCycleTests.test_log_failure_does_not_repeat_successful_db) ... ok
+test_log_interrupt_preserves_result_without_replay (test_core_db_retry_cycle.DbCycleTests.test_log_interrupt_preserves_result_without_replay) ... ok
+test_log_summary_actual_jsonl (test_core_db_retry_cycle.DbCycleTests.test_log_summary_actual_jsonl) ... ok
+test_no_retry_on_exception_text_only (test_core_db_retry_cycle.DbCycleTests.test_no_retry_on_exception_text_only) ... ok
+test_reentry_after_cleanup_rejected (test_core_db_retry_cycle.DbCycleTests.test_reentry_after_cleanup_rejected) ... ok
+test_register_commit_ack_lost_then_first_apply (test_core_db_retry_cycle.DbCycleTests.test_register_commit_ack_lost_then_first_apply) ... ok
+test_registration_commit_rollback_absence_remains_unknown (test_core_db_retry_cycle.DbCycleTests.test_registration_commit_rollback_absence_remains_unknown) ... ok
+test_registration_retry_limit (test_core_db_retry_cycle.DbCycleTests.test_registration_retry_limit) ... ok
+test_rollback_failure_no_retry_even_if_busy (test_core_db_retry_cycle.DbCycleTests.test_rollback_failure_no_retry_even_if_busy) ... ok
+test_shared_budget_not_refilled_after_reconciliation (test_core_db_retry_cycle.DbCycleTests.test_shared_budget_not_refilled_after_reconciliation) ... ok
+test_success_duplicate_no_extra_io (test_core_db_retry_cycle.DbCycleTests.test_success_duplicate_no_extra_io) ... ok
+test_third_commit_busy_no_fourth_attempt (test_core_db_retry_cycle.DbCycleTests.test_third_commit_busy_no_fourth_attempt) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 0.219s
+
+OK

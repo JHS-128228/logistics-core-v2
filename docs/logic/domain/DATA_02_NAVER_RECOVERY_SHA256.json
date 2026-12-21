@@ -1,0 +1,16 @@
+{
+  "scripts/prepare_data02.py": "e1f1845b6555298eef7ea69ef034882fa314787c53a1353e2fee68dbc31bf75b",
+  "tests/unit/test_data02_prepare.py": "eb3a906f04c95c95bf19b5cdbdfeae5be03e886dac87f80db335ce57debaeb6a",
+  "tests/unit/test_data02_qa04_r1.py": "62b8ad29e20871cc709d4bbb81ae07cf7832a10663b441f68529ae6e0eefb0ef",
+  "scripts/generate_synthetic_db.py": "e9f4bbdeb58e47b7b5ec60cc85d513d90f27d3638de94158746d172b684db9b4",
+  "tests/unit/test_data01_synthetic_db.py": "44ade605f2a4cbd0d927326d2949d17175c67fb1fc3bfe8db99edc571d19b994",
+  "docs/qa/QA04/test_qa04_independent.py": "47a069cf844872774f4ac956fd21978fdf5f64245a07d4afbbee905c51b328a7",
+  "tests/unit/test_data02_qa04_r2.py": "2beb3e19a45695328704918bcd8d93675f0b3741d0efb66680011319eb3425fa",
+  "docs/qa/QA04_R1/test_qa04_r1_independent.py": "3a9453690878f0afc0f1f8df3d61ae440c587474ed6bcd8c054f4f42d47b5cb0",
+  "tests/unit/test_data02_windows_guard.py": "73731632ce53474402c7504ad6f1515fd96a0090cab3bec6cfb47b8b53817197",
+  "tests/unit/test_data02_pilot_activation.py": "23191239067808f8ffcb14e262d4667bab0db1202ea204747275ecb432ffe02d",
+  "scripts/data02_followup.py": "0e946d161f27ad194807047ff1bfccc2ce0d15993536622424da5c2e720b4546",
+  "tests/unit/test_data02_followup.py": "656c5e80f86c50e82b2b6d4ec2ce3e396ab75edefd4c2a34247b12ea091ab1bf",
+  "tests/unit/test_data02_followup_r1.py": "ff8e7e6eb926c8675c2a8aa09fe27544a082d01ef53c705a67d3a4eca831e265",
+  "tests/unit/test_data02_naver_recovery.py": "fa897c0cb321ad04baf14d7e9c62fa791683149413d257f1767de7f8b127d79c"
+}

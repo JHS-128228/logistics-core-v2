@@ -1,0 +1,132 @@
+--- R3-active/scripts/data02_mapping_probe.py
++++ R4-locked/scripts/data02_mapping_probe.py
+@@ -18,7 +18,7 @@
+ import data02_structure_probe as p
+ import prepare_data02 as d
+ 
+-MAPPING_ENABLED = True
++MAPPING_ENABLED = False
+ MAX_INPUT = 32 * 1024 * 1024
+ MAX_ROWS = 20000
+ MAX_CELLS = 2_000_000
+@@ -31,10 +31,10 @@
+ # Explicit candidate labels, not an assertion about the current files. Ambiguous
+ # or unsupported headers are not silently treated as successful comparisons.
+ HEADERS = {
+-    'coupang': {'product': ('등록상품ID','등록상품 ID','판매상품ID','판매상품 ID','등록상품번호','sellerProductId'),
++    'coupang': {'product': ('등록상품ID','등록상품 ID','판매상품ID','판매상품 ID','등록상품번호','업체상품ID','업체상품 ID','sellerProductId'),
+                 'option': ('옵션ID','옵션 ID','vendorItemId'),
+                 'code': ('업체상품코드','업체상품 코드','externalVendorSku')},
+-    'naver': {'product': ('상품번호','채널상품번호','스마트스토어 상품번호','channelProductNo'),
++    'naver': {'product': ('상품번호','채널상품번호','스마트스토어 상품번호','상품번호(스마트스토어)','channelProductNo'),
+               'code': ('판매자상품코드','판매자 상품코드','판매자 상품 코드','판매자관리코드','판매자 관리코드','sellerManagementCode'),
+               'option': ('옵션번호','옵션 번호','옵션ID','옵션 ID'),
+               'option_code': ('옵션관리코드','옵션 관리코드','판매자 옵션코드','판매자옵션코드','sellerManagerCode')},
+@@ -359,7 +359,18 @@
+                 element.clear()
+ 
+ 
+-def parse_xlsx(raw,channel,*,template=False):
++def coupang_detail_reference_header(row):
++    # The supplied detail workbook contains structure, but no seller SKU.
++    # Exact labels, unique occurrences; never infer a code from names/barcodes.
++    names=[v.strip() if type(v) is str else None for v in row]
++    required=('등록상품ID','옵션 ID','등록 옵션명','승인상태')
++    return (all(names.count(label)==1 for label in required)
++            and not any(v in HEADERS['coupang']['code'] for v in names)
++            and sum(names.count(label) for label in HEADERS['coupang']['product'])==1
++            and sum(names.count(label) for label in HEADERS['coupang']['option'])==1)
++
++
++def parse_xlsx(raw,channel,*,template=False,detail_reference=False):
+     # This is runtime Python ingestion code, not an Excel editing/export tool.
+     from openpyxl import load_workbook
+     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+@@ -376,11 +387,14 @@
+                 if ws.sheet_state!='visible': continue
+                 verify_worksheet_bounds(ws)
+                 if template:
+-                    # This previously supplied workbook is a registration
+-                    # template with guidance/example rows, not a sales catalog.
+-                    # Only header compatibility is examined.
++                    # This input role is deliberately reference-only: the supplied
++                    # bulk-edit workbook has guidance/example rows. No rows
++                    # are asserted to be a verified sales catalog.
+                     match=any(header_profile(r,channel) is not None for r in ws.iter_rows(max_row=min(6,ws.max_row),values_only=True))
+                     if match: candidates.append(('TEMPLATE_HEADER_ONLY',[],0))
++                elif (detail_reference and channel=='coupang' and
++                      any(coupang_detail_reference_header(r) for r in ws.iter_rows(max_row=min(6,ws.max_row),values_only=True))):
++                    candidates.append(('STRUCTURE_HEADER_ONLY',[],0))
+                 else:
+                     status,rows,multi=table_rows(ws.iter_rows(values_only=True),channel)
+                     if status=='MULTIPLE_HEADERS_UNVERIFIED': return status,[],0
+@@ -399,7 +413,7 @@
+         except FileNotFoundError:
+             result[label]=('FILE_MISSING',[],0); continue
+         raw=same_source_bytes(path)
+-        result[label]=parse_csv(raw,ch) if name.endswith('.csv') else parse_xlsx(raw,ch,template=(label=='naver_template'))
++        result[label]=parse_csv(raw,ch) if name.endswith('.csv') else parse_xlsx(raw,ch,template=(label=='naver_template'),detail_reference=(label=='coupang_detail'))
+     return result
+ 
+ 
+@@ -417,7 +431,7 @@
+             'conflicting_contexts':sum(len(v)>1 for v in forward.values())}
+ 
+ 
+-def summarize(master,api,tables):
++def summarize(master,api,tables,*,modified_tabular=False):
+     idx,master_stats=master_index(master)
+     co,no,cd,nl,orig,nd,opts,opt_ids,ng,ngopts,invalid,coverage=api_indexes(api)
+     c_order_codes=defaultdict(set); n_order_codes=defaultdict(set); n_group_order_codes=defaultdict(set); n_group_order_options=defaultdict(set)
+@@ -465,9 +479,19 @@
+     for label,(_,channel) in INPUTS.items():
+         state,rows,multi=tables.get(label,('FILE_MISSING',[],0)); m=Counter(); relation=Counter(); opt_m=Counter(); opt_relation=Counter(); duplicate=Counter(); unidentified=0; by_identity=defaultdict(set)
+         table_product_codes=defaultdict(set); table_option_codes=defaultdict(set)
++        code_only=Counter(); option_code_only=Counter()
+         for prod,opt,sku,opt_sku in rows:
++            if modified_tabular:
++                # The user identified these exports as edited copies. Even a
++                # syntactically valid numeric ID is not verified provenance.
++                prod=opt=None
+             if prod is None and opt is None:
+-                unidentified+=1; continue
++                unidentified+=1
++                # Retain only code-membership evidence, never a contextual
++                # match or a relation for an unidentified row.
++                code_only[db_match(sku,idx)]+=1
++                if opt_sku is not None: option_code_only[db_match(opt_sku,idx)]+=1
++                continue
+             by_identity[(prod,opt)].add((sku,opt_sku))
+             m[db_match(sku,idx)]+=1
+             duplicate[(prod,opt,sku,opt_sku)]+=1
+@@ -485,11 +509,12 @@
+         if channel=='naver': relations[label+'_option_code']=table_option_codes
+         table_stats[label]={'status':state,'parsed_rows':len(rows),'unresolved_multivalue_or_formula_rows':multi,
+             'unidentified_rows':unidentified,'conflicting_identity_groups':sum(len(v)>1 for v in by_identity.values()),
+-            'duplicate_identity_code_rows':sum(v-1 for v in duplicate.values()),'master_code':dict(m),'api_context':dict(relation),'option_code_master':dict(opt_m),'option_id_code_candidate':dict(opt_relation)}
++            'duplicate_identity_code_rows':sum(v-1 for v in duplicate.values()),'master_code':dict(m),'master_code_without_identity':dict(code_only),'option_code_master_without_identity':dict(option_code_only),'api_context':dict(relation),'option_code_master':dict(opt_m),'option_id_code_candidate':dict(opt_relation)}
+     return {'status':'DATA02_MAPPING_PROBE_OK','master':master_stats,'order_context_samples':{'coupang':len(co),'naver':len(no)},
+         'candidate_comparisons':{k:dict(v) for k,v in counts.items()},'detail_context_unverified':{r:invalid[r] for r in ('c_product','n_origin','n_channel','n_group')},
+         'list_context_unverified':{'n_products':invalid['n_products']},
+         'relation_multiplicity':{k:multiplicity(v) for k,v in relations.items()},
++        'tabular_identity_policy':'MODIFIED_INPUTS_CODE_ONLY' if modified_tabular else 'CANDIDATE_IDENTITIES',
+         'tabular':table_stats,'saved_response_files_verified':126,'eligible_api_responses':118,'mapping_finalized':False,**BASE}
+ 
+ 
+@@ -505,6 +530,7 @@
+     parser.add_argument('--confirm-private-storage',action='store_true')
+     parser.add_argument('--allow-products-read',action='store_true')
+     parser.add_argument('--confirm-inputs-static',action='store_true')
++    parser.add_argument('--modified-tabular-inputs',action='store_true',help='Disregard all IDs in edited spreadsheet/CSV copies')
+     args=parser.parse_args(argv)
+     if args.plan:
+         print(json.dumps({'status':'DATA02_MAPPING_PLAN_ONLY','enabled':MAPPING_ENABLED,'api_responses':126,'tabular_inputs':len(INPUTS),**BASE})); return 0
+@@ -519,7 +545,7 @@
+         stage='API_SNAPSHOT'; api=api_snapshot(company)
+         stage='MASTER_SNAPSHOT'; master=master_read(company)
+         stage='TABULAR_SNAPSHOT'; tables=tabular_read(company)
+-        stage='AGGREGATION'; result=summarize(master,api,tables)
++        stage='AGGREGATION'; result=summarize(master,api,tables,modified_tabular=args.modified_tabular_inputs)
+         print(json.dumps(result,ensure_ascii=True,separators=(',',':')))
+     except (Exception,KeyboardInterrupt):
+         print(json.dumps({'status':'BLOCKED','stage':stage,**BASE})); return 2

@@ -1,0 +1,596 @@
+--- pilot/scripts/prepare_data02.py
++++ followup/scripts/prepare_data02.py
+@@ -78,7 +78,7 @@
+  'n_seller_logistics':'OUT_OF_SCOPE_SPECIAL_SERVICE',
+ }
+ 
+-LIVE_ENABLED = True  # QA-04-R2 WINFIX: operator-approved single pilot; no repeat authorization.
++LIVE_ENABLED = False  # Single pilot approval consumed; follow-up is a separately locked mode.
+ EXPORT_ENABLED = False  # Separate approval. Legacy full-response transformation is not authorized.
+ MAX_CONSECUTIVE_FAILURES = 3
+ RUN_RE = re.compile(r'[0-9a-f]{32}\Z')
+--- /dev/null
++++ followup/scripts/data02_followup.py
+@@ -0,0 +1,361 @@
++"""DATA-02 follow-up candidate. No live use until separately reviewed and enabled.
++Uses only the audited route transport and private raw storage. No export/report path.
++"""
++from collections import Counter
++from datetime import datetime, timedelta
++from pathlib import Path
++import argparse
++import json
++import os
++import re
++import uuid
++
++import prepare_data02 as d
++
++FOLLOWUP_ENABLED = False
++LIMIT = 60
++BUDGETS = {'coupang': {'orders': 9, 'claims': 16, 'products': 35},
++           'naver': {'orders': 9, 'products': 40, 'policy': 11}}
++GROUPS = {
++    'coupang': {'orders': ('c_shipment','c_order','c_history'),
++                'claims': ('c_returns','c_return','c_withdraw','c_withdraw_ids','c_exchange'),
++                'products': ('c_products','c_product','c_partial','c_summary')},
++    'naver': {'orders': ('n_order_ids','n_details'),
++              'products': ('n_products','n_origin','n_channel','n_group'),
++              'policy': ('n_bundle','n_guides','n_standard','n_carriers')},
++}
++PILOT_ROUTES = {'coupang': {'c_daily','c_minute'}, 'naver': {'n_conditional','n_changed'}}
++SAFE_ERRORS = frozenset({'NETWORK_ERROR','RESPONSE_SIZE_LIMIT','BUDGET_EXHAUSTED','CONSECUTIVE_FAILURES','INVALID_TOKEN','SIGNATURE_INPUT_INVALID','BCRYPT_REQUIRED','LOCAL_STORAGE_FAILURE','COLLECT_ERROR','HTTP_ERROR','INTERRUPTED_OR_LOCAL_FAILURE'}) | d.PREFLIGHT_ERRORS
++
++
++def error_code(value):
++    if type(value) is str and (value in SAFE_ERRORS or re.fullmatch(r'HTTP_[1-5][0-9]{2}', value)):
++        return value
++    return 'OTHER_ERROR'
++
++
++def request_key(route, target=None, params=None, body=None):
++    # Normalize equivalent numeric IDs and empty GET query arguments. No values exported.
++    if route in ('n_details','c_withdraw_ids') and isinstance(body,dict):
++        field = 'productOrderIds' if route == 'n_details' else 'cancelIds'
++        if type(body.get(field)) is list:
++            body = {**body, field: sorted(body[field], key=str)}
++    return json.dumps([route, None if target is None else str(target),
++                       {k:str(v) for k,v in (params or {}).items()}, body],sort_keys=True)
++
++
++def load_pilot(folder, channel, vendor=None):
++    index = d.strict_json(d.read_safe(folder/'index.json'))
++    if (type(index) is not dict or index.get('format_version') != 2 or
++        index.get('call_limit') != d.PILOT_CALLS or index.get('calls') != 10 or
++        type(index.get('events')) is not list):
++        raise d.Stop('INVALID_PILOT_INDEX')
++    rows, counts, _ = d.load_collection(folder,channel)
++    events=index['events']
++    if (any(e['route'] not in PILOT_ROUTES[channel] for e in events) or
++        sum('file' in e for e in events)!=9):
++        raise d.Stop('PILOT_SCOPE_MISMATCH')
++    if channel=='coupang':
++        vendors={e['vendor'] for e in events}
++        if len(vendors)!=1 or (vendor is not None and vendors!={vendor}):
++            raise d.Stop('PILOT_VENDOR_MISMATCH')
++    old_keys={request_key(e['route'],e.get('target'),e['params'],e.get('body')) for e in events}
++    if len(old_keys)!=len(events): raise d.Stop('PILOT_DUPLICATE_RECORDS')
++    errors=Counter(error_code(e.get('error')) for e in events if e['result']=='FAILED')
++    return rows,old_keys,dict(errors)
++
++
++def objects(x):
++    return [v for v in x if type(v) is dict] if type(x) is list else []
++
++
++def child(o,k):
++    v=o.get(k) if type(o) is dict else None
++    return v if type(v) is dict else {}
++
++
++def ids(rows,key, *, sku=False):
++    pattern=d.SKU_RE if sku else d.ID_RE
++    return list(dict.fromkeys(str(v) for o in rows if type(o) is dict
++        for v in [o.get(key)] if type(v) in (str,int) and pattern.fullmatch(str(v))
++        and (sku or int(v)>0)))
++
++
++class Followup(d.Collection):
++    def __init__(self,client,folder,rows,old_keys):
++        if client.call_limit!=LIMIT: raise d.Stop('FOLLOWUP_LIMIT_MISMATCH')
++        super().__init__(client,folder)
++        self.rows=list(rows); self.old_keys=set(old_keys); self.keys=set(old_keys)
++        self.groups={r:g for g,rs in GROUPS[client.channel].items() for r in rs}
++        self.spent=Counter(); self.skipped=Counter(); self.reasons={}; self.outcomes=Counter()
++
++    def get(self,route,target=None,params=None,body=None):
++        if route not in self.groups: raise d.Stop('FOLLOWUP_ROUTE_FORBIDDEN')
++        group=self.groups[route]
++        key=request_key(route,target,params,body)
++        if self.halted:
++            self.reasons[route]='CHANNEL_STOPPED'; return None
++        if key in self.keys:
++            self.skipped[route]+=1; return None
++        if self.spent[group]>=BUDGETS[self.client.channel][group]:
++            self.limited=True; self.reasons[route]='LIMIT_REACHED'; return None
++        # Inherited Collection.get validates complete requests, journals intent/result,
++        # stores raw replies and applies channel-wide failure/size/call stops.
++        self.keys.add(key); before=self.client.calls; n=len(self.events)
++        try:
++            obj=super().get(route,target=target,params=params,body=body)
++            if obj is not None: self.rows.append((self.client.channel,route,obj,{}))
++            return obj
++        finally:
++            self.spent[group]+=self.client.calls-before
++            if len(self.events)>n: self.outcomes[route]+=1
++            elif self.halted: self.reasons[route]='CHANNEL_STOPPED'
++
++    def data(self,*routes):
++        return [o for _,r,o,_ in self.rows if r in routes]
++
++    def crows(self,*routes):
++        return [r for o in self.data(*routes) for r in objects(o.get('data')) + ([o['data']] if type(o.get('data')) is dict else [])]
++
++    def norders(self):
++        # Official n_conditional content wrapper; n_details has direct order /
++        # productOrder children. n_changed exposes only order identifiers.
++        out=[]
++        product_fields=('productOrderId','originalProductId','productId','groupProductId')
++        for o in self.data('n_conditional'):
++            for row in objects(child(o,'data').get('contents')):
++                content=child(row,'content')
++                out.append({'productOrderId':row.get('productOrderId'),
++                            'orderId':child(content,'order').get('orderId')})
++                out.append({k:child(content,'productOrder').get(k) for k in product_fields})
++        for o in self.data('n_details'):
++            for row in objects(o.get('data')):
++                out.append({'orderId':child(row,'order').get('orderId')})
++                out.append({k:child(row,'productOrder').get(k) for k in product_fields})
++        for o in self.data('n_changed'):
++            for row in objects(child(o,'data').get('lastChangeStatuses')):
++                out.append({k:row.get(k) for k in ('orderId','productOrderId')})
++        return out
++
++    def nproducts(self):
++        rows=[]
++        for o in self.data('n_products'):
++            for p in objects(o.get('contents')):
++                rows.extend([p,*objects(p.get('channelProducts'))])
++        for o in self.data('n_origin','n_channel','n_group'):
++            for p in (child(o,'originProduct'),child(o,'groupProduct')):
++                rows.extend([p,child(p,'deliveryInfo')])
++        return rows
++
++    def targets(self,route,values,limit=1):
++        if not values:
++            if not self.outcomes[route]: self.reasons[route]='MISSING_PREREQUISITE'
++            return
++        for v in values:
++            if self.halted: break
++            if self.outcomes[route]>=limit: break
++            if self.spent[self.groups[route]]>=BUDGETS[self.client.channel][self.groups[route]]:
++                self.reasons[route]='LIMIT_REACHED'; self.limited=True; break
++            if request_key(route,v) not in self.keys: self.get(route,target=v)
++
++    def _collect(self,now):
++        if self.client.channel=='coupang': self.coupang(now)
++        else:
++            before=self.client.calls
++            try: self.client.authenticate()
++            finally:
++                self.auth_calls=self.client.calls-before; self.spent['orders']+=self.auth_calls
++            self.naver()
++
++    def coupang(self,now):
++        a=(now-timedelta(days=6)).date().isoformat(); b=now.date().isoformat()
++        orders=self.crows('c_daily','c_minute')
++        for route,key in (('c_shipment','shipmentBoxId'),('c_order','orderId'),('c_history','shipmentBoxId')):
++            self.targets(route,ids(orders,key))
++        # First pass: all independent claim types, then dependent detail calls.
++        self.get('c_returns',params={'createdAtFrom':a,'createdAtTo':b,'cancelType':'CANCEL','maxPerPage':50})
++        self.get('c_withdraw',params={'dateFrom':a,'dateTo':b,'pageIndex':1,'sizePerPage':100})
++        self.get('c_exchange',params={'createdAtFrom':a+'T00:00:00','createdAtTo':now.strftime('%Y-%m-%dT%H:%M:%S'),'maxPerPage':30})
++        self.get('c_returns',params={'createdAtFrom':a,'createdAtTo':b,'cancelType':'RETURN','status':'RU','maxPerPage':50})
++        self.claim_details()
++        # Product list first, then each detail route before extra pages.
++        params={'vendorId':self.client.vendor,'maxPerPage':100}
++        obj=self.get('c_products',params=params)
++        self.cproduct_details(1)
++        for _ in range(1,d.MAX_PRODUCT_PAGES):
++            cursor=obj.get('nextToken') if type(obj) is dict else None
++            if type(cursor) not in (str,int) or not str(cursor) or self.halted: break
++            obj=self.get('c_products',params={**params,'nextToken':cursor})
++            self.cproduct_details(1)
++        else: self.limited=True
++        # Expand representative products fairly, keeping each route's first chance.
++        for cap in range(2, d.MAX_PRODUCT_SAMPLE+1):
++            before=self.client.calls
++            self.cproduct_details(cap)
++            if self.client.calls==before or self.halted: break
++        # Remaining order and claim cases, after all route types had first chance.
++        for cap in (2,3):
++            for route,key in (('c_shipment','shipmentBoxId'),('c_order','orderId'),('c_history','shipmentBoxId')):
++                self.targets(route,ids(orders,key),cap)
++        for status in ('UC','CC','PR'):
++            self.get('c_returns',params={'createdAtFrom':a,'createdAtTo':b,'cancelType':'RETURN','status':status,'maxPerPage':50})
++        self.claim_details(3)
++
++    def claim_details(self,cap=1):
++        receipts=ids(self.crows('c_returns'),'receiptId')
++        self.targets('c_return',receipts,cap)
++        cancel_ids=ids(self.crows('c_withdraw'),'cancelId')
++        # Return receipt IDs are accepted by the existing official route contract.
++        combined=list(dict.fromkeys(receipts+cancel_ids))[:50]
++        if combined:
++            if not self.outcomes['c_withdraw_ids']:
++                self.get('c_withdraw_ids',body={'cancelIds':[int(v) for v in combined]})
++        else: self.reasons['c_withdraw_ids']='MISSING_PREREQUISITE'
++
++    def cproduct_details(self,cap):
++        orders=self.crows('c_shipment','c_order','c_daily','c_minute')
++        order_items=[item for row in orders for item in objects(row.get('orderItems'))]
++        products=self.crows('c_products','c_product','c_partial')
++        for route in ('c_product','c_partial'):
++            self.targets(route,ids(products+order_items,'sellerProductId'),cap)
++        details=self.crows('c_product','c_partial')
++        detail_items=[item for row in details for item in objects(row.get('items'))]
++        self.targets('c_summary',ids(detail_items+order_items,'externalVendorSkuCode',sku=True),cap)
++
++    def naver(self):
++        self.targets('n_order_ids',ids(self.norders(),'orderId'))
++        po=ids(self.norders(),'productOrderId')
++        for o in self.data('n_order_ids'):
++            po.extend(v for v in o['data'] if int(v)>0)
++        po=list(dict.fromkeys(po))[:20]
++        if po: self.get('n_details',body={'productOrderIds':po})
++        else: self.reasons['n_details']='MISSING_PREREQUISITE'
++        obj=self.get('n_products',body={'page':1,'size':100})
++        self.get('n_carriers')
++        self.nproduct_details(1)
++        self.npolicy(1)
++        for page in range(2,d.MAX_PRODUCT_PAGES+1):
++            if not obj or not obj.get('contents') or obj.get('last') is True or self.halted: break
++            if type(obj.get('totalPages')) is int and page>obj['totalPages']: break
++            obj=self.get('n_products',body={'page':page,'size':100})
++            self.nproduct_details(1); self.npolicy(1)
++        else: self.limited=True
++        for cap in range(2,d.MAX_PRODUCT_SAMPLE+1):
++            before=self.client.calls
++            self.nproduct_details(cap); self.npolicy(cap)
++            if self.client.calls==before or self.halted: break
++        self.targets('n_order_ids',ids(self.norders(),'orderId'),3)
++
++    def nproduct_details(self,cap):
++        rows=self.nproducts(); orders=self.norders()
++        for route,k,ok in (('n_origin','originProductNo','originalProductId'),('n_channel','channelProductNo','productId'),('n_group','groupProductNo','groupProductId')):
++            self.targets(route,list(dict.fromkeys(ids(rows,k)+ids(orders,ok))),cap)
++
++    def npolicy(self,cap):
++        rows=self.nproducts()
++        self.targets('n_bundle',ids(rows,'deliveryBundleGroupId'),cap)
++        cats=list(dict.fromkeys(ids(rows,'categoryId')+ids(rows,'leafCategoryId')))
++        for route in ('n_guides','n_standard'):
++            if not cats: self.reasons[route]='MISSING_PREREQUISITE'
++            for cat in cats:
++                if self.outcomes[route]>=cap or self.halted: break
++                if self.spent['policy']>=BUDGETS['naver']['policy']:
++                    self.reasons[route]='LIMIT_REACHED'; self.limited=True; break
++                if request_key(route,params={'categoryId':cat}) not in self.keys: self.get(route,params={'categoryId':cat})
++
++    def summary(self):
++        results={}
++        for route in self.groups:
++            ev=[e for e in self.events if e['route']==route]
++            counts=Counter(e['result'] for e in ev)
++            if ev:
++                for e in ev:
++                    if e.get('error') in ('HTTP_401','HTTP_403'): counts['AUTH_OR_PERMISSION_ERROR']+=1
++                    if e.get('error')=='HTTP_429': counts['RATE_LIMIT_ERROR']+=1
++            reason=self.reasons.get(route)
++            if not ev: counts['CHANNEL_STOPPED' if self.halted else reason or 'NOT_QUERIED']+=1
++            elif reason=='LIMIT_REACHED': counts[reason]+=1
++            if self.skipped[route]: counts['DUPLICATE_SKIPPED']=self.skipped[route]
++            results[route]=dict(counts)
++        return {'calls':self.client.calls,'auth_calls':self.auth_calls,'spent':dict(self.spent),
++                'saved_response_files':sum('file' in e for e in self.events),
++                'stop_reason':error_code(self.halted) if self.halted else None,'routes':results}
++
++
++def read_pilots(company,run,creds=None):
++    if not d.RUN_RE.fullmatch(run): raise d.Stop('INVALID_RUN')
++    out={}
++    for ch in d.HOSTS:
++        folder=company/'data'/ch/'raw'/'data02'/run
++        with d.windows_parent_guard(folder):
++            d.verify_live_directory(folder,private=True)
++            vendor=creds[ch]['COUPANG_VENDOR_ID'] if creds and ch=='coupang' else None
++            out[ch]=load_pilot(folder,ch,vendor)
++    return out
++
++
++def run_live(project,company,pilot):
++    if not FOLLOWUP_ENABLED: raise d.Stop('FOLLOWUP_NOT_AUTHORIZED')
++    d.preflight(project,company)
++    creds={ch:d.credentials(company,ch) for ch in d.HOSTS}
++    prior=read_pilots(company,pilot,creds)
++    run=uuid.uuid4().hex; folders={}
++    # Exclusive marker outside both immutable pilot directories. A crash consumes
++    # this pilot's follow-up attempt; no automated retry. Only trusted storage.
++    root=company/'data'/'coupang'/'raw'/'data02'
++    with d.windows_parent_guard(root):
++        d.verify_live_directory(root,private=True)
++        d.write_new(root/f'followup-{pilot}.json',d.json_bytes({'run':run,'state':'CLAIMED'}))
++    for ch in d.HOSTS:
++        root=company/'data'/ch/'raw'/'data02'
++        with d.windows_parent_guard(root):
++            d.verify_live_directory(root,private=True)
++            dest=root/run; dest.mkdir(mode=0o700); d.verify_live_directory(dest,private=True); folders[ch]=dest
++    print(json.dumps({'status':'FOLLOWUP_STARTED','run':run}),flush=True)
++    results={}
++    for ch in d.HOSTS:
++        with d.windows_parent_guard(folders[ch]):
++            d.verify_live_directory(folders[ch],private=True)
++            rows,keys,errors=prior[ch]
++            coll=Followup(d.Client(ch,creds[ch],call_limit=LIMIT),folders[ch],rows,keys)
++            try: coll.collect(datetime.now(d.KST))
++            except d.Stop as exc:
++                coll.halted=error_code(str(exc))
++                if str(exc) not in ('HTTP_401','HTTP_403','HTTP_429','INVALID_TOKEN','SIGNATURE_INPUT_INVALID','NETWORK_ERROR','BCRYPT_REQUIRED'): raise
++            # Verify newly written index and journals before reporting completion.
++            d.load_collection(folders[ch],ch)
++            results[ch]=coll.summary(); results[ch]['pilot_failure_codes']=errors
++    return {'status':'FOLLOWUP_ENDED_REVIEW_REQUIRED','run':run,'channels':results,'export_created':False}
++
++
++def main(argv=None):
++    p=argparse.ArgumentParser(); modes=p.add_mutually_exclusive_group(required=True)
++    modes.add_argument('--plan',action='store_true'); modes.add_argument('--collect-followup',metavar='PILOT_RUN'); modes.add_argument('--inspect-pilot',metavar='PILOT_RUN')
++    for flag in ('--qa04-reviewed','--allow-live-read','--confirm-private-storage','--confirm-same-account'):
++        p.add_argument(flag,action='store_true')
++    args=p.parse_args(argv)
++    if args.plan:
++        print(json.dumps({'status':'FOLLOWUP_PLAN_ONLY','enabled':FOLLOWUP_ENABLED,'limits':BUDGETS,'calls_per_channel':LIMIT,'routes':GROUPS,'live_calls':0,'export_enabled':False})); return 0
++    if args.collect_followup and not (FOLLOWUP_ENABLED and args.qa04_reviewed and args.allow_live_read and args.confirm_private_storage and args.confirm_same_account):
++        print(json.dumps({'status':'BLOCKED','reason':'FOLLOWUP_NOT_AUTHORIZED','live_calls':0})); return 2
++    try:
++        project=Path(os.path.abspath(__file__)).parent.parent; company=project.parent/'CompanyData'
++        if args.inspect_pilot:
++            if not args.confirm_private_storage: raise d.Stop('PRIVATE_STORAGE_CONFIRMATION_REQUIRED')
++            d.verify_live_directory(company)
++            prior=read_pilots(company,args.inspect_pilot)
++            print(json.dumps({'status':'PILOT_REUSE_VERIFIED','channels':{ch:{'usable_responses':len(v[0]),'recorded_requests':len(v[1]),'failure_codes':v[2]} for ch,v in prior.items()},'live_calls':0,'export_created':False})); return 0
++        print(json.dumps(run_live(project,company,args.collect_followup))); return 0
++    except d.Stop as exc:
++        # Only a fixed diagnostic vocabulary; never emit a raw exception or path.
++        safe={'INVALID_RUN','INVALID_PILOT_INDEX','PILOT_SCOPE_MISMATCH','PILOT_VENDOR_MISMATCH',
++              'PILOT_DUPLICATE_RECORDS','INVALID_INDEX','RAW_CHANGED','UNEXPECTED_RAW_FILES',
++              'INVALID_ENVELOPE','RESPONSE_STATE_MISMATCH','MISSING_RESPONSE',
++              'PRIVATE_STORAGE_CONFIRMATION_REQUIRED','FOLLOWUP_NOT_AUTHORIZED',
++              'WINDOWS_PATH_HANDLE_UNVERIFIED','WINDOWS_ACL_UNVERIFIED','WINDOWS_PRIVATE_ACL_UNVERIFIED',
++              'LIVE_WINDOWS_ONLY','DEPENDENCY_UNVERIFIED','UNSAFE_PATH'}
++        print(json.dumps({'status':'BLOCKED','reason':str(exc) if str(exc) in safe else 'LOCAL_OPERATION_FAILED','export_created':False})); return 2
++    except (Exception,KeyboardInterrupt):
++        print(json.dumps({'status':'BLOCKED','reason':'LOCAL_OPERATION_FAILED','export_created':False})); return 2
++
++if __name__=='__main__': raise SystemExit(main())
+--- pilot/tests/unit/test_data02_pilot_activation.py
++++ followup/tests/unit/test_data02_pilot_activation.py
+@@ -9,6 +9,9 @@
+ 
+ class PilotActivation(unittest.TestCase):
+     def setUp(self):
++        # Historical activation contract, explicitly simulate the old enabled state.
++        gate = patch.object(m, 'LIVE_ENABLED', True)
++        gate.start(); self.addCleanup(gate.stop)
+         for name in ('transport', 'credentials'):
+             p = patch.object(m, name, side_effect=AssertionError('live access forbidden in test'))
+             p.start(); self.addCleanup(p.stop)
+--- /dev/null
++++ followup/tests/unit/test_data02_followup.py
+@@ -0,0 +1,206 @@
++"""Follow-up test fixtures use invented IDs, local temporary files, and mock transport."""
++import contextlib
++import hashlib
++import io
++import json
++from pathlib import Path
++import sys
++import tempfile
++import unittest
++from datetime import datetime
++from unittest.mock import patch
++from urllib.parse import urlsplit, parse_qs
++
++sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'scripts'))
++import data02_followup as f
++import prepare_data02 as d
++NOW=datetime(2026,12,1,12,tzinfo=d.KST)
++
++CORDER={'shipmentBoxId':101,'orderId':201,'orderItems':[{'sellerProductId':301,'externalVendorSkuCode':'SYNTH-SKU'}], 'receiver':{'sellerProductId':999999,'shipmentBoxId':999999}}
++NORDER={'productOrderId':'501','orderId':'999999','groupProductId':999999,'content':{'order':{'orderId':'601'},'productOrder':{'productOrderId':'501','originalProductId':'701','productId':'801','groupProductId':901},'receiver':{'orderId':'999999'}}}
++
++class FollowupTests(unittest.TestCase):
++    def setUp(self):
++        self.tmp=tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
++        self.root=Path(self.tmp.name).resolve(); self.sent=[]
++        guard=patch.object(d.request.OpenerDirector,'open',side_effect=AssertionError('network forbidden')); guard.start(); self.addCleanup(guard.stop)
++
++    def client(self,ch,send=None):
++        c=d.Client(ch,{'COUPANG_VENDOR_ID':'TEST','COUPANG_ACCESS_KEY':'x','COUPANG_SECRET_KEY':'x'} if ch=='coupang' else {},send or self.transport,False,call_limit=f.LIMIT)
++        if ch=='naver':
++            def auth():
++                c._send('POST','/external/v1/oauth2/token','',{},b'SYNTH'); c.token='SYNTH'
++            c.authenticate=auth
++        return c
++
++    def transport(self,method,url,headers,body):
++        self.sent.append((method,url,body)); p=urlsplit(url); path=p.path; q=parse_qs(p.query)
++        if 'oauth2/token' in path: return 200,b'{"access_token":"SYNTH"}'
++        if 'api-gateway.coupang.com' in url:
++            if path.endswith('/seller-products'):
++                n=int(q.get('nextToken',['1'])[0]); data=[{'sellerProductId':300+n+i*100,'items':[{'externalVendorSkuCode':f'SKU-{i}-{n}'}]} for i in range(10)]
++                return 200,d.json_bytes({'code':200,'data':data,**({'nextToken':str(n+1)} if n<20 else {})})
++            if '/seller-products/' in path and '/external-vendor-sku-codes/' not in path:
++                sid=path.split('/seller-products/')[1].split('/')[0]; data={'sellerProductId':int(sid),'items':[{'externalVendorSkuCode':'SYNTH-SKU-'+sid}]}
++            elif path.endswith('/returnRequests'): data=[{'receiptId':401}]
++            elif path.endswith('/returnWithdrawRequests'): data=[{'cancelId':402}]
++            elif path.endswith('/exchangeRequests') or path.endswith('/returnWithdrawList') or '/returnRequests/' in path or path.endswith('/history') or path.endswith('/ordersheets') or '/external-vendor-sku-codes/' in path: data=[]
++            elif '/ordersheets/' in path: data=CORDER
++            else: raise AssertionError('unexpected route')
++            return 200,d.json_bytes({'code':200,'data':data})
++        if path.endswith('/product-order-ids'): obj={'data':['502']}
++        elif path.endswith('/product-orders/query'): obj={'data':[{'order':{'orderId':'601'},'productOrder':{'productOrderId':'501','originalProductId':'701','productId':'801','groupProductId':901}}]}
++        elif path.endswith('/products/search'):
++            page=json.loads(body)['page']; obj={'contents':[{'originProductNo':700+page+i*100,'groupProductNo':900+page+i*100,'channelProducts':[{'channelProductNo':800+page+i*100,'categoryId':str(30000+i)}]} for i in range(10)],'totalPages':20,'last':page==20}
++        elif '/origin-products/' in path or '/channel-products/' in path: obj={'originProduct':{'leafCategoryId':'30000','deliveryInfo':{'deliveryBundleGroupId':123}},'groupProduct':{'groupProductNo':901}}
++        elif '/standard-group-products/' in path: obj={'groupProduct':{'leafCategoryId':'30000'}}
++        elif '/bundle-groups/' in path: obj={'deliveryBundleGroup':{}}
++        elif path.endswith('/standard-purchase-option-guides'): obj={'useOptionYn':True,'optionGuides':[]}
++        elif path.endswith('/standard-options'): obj={'optionSetRequired':True}
++        elif path.endswith('/return-delivery-companies'): obj=[]
++        else: raise AssertionError('unexpected route')
++        return 200,d.json_bytes(obj)
++
++    def rows(self,ch):
++        if ch=='coupang': return [(ch,'c_daily',{'code':200,'data':[CORDER]}, {})]
++        return [(ch,'n_conditional',{'data':{'contents':[NORDER]}},{})]
++
++    def run_collection(self,ch,send=None,rows=None):
++        folder=self.root/ch; folder.mkdir(); c=self.client(ch,send)
++        col=f.Followup(c,folder,self.rows(ch) if rows is None else rows,set())
++        col.collect(NOW)
++        d.load_collection(folder,ch)
++        return col
++
++    def test_coupang_all_routes_and_budgets(self):
++        col=self.run_collection('coupang'); s=col.summary()
++        self.assertEqual(set(e['route'] for e in col.events),set(col.groups))
++        self.assertLessEqual(s['calls'],60); self.assertEqual(s['calls'],len(self.sent))
++        self.assertTrue(all(n<=f.BUDGETS['coupang'][g] for g,n in s['spent'].items()))
++        self.assertEqual(sum(s['spent'].values()),s['calls'])
++        self.assertNotIn('999999',str(self.sent)); self.assertNotIn('SYNTH',json.dumps(s))
++        self.assertEqual(len(col.keys),len(col.events))
++        self.assertLess([e['route'] for e in col.events].index('c_summary'),[e['route'] for e in col.events].index('c_products')+4)
++
++    def test_naver_all_routes_and_auth_budget(self):
++        col=self.run_collection('naver'); s=col.summary()
++        self.assertEqual(set(e['route'] for e in col.events),set(col.groups)); self.assertEqual(s['auth_calls'],1)
++        self.assertEqual(s['calls'],len(self.sent)); self.assertLessEqual(s['calls'],60)
++        self.assertTrue(all(n<=f.BUDGETS['naver'][g] for g,n in s['spent'].items()))
++        self.assertEqual(sum(s['spent'].values()),s['calls'])
++        self.assertNotIn('999999',str(self.sent)); self.assertNotIn('601',json.dumps(s))
++        self.assertEqual(next(e['target'] for e in col.events if e['route']=='n_order_ids'),'601')
++        body=next(e['body'] for e in col.events if e['route']=='n_details'); self.assertEqual(body,{'productOrderIds':['501','502']})
++
++    def test_missing_prereq_explicit(self):
++        def send(method,url,*args):
++            if '/seller-products' in url or '/return' in url or '/exchangeRequests' in url: return 200,b'{"code":200,"data":[]}'
++            raise AssertionError('unexpected call')
++        col=self.run_collection('coupang',send,rows=[]); summary=col.summary()['routes']
++        for route in ('c_shipment','c_order','c_history','c_return','c_withdraw_ids','c_product','c_partial','c_summary'):
++            self.assertEqual(summary[route],{'MISSING_PREREQUISITE':1})
++
++    def test_401_429_immediate_stop(self):
++        for status in (401,429):
++            with self.subTest(status=status):
++                folder=self.root/str(status); folder.mkdir(); c=self.client('coupang',lambda *a:(status,b'PRIVATE'))
++                col=f.Followup(c,folder,self.rows('coupang'),set()); col.collect(NOW)
++                self.assertEqual(c.calls,1); self.assertEqual(col.halted,f'HTTP_{status}'); d.load_collection(folder,'coupang')
++
++    def test_three_failures_stop(self):
++        col=self.run_collection('coupang',lambda *a:(503,b'PRIVATE'))
++        self.assertEqual(col.client.calls,3); self.assertEqual(col.halted,'CONSECUTIVE_FAILURES')
++
++    def test_group_budget_not_transferred(self):
++        folder=self.root/'group'; folder.mkdir(); c=self.client('coupang',lambda *a:(200,b'{"code":200,"data":{}}'))
++        col=f.Followup(c,folder,[],set())
++        for i in range(1,15): col.get('c_shipment',target=i)
++        self.assertEqual(c.calls,9); self.assertEqual(col.summary()['routes']['c_shipment']['LIMIT_REACHED'],1)
++        col.get('c_product',target=1); self.assertEqual(c.calls,10); self.assertEqual(col.spent['products'],1)
++
++    def test_all_group_budgets_exhaustion_including_auth(self):
++        for ch in d.HOSTS:
++            with self.subTest(channel=ch):
++                folder=self.root/ch; folder.mkdir()
++                def send(method,url,*args):
++                    if 'oauth2/token' in url: return 200,b'{}'
++                    if ch=='coupang':
++                        return 200,d.json_bytes({'code':200,'data':[] if 'returnRequests' in url else {}})
++                    if 'product-order-ids' in url: return 200,b'{"data":[]}'
++                    if 'bundle-groups' in url: return 200,b'{"deliveryBundleGroup":{}}'
++                    return 200,b'{"originProduct":{}}'
++                c=self.client(ch,send); col=f.Followup(c,folder,[],set())
++                if ch=='naver':
++                    c.authenticate(); col.auth_calls=1; col.spent['orders']=1
++                routes={'coupang':{'orders':'c_shipment','claims':'c_return','products':'c_product'},
++                        'naver':{'orders':'n_order_ids','products':'n_origin','policy':'n_bundle'}}[ch]
++                for group,route in routes.items():
++                    for v in range(1,f.BUDGETS[ch][group]+3): col.get(route,target=v)
++                self.assertEqual(c.calls,60)
++                self.assertEqual(dict(col.spent),f.BUDGETS[ch])
++                for route in routes.values(): self.assertEqual(col.reasons[route],'LIMIT_REACHED')
++
++    def test_duplicate_old_and_new_failures_not_retried(self):
++        folder=self.root/'dup'; folder.mkdir(); c=self.client('coupang',lambda *a:(404,b''))
++        key=f.request_key('c_shipment',101,{}); col=f.Followup(c,folder,[],{key})
++        col.get('c_shipment',target='101'); col.get('c_shipment',target=102); col.get('c_shipment',target='102')
++        self.assertEqual(c.calls,1); self.assertEqual(col.skipped['c_shipment'],2)
++        for r in ('c_daily','c_inventory','c_invoice','n_details'):
++            with self.assertRaisesRegex(d.Stop,'FOLLOWUP_ROUTE_FORBIDDEN'): col.get(r)
++
++    def test_batch_duplicate_normalized(self):
++        self.assertEqual(f.request_key('n_details',body={'productOrderIds':['1','2']}),f.request_key('n_details',body={'productOrderIds':['2','1']}))
++        self.assertEqual(f.request_key('c_products',params={'nextToken':7}),f.request_key('c_products',params={'nextToken':'7'}))
++
++    def test_invalid_cursor_journal_is_reusable(self):
++        def send(method,url,*args):
++            if urlsplit(url).path.endswith('/seller-products'): return 200,b'{"code":200,"data":[],"nextToken":"BAD\\nCURSOR"}'
++            return self.transport(method,url,*args)
++        col=self.run_collection('coupang',send); e=next(e for e in col.events if e.get('preflight_rejected'))
++        self.assertEqual(e['error'],'INVALID_READ_QUERY'); self.assertFalse(e['attempted'])
++
++    def test_pilot_immutable_and_vendor_mismatch(self):
++        folder=self.root/'pilot'; folder.mkdir(); sent=[]
++        def send(*a):
++            sent.append(a); return (403,b'PRIVATE') if len(sent)==3 else (200,d.json_bytes({'code':200,'data':[CORDER]}))
++        c=d.Client('coupang',{'COUPANG_VENDOR_ID':'TEST','COUPANG_ACCESS_KEY':'x','COUPANG_SECRET_KEY':'x'},send,False,call_limit=10)
++        col=d.Collection(c,folder); col.collect(NOW)
++        snapshot={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in folder.iterdir()}
++        rows,keys,errors=f.load_pilot(folder,'coupang','TEST')
++        self.assertEqual((len(rows),len(keys),errors),(9,10,{'HTTP_403':1}))
++        with self.assertRaisesRegex(d.Stop,'PILOT_VENDOR_MISMATCH'): f.load_pilot(folder,'coupang','OTHER')
++        self.assertEqual(snapshot,{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in folder.iterdir()})
++        p=next(folder.glob('*_c_daily.json')); p.write_bytes(b'{}')
++        with self.assertRaisesRegex(d.Stop,'RAW_CHANGED'): f.load_pilot(folder,'coupang','TEST')
++
++    def test_auth_failure_keeps_index(self):
++        folder=self.root/'auth'; folder.mkdir(); c=self.client('naver',lambda *a:(401,b'')); col=f.Followup(c,folder,[],set())
++        with self.assertRaisesRegex(d.Stop,'HTTP_401'): col.collect(NOW)
++        idx=json.loads((folder/'index.json').read_bytes()); self.assertEqual((idx['auth_calls'],idx['calls'],idx['stop_reason']),(1,1,'HTTP_401')); d.load_collection(folder,'naver')
++
++    def test_prior_gate_and_followup_locked_before_access(self):
++        with patch.object(f,'run_live',side_effect=AssertionError) as live, patch.object(d,'preflight',side_effect=AssertionError),contextlib.redirect_stdout(io.StringIO()) as out:
++            self.assertEqual(f.main(['--collect-followup','a'*32,'--qa04-reviewed','--allow-live-read','--confirm-private-storage','--confirm-same-account']),2)
++            live.assert_not_called()
++        self.assertEqual(json.loads(out.getvalue())['reason'],'FOLLOWUP_NOT_AUTHORIZED')
++        with patch.object(d,'run_live',side_effect=AssertionError) as live,contextlib.redirect_stdout(io.StringIO()):
++            self.assertEqual(d.main(['--collect','--qa04-reviewed','--allow-live-read','--confirm-private-storage']),2); live.assert_not_called()
++
++    def test_error_code_does_not_echo_private_text(self):
++        self.assertEqual(f.error_code('PRIVATE123'),'OTHER_ERROR'); self.assertEqual(f.error_code('HTTP_400'),'HTTP_400')
++
++    def test_inspection_requires_storage_confirmation(self):
++        with patch.object(f,'read_pilots',side_effect=AssertionError) as read,contextlib.redirect_stdout(io.StringIO()):
++            self.assertEqual(f.main(['--inspect-pilot','a'*32]),2); read.assert_not_called()
++
++    def test_once_marker_exclusive_and_old_files_preserved(self):
++        company=self.root/'CompanyData'; project=self.root/'project'; project.mkdir(); company.mkdir(); prior={}
++        for ch in d.HOSTS:
++            folder=d.mkdir_chain(company,'data',ch,'raw','data02','a'*32); (folder/'SYNTH').write_bytes(b'SYNTH'); prior[ch]=(self.rows(ch),set(),{})
++        # Stop before any network call after first exclusive claim; same pilot cannot claim again.
++        with patch.object(f,'FOLLOWUP_ENABLED',True),patch.object(d,'preflight'),patch.object(d,'credentials',return_value={}),patch.object(f,'read_pilots',return_value=prior),patch.object(d,'windows_parent_guard',return_value=contextlib.nullcontext()),patch.object(d,'verify_live_directory'),patch.object(d.Client,'__init__',side_effect=RuntimeError('synthetic stop')),contextlib.redirect_stdout(io.StringIO()):
++            with self.assertRaises(RuntimeError): f.run_live(project,company,'a'*32)
++            with self.assertRaises(FileExistsError): f.run_live(project,company,'a'*32)
++        self.assertEqual((company/'data'/'coupang'/'raw'/'data02'/('a'*32)/'SYNTH').read_bytes(),b'SYNTH')
++
++if __name__=='__main__': unittest.main()

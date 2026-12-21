@@ -1,0 +1,110 @@
+=== /mnt/data/QA01/test_qa01_independent.py ===
+.....F.........F..F...................
+======================================================================
+FAIL: test_F06_different_suffix_concurrent (__main__.FileQA.test_F06_different_suffix_concurrent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/QA01/test_qa01_independent.py", line 191, in test_F06_different_suffix_concurrent
+    self.assertEqual((sum(r.success for r in results),len(list(self.base.rglob('REQ004-A01.*')))),(1,1))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (0, 0) != (1, 1)
+
+First differing element 0:
+0
+1
+
+- (0, 0)
++ (1, 1)
+
+======================================================================
+FAIL: test_F16_log_duplicate_record (__main__.FileQA.test_F16_log_duplicate_record)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/QA01/test_qa01_independent.py", line 236, in test_F16_log_duplicate_record
+    log.record_attempt(r.attempts[0]); self.assertEqual(len(self.rows(log)),1)
+                                       ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 1
+
+======================================================================
+FAIL: test_F19_directory_swap_publish (__main__.FileQA.test_F19_directory_swap_publish)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/QA01/test_qa01_independent.py", line 257, in test_F19_directory_swap_publish
+    self.assertEqual((r.success,list(outside.glob('*.json'))),(False,[]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (False, [PosixPath('/tmp/tmpmed0c_j9/relocated/REQ004-A01.json')]) != (False, [])
+
+First differing element 1:
+[PosixPath('/tmp/tmpmed0c_j9/relocated/REQ004-A01.json')]
+[]
+
+- (False, [PosixPath('/tmp/tmpmed0c_j9/relocated/REQ004-A01.json')])
++ (False, [])
+
+----------------------------------------------------------------------
+Ran 38 tests in 5.100s
+
+FAILED (failures=3)
+EXIT_CODE=1
+=== /mnt/data/QA01_R1/test_qa01_r1_independent.py ===
+..............
+----------------------------------------------------------------------
+Ran 14 tests in 0.055s
+
+OK
+EXIT_CODE=0
+=== /mnt/data/QA01_R2/test_qa01_r2_independent.py ===
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.067s
+
+OK
+EXIT_CODE=0
+=== /mnt/data/QA01_R3/test_qa01_r3_independent.py ===
+test_C01_naver_missing (__main__.R3.test_C01_naver_missing) ... ok
+test_C02_naver_wrong_type (__main__.R3.test_C02_naver_wrong_type) ... ok
+test_C03_other_path_failures (__main__.R3.test_C03_other_path_failures) ... ok
+test_C04_legacy_and_unknown (__main__.R3.test_C04_legacy_and_unknown) ... ok
+test_C05_unknown_write_rejected (__main__.R3.test_C05_unknown_write_rejected) ... ok
+test_C06_uncertain_safety_priority (__main__.R3.test_C06_uncertain_safety_priority) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.029s
+
+OK
+EXIT_CODE=0
+=== /mnt/data/QA02/test_qa02_independent.py ===
+test_I01_atomic_failure_and_registered_evidence (__main__.Independent.test_I01_atomic_failure_and_registered_evidence) ... ok
+test_I02_digest_value_type_and_conflict (__main__.Independent.test_I02_digest_value_type_and_conflict) ... ok
+test_I03_real_commit_ack_lost_no_duplicate (__main__.Independent.test_I03_real_commit_ack_lost_no_duplicate) ... ok
+test_I04_repeated_uncertainty_latest_observation_not_confirmed (__main__.Independent.test_I04_repeated_uncertainty_latest_observation_not_confirmed) ... ok
+test_I05_expired_budget_no_apply (__main__.Independent.test_I05_expired_budget_no_apply) ... ok
+test_I06_no_fourth_application (__main__.Independent.test_I06_no_fourth_application) ... ok
+test_I07_backup_blocks_registered_pending (__main__.Independent.test_I07_backup_blocks_registered_pending) ... ok
+test_I08_backup_semantically_broken_audit_not_certified (__main__.Independent.test_I08_backup_semantically_broken_audit_not_certified) ... ok
+test_I09_restore_old_snapshot_inactive_distinct (__main__.Independent.test_I09_restore_old_snapshot_inactive_distinct) ... ok
+test_I10_raw_cross_process_different_suffix (__main__.Independent.test_I10_raw_cross_process_different_suffix) ... ok
+test_I11_gate_same_account_across_process_and_day (__main__.Independent.test_I11_gate_same_account_across_process_and_day) ... ok
+test_I12_log_failure_keeps_applied (__main__.Independent.test_I12_log_failure_keeps_applied) ... ok
+test_I13_m01_extra_sidecar_fails_before_connect (__main__.Independent.test_I13_m01_extra_sidecar_fails_before_connect) ... ok
+test_I14_db_gate_close_error_preserves_applied_and_root (__main__.Independent.test_I14_db_gate_close_error_preserves_applied_and_root) ... ok
+test_I15_control_failure_after_registration_retains_result (__main__.Independent.test_I15_control_failure_after_registration_retains_result) ... ok
+test_I16_control_failure_after_lost_commit_retains_unknown (__main__.Independent.test_I16_control_failure_after_lost_commit_retains_unknown) ... ok
+test_I17_python_interrupt_after_commit_ack_lost_preserves_unknown (__main__.Independent.test_I17_python_interrupt_after_commit_ack_lost_preserves_unknown) ... ok
+test_I18_python_interrupt_after_confirmed_commit_preserves_applied (__main__.Independent.test_I18_python_interrupt_after_confirmed_commit_preserves_applied) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 2.411s
+
+OK
+EXIT_CODE=0
+=== /mnt/data/QA02_R1/test_qa02_r1_independent.py ===
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.154s
+
+OK
+J08 observed: legacy HELD without operation_id despite durable commit; no new writes
+J09 observed: successful legacy call cannot be read as managed report; no new writes
+J10 observed: prior success cache retrieval refused during later global hold; no new writes
+EXIT_CODE=0

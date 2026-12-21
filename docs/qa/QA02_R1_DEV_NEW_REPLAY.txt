@@ -1,0 +1,18 @@
+test_J01_registration_ack_lost_then_apply_cancel (__main__.Targeted.test_J01_registration_ack_lost_then_apply_cancel) ... ok
+test_J02_two_ack_losses_both_observed (__main__.Targeted.test_J02_two_ack_losses_both_observed) ... ok
+test_J03_systemexit_during_log_preserves_commit (__main__.Targeted.test_J03_systemexit_during_log_preserves_commit) ... ok
+test_J04_historical_noop_cross_work_and_multi_target (__main__.Targeted.test_J04_historical_noop_cross_work_and_multi_target) ... ok
+test_J05_missing_intermediate_history_rejects_unpublished_backup (__main__.Targeted.test_J05_missing_intermediate_history_rejects_unpublished_backup) ... ok
+test_J06_initial_clock_failure_never_writes_or_replays (__main__.Targeted.test_J06_initial_clock_failure_never_writes_or_replays) ... ok
+test_J07_after_first_resolved_second_unknown_then_systemexit (__main__.Targeted.test_J07_after_first_resolved_second_unknown_then_systemexit) ... ok
+test_J08_diagnostic_legacy_interrupt_not_managed (__main__.Targeted.test_J08_diagnostic_legacy_interrupt_not_managed) ... ok
+test_J09_diagnostic_mixed_success_path (__main__.Targeted.test_J09_diagnostic_mixed_success_path) ... ok
+test_J10_diagnostic_prior_success_and_later_global_hold (__main__.Targeted.test_J10_diagnostic_prior_success_and_later_global_hold) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.208s
+
+OK
+J08 observed: legacy HELD without operation_id despite durable commit; no new writes
+J09 observed: successful legacy call cannot be read as managed report; no new writes
+J10 observed: prior success cache retrieval refused during later global hold; no new writes

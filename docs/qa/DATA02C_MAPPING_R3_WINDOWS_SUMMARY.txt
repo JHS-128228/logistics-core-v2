@@ -1,0 +1,15 @@
+DATA-02C Mapping R3 Windows evidence — 2026-12-02
+Source: user-submitted CMD output (not independently executed on Windows).
+----------------------------------------------------------------------
+Ran 37 tests in 24.882s
+
+OK
+
+python -B -X utf8 scripts\data02_mapping_probe.py --plan
+{"status": "DATA02_MAPPING_PLAN_ONLY", "enabled": false, "api_responses": 126, "tabular_inputs": 4, "live_calls": 0, "db_writes": 0, "export_created": false, "report_written": false}
+
+Assessment: targeted Windows mapping tests and plan PASS.
+PC R3 hash command output not submitted. Full Windows regression, individual verbose log, test invocation, Git commit, actual input compatibility not verified.
+Developer archive check: R3 ZIP CRC OK; available archive copies match R3 manifest candidate 5/5, dependencies 4/4, CORE 17/17. Not verification of PC files.
+No tests rerun during document update. R3 Linux prior mapping 37/37 + independent M/S/T 32/32 unchanged. Full DATA-01/02, CORE, Q/R not rerun for R3.
+F18 independent revalidation pending. MAPPING_ENABLED=False; real data read and sharing require separate approval.

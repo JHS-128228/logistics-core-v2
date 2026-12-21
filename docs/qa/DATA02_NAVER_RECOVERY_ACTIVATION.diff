@@ -1,0 +1,11 @@
+--- a/scripts/data02_followup.py
++++ b/scripts/data02_followup.py
+@@ -13,7 +13,7 @@
+ import prepare_data02 as d
+ 
+ FOLLOWUP_ENABLED = False  # Previous single execution consumed.
+-RECOVERY_ENABLED = False  # Separate approval required.
++RECOVERY_ENABLED = True  # Separate approval required.
+ RECOVERY_LIMIT = 52
+ APPROVED_FOLLOWUP = 'c034891ea3ea4404a7b8679444b07b90'
+ LIMIT = 60

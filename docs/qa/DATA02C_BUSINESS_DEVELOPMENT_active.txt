@@ -1,0 +1,14 @@
+..........................................F...................................................................................
+======================================================================
+FAIL: test_cli_locks_and_explicit_approval (test_data02_naver_recovery.NaverRecoveryTests.test_cli_locks_and_explicit_approval)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/data02c_review/project/tests/unit/test_data02_naver_recovery.py", line 71, in test_cli_locks_and_explicit_approval
+    self.assertEqual(f.main(args+FLAGS),2); run.assert_not_called()
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 2
+
+----------------------------------------------------------------------
+Ran 126 tests in 4.505s
+
+FAILED (failures=1)

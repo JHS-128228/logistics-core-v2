@@ -1,0 +1,27 @@
+사용자 제출 실행 결과 (개발 측 직접 Windows 실행 아님)
+Ran 468 tests in 148.368s
+
+OK
+{
+  "status": "CORE09_RECOVERY_EVIDENCE_WINDOWS_VERIFIED",
+  "python": "3.12.10",
+  "source_match": true,
+  "source_files_checked": 39,
+  "tests": 468,
+  "lifecycle_verified": true,
+  "scope_revision_verified": true,
+  "atomic_transition_verified": true,
+  "commit_uncertainty_block_verified": true,
+  "rollover_verified": true,
+  "same_owner_commit_reconciliation_verified": true,
+  "workflow_backup_verified": true,
+  "worker_exit_history_verified": true,
+  "worker_exit_write_block_verified": true,
+  "restart_recovery_verified": false,
+  "raw_log_durable_dedup_verified": false,
+  "core09_complete": false,
+  "real_connection_cycles": 1000,
+  "operating_db_access": 0,
+  "operating_companydata_access": 0,
+  "api_calls": 0
+}

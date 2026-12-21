@@ -1,0 +1,49 @@
+test_aggregate_output_no_actual_values (test_data02_mapping_probe.MappingTests.test_aggregate_output_no_actual_values) ... ok
+test_approval_gates_and_redacted_error (test_data02_mapping_probe.MappingTests.test_approval_gates_and_redacted_error) ... ok
+test_approved_synthetic_126_snapshot (test_data02_mapping_probe.MappingTests.test_approved_synthetic_126_snapshot) ... ok
+test_contextual_matches_and_dedup (test_data02_mapping_probe.MappingTests.test_contextual_matches_and_dedup) ... ok
+test_cross_product_code_not_match_and_conflicting_detail (test_data02_mapping_probe.MappingTests.test_cross_product_code_not_match_and_conflicting_detail) ... ok
+test_csv_multiline_exact_code_and_header_ambiguity (test_data02_mapping_probe.MappingTests.test_csv_multiline_exact_code_and_header_ambiguity) ... ok
+test_locked_plan_no_reads (test_data02_mapping_probe.MappingTests.test_locked_plan_no_reads) ... ok
+test_master_sidecar_rejected_before_read (test_data02_mapping_probe.MappingTests.test_master_sidecar_rejected_before_read) ... ok
+test_master_snapshot_and_code_exactness (test_data02_mapping_probe.MappingTests.test_master_snapshot_and_code_exactness) ... ok
+test_master_wrong_format_or_view (test_data02_mapping_probe.MappingTests.test_master_wrong_format_or_view) ... ok
+test_naver_excel_option_candidate_is_contextual (test_data02_mapping_probe.MappingTests.test_naver_excel_option_candidate_is_contextual) ... ok
+test_naver_option_and_group_context_conflict (test_data02_mapping_probe.MappingTests.test_naver_option_and_group_context_conflict) ... ok
+test_registration_template_example_not_compared (test_data02_mapping_probe.MappingTests.test_registration_template_example_not_compared) ... ok
+test_request_identity_mismatch (test_data02_mapping_probe.MappingTests.test_request_identity_mismatch) ... ok
+test_synthetic_master_and_tabular_files_read_without_mutation (test_data02_mapping_probe.MappingTests.test_synthetic_master_and_tabular_files_read_without_mutation) ... ok
+test_tabular_conflicts_and_missing_identity (test_data02_mapping_probe.MappingTests.test_tabular_conflicts_and_missing_identity) ... ok
+test_wrong_origin_not_treated_as_confirmed_list_identity (test_data02_mapping_probe.MappingTests.test_wrong_origin_not_treated_as_confirmed_list_identity) ... ok
+test_xlsx_synthetic_and_precision_guard (test_data02_mapping_probe.MappingTests.test_xlsx_synthetic_and_precision_guard) ... ok
+test_coupang_coverage_absence_and_invalid_detail (test_data02_mapping_r1.MappingR1Tests.test_coupang_coverage_absence_and_invalid_detail) ... ok
+test_extreme_and_inconsistent_cell_coordinates (test_data02_mapping_r1.MappingR1Tests.test_extreme_and_inconsistent_cell_coordinates) ... ok
+test_group_incomplete_signature_not_absence (test_data02_mapping_r1.MappingR1Tests.test_group_incomplete_signature_not_absence) ... ok
+test_multiplicity_fixed_aggregates_and_duplicate_elision (test_data02_mapping_r1.MappingR1Tests.test_multiplicity_fixed_aggregates_and_duplicate_elision) ... ok
+test_naver_option_and_tabular_cardinality (test_data02_mapping_r1.MappingR1Tests.test_naver_option_and_tabular_cardinality) ... ok
+test_option_code_candidate_absence_not_mismatch (test_data02_mapping_r1.MappingR1Tests.test_option_code_candidate_absence_not_mismatch) ... ok
+test_repeated_and_ambiguous_secondary_header (test_data02_mapping_r1.MappingR1Tests.test_repeated_and_ambiguous_secondary_header) ... ok
+test_understated_row_and_column (test_data02_mapping_r1.MappingR1Tests.test_understated_row_and_column) ... ok
+test_channel_echo_cannot_replace_missing_list_context (test_data02_mapping_r2.MappingR2Tests.test_channel_echo_cannot_replace_missing_list_context) ... ok
+test_explicit_malformed_echo_all_routes (test_data02_mapping_r2.MappingR2Tests.test_explicit_malformed_echo_all_routes) ... ok
+test_mixed_valid_invalid_details_order_independent (test_data02_mapping_r2.MappingR2Tests.test_mixed_valid_invalid_details_order_independent) ... ok
+test_optional_echo_absent_and_valid_equal (test_data02_mapping_r2.MappingR2Tests.test_optional_echo_absent_and_valid_equal) ... ok
+test_rejected_echo_does_not_create_absence_evidence (test_data02_mapping_r2.MappingR2Tests.test_rejected_echo_does_not_create_absence_evidence) ... ok
+test_valid_but_wrong_echo_all_routes (test_data02_mapping_r2.MappingR2Tests.test_valid_but_wrong_echo_all_routes) ... ok
+test_counter_counts_rejected_candidate_relations_not_ids (test_data02_mapping_r3.MappingR3Tests.test_counter_counts_rejected_candidate_relations_not_ids) ... ok
+test_parent_absent_or_matching (test_data02_mapping_r3.MappingR3Tests.test_parent_absent_or_matching) ... ok
+test_rejected_parent_has_only_counter_effect (test_data02_mapping_r3.MappingR3Tests.test_rejected_parent_has_only_counter_effect) ... ok
+test_valid_and_rejected_list_rows_order_independent (test_data02_mapping_r3.MappingR3Tests.test_valid_and_rejected_list_rows_order_independent) ... ok
+test_valid_independent_origin_detail_is_preserved (test_data02_mapping_r3.MappingR3Tests.test_valid_independent_origin_detail_is_preserved) ... ok
+test_cli_modified_mode_and_locked_path (test_data02_mapping_r4.MappingR4Tests.test_cli_modified_mode_and_locked_path) ... ok
+test_coupang_export_header_and_unidentified_code (test_data02_mapping_r4.MappingR4Tests.test_coupang_export_header_and_unidentified_code) ... ok
+test_duplicate_aliases_and_midstream_headers_blocked (test_data02_mapping_r4.MappingR4Tests.test_duplicate_aliases_and_midstream_headers_blocked) ... ok
+test_modified_copy_numeric_ids_never_context_evidence (test_data02_mapping_r4.MappingR4Tests.test_modified_copy_numeric_ids_never_context_evidence) ... ok
+test_naver_export_header_without_id (test_data02_mapping_r4.MappingR4Tests.test_naver_export_header_without_id) ... ok
+test_reference_only_no_sku_inference (test_data02_mapping_r4.MappingR4Tests.test_reference_only_no_sku_inference) ... ok
+test_unidentified_codes_not_mapped_and_no_values_exported (test_data02_mapping_r4.MappingR4Tests.test_unidentified_codes_not_mapped_and_no_values_exported) ... ok
+
+----------------------------------------------------------------------
+Ran 44 tests in 0.714s
+
+OK

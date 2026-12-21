@@ -1,0 +1,58 @@
+DATA-02 scope revision | Python 3.13.5 | Linux | isolated mock/temp fixtures
+Command: python -X utf8 -m unittest discover -s tests/unit -p "test_data0*.py" -v
+test_inconsistent_group_no_fixture (test_data01_synthetic_db.Data01ToolTests.test_inconsistent_group_no_fixture) ... ok
+test_missing_source_never_creates (test_data01_synthetic_db.Data01ToolTests.test_missing_source_never_creates) ... ok
+test_no_approval_no_io (test_data01_synthetic_db.Data01ToolTests.test_no_approval_no_io) ... ok
+test_no_overwrite (test_data01_synthetic_db.Data01ToolTests.test_no_overwrite) ... ok
+test_read_only_source_connection (test_data01_synthetic_db.Data01ToolTests.test_read_only_source_connection) ... ok
+test_sample_preserves_group_order_rate_and_status (test_data01_synthetic_db.Data01ToolTests.test_sample_preserves_group_order_rate_and_status) ... ok
+test_source_sidecar_blocks (test_data01_synthetic_db.Data01ToolTests.test_source_sidecar_blocks) ... ok
+test_structure_only_no_values_or_ddl (test_data01_synthetic_db.Data01ToolTests.test_structure_only_no_values_or_ddl) ... ok
+test_unknown_profile_schema_only (test_data01_synthetic_db.Data01ToolTests.test_unknown_profile_schema_only) ... ok
+test_wal_mode_blocks (test_data01_synthetic_db.Data01ToolTests.test_wal_mode_blocks) ... ok
+test_alias_link_and_channel_isolation (test_data02_prepare.TestData02.test_alias_link_and_channel_isolation) ... ok
+test_all_routes_fixed (test_data02_prepare.TestData02.test_all_routes_fixed) ... ok
+test_budget_exhaustion_no_fake_request_events (test_data02_prepare.TestData02.test_budget_exhaustion_no_fake_request_events) ... ok
+test_business_error_saved_privately (test_data02_prepare.TestData02.test_business_error_saved_privately) ... ok
+test_category_and_group_link (test_data02_prepare.TestData02.test_category_and_group_link) ... ok
+test_channel_mismatch_and_budget (test_data02_prepare.TestData02.test_channel_mismatch_and_budget) ... ok
+test_collect_coupang_mock_all_types (test_data02_prepare.TestData02.test_collect_coupang_mock_all_types) ... ok
+test_collect_naver_mock_all_types (test_data02_prepare.TestData02.test_collect_naver_mock_all_types) ... ok
+test_coupang_cursor_and_cap (test_data02_prepare.TestData02.test_coupang_cursor_and_cap) ... ok
+test_default_gate_no_access (test_data02_prepare.TestData02.test_default_gate_no_access) ... ok
+test_excluded_routes_not_callable (test_data02_prepare.TestData02.test_excluded_routes_not_callable) ... ok
+test_hardlink_refusal (test_data02_prepare.TestData02.test_hardlink_refusal) ... ok
+test_hmac_query (test_data02_prepare.TestData02.test_hmac_query) ... ok
+test_http_error_not_empty_and_no_raw_error (test_data02_prepare.TestData02.test_http_error_not_empty_and_no_raw_error) ... ok
+test_naver_auth_not_saved (test_data02_prepare.TestData02.test_naver_auth_not_saved) ... ok
+test_naver_cursor_passes_more_sequence (test_data02_prepare.TestData02.test_naver_cursor_passes_more_sequence) ... ok
+test_naver_order_documented_ids_only (test_data02_prepare.TestData02.test_naver_order_documented_ids_only) ... ok
+test_new_envelope_is_not_automatically_success (test_data02_prepare.TestData02.test_new_envelope_is_not_automatically_success) ... ok
+test_new_list_carriers_replay (test_data02_prepare.TestData02.test_new_list_carriers_replay) ... ok
+test_new_naver_read_targets (test_data02_prepare.TestData02.test_new_naver_read_targets) ... ok
+test_null_data_not_empty (test_data02_prepare.TestData02.test_null_data_not_empty) ... ok
+test_permission_summary_and_limit_flag (test_data02_prepare.TestData02.test_permission_summary_and_limit_flag) ... ok
+test_plan_exclusions_and_limits (test_data02_prepare.TestData02.test_plan_exclusions_and_limits) ... ok
+test_raw_modified_blocks_replay (test_data02_prepare.TestData02.test_raw_modified_blocks_replay) ... ok
+test_redirect_handler_denies (test_data02_prepare.TestData02.test_redirect_handler_denies) ... ok
+test_reject_path_injection (test_data02_prepare.TestData02.test_reject_path_injection) ... ok
+test_reject_vendor_and_body (test_data02_prepare.TestData02.test_reject_vendor_and_body) ... ok
+test_replay_no_network (test_data02_prepare.TestData02.test_replay_no_network) ... ok
+test_secret_key_blocks_export (test_data02_prepare.TestData02.test_secret_key_blocks_export) ... ok
+test_shape_types_dates_and_order (test_data02_prepare.TestData02.test_shape_types_dates_and_order) ... ok
+test_strict_json (test_data02_prepare.TestData02.test_strict_json) ... ok
+test_synthetic_export_no_source_values_or_files (test_data02_prepare.TestData02.test_synthetic_export_no_source_values_or_files) ... ok
+test_unexpected_raw_file_blocks (test_data02_prepare.TestData02.test_unexpected_raw_file_blocks) ... ok
+test_unfinished_run_blocks (test_data02_prepare.TestData02.test_unfinished_run_blocks) ... ok
+test_unknown_dynamic_field_blocks_all_export (test_data02_prepare.TestData02.test_unknown_dynamic_field_blocks_all_export) ... ok
+test_unknown_enum_not_retained (test_data02_prepare.TestData02.test_unknown_enum_not_retained) ... ok
+test_unknown_field_new_route_blocks (test_data02_prepare.TestData02.test_unknown_field_new_route_blocks) ... ok
+test_withdraw_post_strict_body (test_data02_prepare.TestData02.test_withdraw_post_strict_body) ... ok
+test_withdraw_relation_in_export (test_data02_prepare.TestData02.test_withdraw_relation_in_export) ... ok
+
+----------------------------------------------------------------------
+Ran 49 tests in 0.473s
+
+OK
+
+Prior DATA-02 manifest 2/2; reconstructed CORE R2 baseline manifest 49/49. No real API/operating DB/CompanyData access. CORE full suite not run. Windows and independent review pending.

@@ -1,0 +1,20 @@
+2026-11-30 사용자 제출 실행 결과 (개발 측 직접 Windows 실행 아님)
+python scripts\qa02_remediation_check.py
+
+Ran 427 tests in 63.204s
+
+OK
+{
+  "status": "QA02_REMEDIATION_WINDOWS_VERIFIED",
+  "python": "3.12.10",
+  "source_match": true,
+  "source_files_checked": 34,
+  "tests": 427,
+  "interruption_evidence_verified": true,
+  "latest_reconciliation_verified": true,
+  "recovery_evidence_verified": true,
+  "real_connection_cycles": 1000,
+  "operating_db_access": 0,
+  "operating_companydata_access": 0,
+  "api_calls": 0
+}

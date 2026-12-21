@@ -1,0 +1,9 @@
+test_W01_all_ancestors_participate_in_share_check (test_winfix_independent.IndependentWinfix.test_W01_all_ancestors_participate_in_share_check) ... ok
+test_W02_body_error_releases_all_handles (test_winfix_independent.IndependentWinfix.test_W02_body_error_releases_all_handles) ... ok
+test_W03_attribute_query_failure_at_leaf_stops (test_winfix_independent.IndependentWinfix.test_W03_attribute_query_failure_at_leaf_stops) ... ok
+test_W04_post_open_path_recheck_failure_stops (test_winfix_independent.IndependentWinfix.test_W04_post_open_path_recheck_failure_stops) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.004s
+
+OK

@@ -1,0 +1,13 @@
+{
+  "candidate": {
+    "scripts/data02_mapping_probe.py": "efe6a1bc44b33dda15850d1b7776387b0a8ee22f330987b8d11b3e7e0e190f06",
+    "tests/unit/test_data02_mapping_probe.py": "63bc78ab78c35cbca1d35215bfba713300908777d30a385502660c73a8242505",
+    "tests/unit/test_data02_mapping_r1.py": "28b56a09962b5299877b608b47f1c3329ae7267928c14f959b35fe38b42a1086"
+  },
+  "unchanged_dependencies": {
+    "scripts/prepare_data02.py": "450a9e938c4a41636527e4a165aaea76a85612915d6dbe8b369354452e11993b",
+    "scripts/data02_followup.py": "1f2b4b3115fd34ad1ab1150c9e3b374641e6b07d407eb2e6e2024f1ce86945bc",
+    "scripts/data02_structure_probe.py": "daafd00e72ed4765f8795ca45f0b1b87c2d2734dd35b2a2ea559f412d6e2f5b1",
+    "scripts/data02_business_probe.py": "0d141b3d16df5dbb5cba39fb8aeff75b9d4ca72e98568c846f633da61fb8059c"
+  }
+}

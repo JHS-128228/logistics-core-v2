@@ -1,0 +1,14 @@
+R2 ZIP SHA256 b44268c249ae3f57d751ec5dded8e690d1646a1b34cec82cac7a2d0bebc23b6f
+R1 ZIP SHA256 b89f43d318a0d8c9cdcfd8836ce98fa52fdc24af57d699164e8c2061dd951d67
+ZIP CRC None
+selected R1/R2 591/619; changed 2 added 28 deleted 0
+extracted after tests 615/615 matching ZIP
+product diff body matches True
+candidate: 4/4
+unchanged_dependencies: 4/4
+core_modules: 17/17
+prior originals:
+28693c40754dd225cf8902124aca37b4a78e2c882484b6ef1acf6357d9455cea test_business_independent.py
+baac1bd9df1b77241c2dee1e1d1249792551d02982a78dd858bed29609dd336c test_f13_r1_independent.py
+e6c89c5a6b73b083b0a92d714601205ee8b69148813568f6af081fbe769b09cc test_mapping_independent.py
+2427875f285b4d1e9a6f1c17622a046dcab979b204f368a79c2b801fc976349f test_mapping_r1_independent.py

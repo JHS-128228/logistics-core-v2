@@ -1,0 +1,9 @@
+Processing /tmp/qa03work/logistics_core_project
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: logistics-core
+  Building wheel for logistics-core (pyproject.toml): started
+  Building wheel for logistics-core (pyproject.toml): finished with status 'done'
+  Created wheel for logistics-core: filename=logistics_core-0.1.0-py3-none-any.whl size=77016 sha256=678dce5df33ad46502e13f42b37f45c64d7aab57a6327b9abea35b64406d8701
+  Stored in directory: /tmp/pip-ephem-wheel-cache-zn62lph5/wheels/7b/de/9b/e125f6de9af9c48d4c580278e4424384794cf384922c6d8c56
+Successfully built logistics-core

@@ -1,0 +1,12 @@
+test_M01_cleanup_dispatch_loss_latches_other_account (__main__.Independent.test_M01_cleanup_dispatch_loss_latches_other_account) ... ok
+test_M02_temporary_history_hold_after_actual_commit_ack_loss (__main__.Independent.test_M02_temporary_history_hold_after_actual_commit_ack_loss) ... ok
+test_M03_conflicting_command_is_not_integrity_corruption (__main__.Independent.test_M03_conflicting_command_is_not_integrity_corruption) ... ok
+test_M04_known_corruption_blocks_new_evidence_preserves_existing (__main__.Independent.test_M04_known_corruption_blocks_new_evidence_preserves_existing) ... ok
+test_M05_normal_failed_late_response_then_resume (__main__.Independent.test_M05_normal_failed_late_response_then_resume) ... ok
+test_M06_failed_read_not_positive_integrity_finding (__main__.Independent.test_M06_failed_read_not_positive_integrity_finding) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.420s
+
+OK
+EXIT_CODE 0

@@ -1,0 +1,10 @@
+Independent comparison of submitted Windows evidence to inspected package and direct Linux installed execution. No Windows direct execution.
+Windows evidence SHA256 0a55b0da8a07ca1cd725643355293e044ddd3283a3faed29ceceab5aaf819a70
+Manifest SHA256 4e2fbd4f14d38ded68d9ff6aeb09067a89cc0dbcca7354d1895b817dedaa6c33
+Wheel SHA256 1d112828eacc0fe97c40f7eca6b22843ca81a3f42d4e4ba25777855f8e5159b4
+Manifest matches 49/49; direct installed module hashes 17/17.
+Windows commands 6; EXIT_CODE 0 six times. All isolated -I, offline pip --no-index --no-deps --no-cache-dir --isolated. Same new venv interpreter for install/probe/suites, installed package path under new venv site-packages. Python 3.12.10. Probe 17 modules and installed_source_match true.
+Windows suite summaries 521 (172.460s), 12 (16.712s), 8 (9.067s). Three OK. 541 distinct individual success names; exact order equals direct Linux execution. No FAILED/BLOCKED/ERROR:/FAIL:/Traceback headers. Final JSON QA03_R2_WINDOWS_VERIFIED, 49/17/541, source and install true. Top runner EXIT_CODE absent; not imputed.
+Linux direct installed suites 521 (16.291s), 12 (1.306s), 8 (0.877s); all OK. Subcommand exit codes 0 x 6; actual top runner exit code 0.
+R1 ZIP original SHA verified; both prior independent sources in R2 byte-identical to independent originals. Source inventory pre/post hashes 295/295.
+Conclusion: D07 sufficiently evidenced by Windows full output and consistency with runner/independent Linux evidence, despite missing top-level process exit record. Not a claim of directly witnessed Windows execution or cryptographic authentication of submitter.

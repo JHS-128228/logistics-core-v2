@@ -1,0 +1,22 @@
+test_two_real_connections_apply_same_registered_work_once (test_core_concurrency.DatabaseCompetitionTests.test_two_real_connections_apply_same_registered_work_once) ... ok
+test_child_cannot_cleanup (test_core_concurrency.GateTests.test_child_cannot_cleanup) ... ok
+test_exception_releases (test_core_concurrency.GateTests.test_exception_releases) ... ok
+test_held_scope_cannot_cleanup (test_core_concurrency.GateTests.test_held_scope_cannot_cleanup) ... ok
+test_invalid_unregistered_account (test_core_concurrency.GateTests.test_invalid_unregistered_account) ... ok
+test_other_accounts_independent (test_core_concurrency.GateTests.test_other_accounts_independent) ... ok
+test_process_conflict_and_independence (test_core_concurrency.GateTests.test_process_conflict_and_independence) ... ok
+test_process_exit_releases_native_lock (test_core_concurrency.GateTests.test_process_exit_releases_native_lock) ... ok
+test_same_account_across_work_date_kind_thread (test_core_concurrency.GateTests.test_same_account_across_work_date_kind_thread) ... ok
+test_log_path_loss_after_write_blocks_writer (test_core_concurrency.RawConcurrencyTests.test_log_path_loss_after_write_blocks_writer) ... ok
+test_post_publish_directory_swap_never_success (test_core_concurrency.RawConcurrencyTests.test_post_publish_directory_swap_never_success) ... ok
+test_real_process_suffix_and_redaction_conflict (test_core_concurrency.RawConcurrencyTests.test_real_process_suffix_and_redaction_conflict) ... ok
+test_uncertain_claim_preserved_no_second_publication (test_core_concurrency.RawConcurrencyTests.test_uncertain_claim_preserved_no_second_publication) ... ok
+test_guard_released_after_base_exception (test_core_concurrency.RetryConcurrencyTests.test_guard_released_after_base_exception) ... ok
+test_independent_execution_and_budget (test_core_concurrency.RetryConcurrencyTests.test_independent_execution_and_budget) ... ok
+test_same_budget_different_execution (test_core_concurrency.RetryConcurrencyTests.test_same_budget_different_execution) ... ok
+test_same_execution_fresh_budget_nested_thread (test_core_concurrency.RetryConcurrencyTests.test_same_execution_fresh_budget_nested_thread) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 3.692s
+
+OK

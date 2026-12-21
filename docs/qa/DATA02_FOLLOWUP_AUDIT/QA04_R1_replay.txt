@@ -1,0 +1,27 @@
+test_B01_real_v2_journal_export_no_network (test_qa04_r1_independent.IndependentR1.test_B01_real_v2_journal_export_no_network) ... ok
+test_B02_429_after_success_preserves_checkpoint (test_qa04_r1_independent.IndependentR1.test_B02_429_after_success_preserves_checkpoint) ... ok
+test_B03_invalid_server_cursor_does_not_invalidate_verified_prior_response (test_qa04_r1_independent.IndependentR1.test_B03_invalid_server_cursor_does_not_invalidate_verified_prior_response) ... ok
+test_B04_invalid_envelope_retained_but_not_discovered (test_qa04_r1_independent.IndependentR1.test_B04_invalid_envelope_retained_but_not_discovered) ... ok
+test_B05_new_route_type_dynamic_secret_block (test_qa04_r1_independent.IndependentR1.test_B05_new_route_type_dynamic_secret_block) ... ok
+test_B06_official_change_codes (test_qa04_r1_independent.IndependentR1.test_B06_official_change_codes) ... ok
+test_B07_read_race_diagnostic (test_qa04_r1_independent.IndependentR1.test_B07_read_race_diagnostic) ... ERROR
+test_B08_publish_race_diagnostic (test_qa04_r1_independent.IndependentR1.test_B08_publish_race_diagnostic) ... ok
+test_B09_fractional_collision_diagnostic (test_qa04_r1_independent.IndependentR1.test_B09_fractional_collision_diagnostic) ... ok
+test_B10_local_review_partial_reuses_raw (test_qa04_r1_independent.IndependentR1.test_B10_local_review_partial_reuses_raw) ... ok
+
+======================================================================
+ERROR: test_B07_read_race_diagnostic (test_qa04_r1_independent.IndependentR1.test_B07_read_race_diagnostic)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/QA04_R1/test_qa04_r1_independent.py", line 78, in test_B07_read_race_diagnostic
+    with patch.object(m,'checked',side_effect=swap): self.assertEqual(m.read_safe(f),b'SYNTH_OUTSIDE')
+                                                                      ~~~~~~~~~~~^^^
+  File "/tmp/followaudit/scripts/prepare_data02.py", line 246, in read_safe
+    except OSError: raise Stop('UNSAFE_OR_UNREADABLE_FILE') from None
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+data02_ind.Stop: UNSAFE_OR_UNREADABLE_FILE
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.385s
+
+FAILED (errors=1)

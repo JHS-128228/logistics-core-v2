@@ -1,0 +1,37 @@
+{
+  "status": "R4_INTEGRATION_VERIFIED",
+  "python": "3.13.5",
+  "source_match": true,
+  "api_calls": 0,
+  "operating_db_access": 0,
+  "operating_companydata_access": 0,
+  "source_files_checked": 22,
+  "raw": [
+    {
+      "channel": "naver",
+      "stored": true,
+      "collision_blocked": true,
+      "retry_verified": true,
+      "cleanup": true,
+      "path_utf16_units": 117
+    },
+    {
+      "channel": "coupang",
+      "stored": true,
+      "collision_blocked": true,
+      "retry_verified": true,
+      "cleanup": true,
+      "path_utf16_units": 119
+    }
+  ],
+  "log": {
+    "work_view": true,
+    "raw_reference": true,
+    "collision_blocked": true,
+    "retry_verified": true,
+    "sequence_verified": true,
+    "path_utf16_units": 97,
+    "uncertain_append_blocked": true,
+    "cleanup": true
+  }
+}

@@ -1,0 +1,24 @@
+test_Q01_every_candidate_path_fixed_labels (test_business_independent.BusinessIndependent.test_Q01_every_candidate_path_fixed_labels) ... ok
+test_Q02_mixed_types_absent_empty_and_literal_path_key (test_business_independent.BusinessIndependent.test_Q02_mixed_types_absent_empty_and_literal_path_key) ... ok
+test_Q03_all_six_join_categories_and_order_invariance (test_business_independent.BusinessIndependent.test_Q03_all_six_join_categories_and_order_invariance) ... ok
+test_Q04_no_coercion_or_invalid_id_matches (test_business_independent.BusinessIndependent.test_Q04_no_coercion_or_invalid_id_matches) ... ok
+test_Q05_all_order_routes_and_wrong_context (test_business_independent.BusinessIndependent.test_Q05_all_order_routes_and_wrong_context) ... ok
+test_Q06_real_code_verification_and_plan_no_data (test_business_independent.BusinessIndependent.test_Q06_real_code_verification_and_plan_no_data) ... ok
+test_Q07_cli_exception_redaction_both_stages (test_business_independent.BusinessIndependent.test_Q07_cli_exception_redaction_both_stages) ... ok
+test_Q08_full_read_only_boundary_and_no_side_effects (test_business_independent.BusinessIndependent.test_Q08_full_read_only_boundary_and_no_side_effects) ... ok
+test_Q09_raw_link_and_journal_mismatch_block (test_business_independent.BusinessIndependent.test_Q09_raw_link_and_journal_mismatch_block) ... ok
+test_Q10_index_changed_between_validation_and_consumption (test_business_independent.BusinessIndependent.test_Q10_index_changed_between_validation_and_consumption) ... FAIL
+
+======================================================================
+FAIL: test_Q10_index_changed_between_validation_and_consumption (test_business_independent.BusinessIndependent.test_Q10_index_changed_between_validation_and_consumption)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/DATA02C_BUSINESS_AUDIT/test_business_independent.py", line 130, in test_Q10_index_changed_between_validation_and_consumption
+    with self.assertRaises(d.Stop): b.inspect(company)
+         ~~~~~~~~~~~~~~~~~^^^^^^^^
+AssertionError: Stop not raised
+
+----------------------------------------------------------------------
+Ran 10 tests in 1.651s
+
+FAILED (failures=1)

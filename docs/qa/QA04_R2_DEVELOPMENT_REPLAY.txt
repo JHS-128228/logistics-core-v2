@@ -1,0 +1,36 @@
+Linux Python 3.13.5; 8/8 DATA and 17/17 CORE audit hash matches.
+test_C01_rejection_and_budget_coexist (test_qa04_r2_independent.IndependentR2.test_C01_rejection_and_budget_coexist) ... ok
+test_C02_rejected_intent_mismatch (test_qa04_r2_independent.IndependentR2.test_C02_rejected_intent_mismatch) ... ok
+test_C03_rejected_orphan_response (test_qa04_r2_independent.IndependentR2.test_C03_rejected_orphan_response) ... ok
+test_C04_invalid_attempt_counter (test_qa04_r2_independent.IndependentR2.test_C04_invalid_attempt_counter) ... ok
+test_C05_real_auth_path_and_run_entry_pilot (test_qa04_r2_independent.IndependentR2.test_C05_real_auth_path_and_run_entry_pilot) ... ok
+test_C06_rate_limit_on_last_budget_slot (test_qa04_r2_independent.IndependentR2.test_C06_rate_limit_on_last_budget_slot) ... ok
+test_C07_symlink_swap_blocked (test_qa04_r2_independent.IndependentR2.test_C07_symlink_swap_blocked) ... ok
+test_C08_regular_parent_replacement_read_blocked (test_qa04_r2_independent.IndependentR2.test_C08_regular_parent_replacement_read_blocked) ... ok
+test_C09_local_review_destination_private_gate (test_qa04_r2_independent.IndependentR2.test_C09_local_review_destination_private_gate) ... FAIL
+test_C10_preflight_block_before_credentials (test_qa04_r2_independent.IndependentR2.test_C10_preflight_block_before_credentials) ... ok
+
+======================================================================
+FAIL: test_C09_local_review_destination_private_gate (test_qa04_r2_independent.IndependentR2.test_C09_local_review_destination_private_gate)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qa04r2_review_v4yajm17/test_qa04_r2_independent.py", line 87, in test_C09_local_review_destination_private_gate
+    self.assertEqual((rc,list(target.iterdir())),(2,[]),'report destination never passed to private ACL gate; CLI='+out.getvalue())
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (0, [PosixPath('/tmp/tmpwk5ffw6m/CompanyDa[99 chars]n')]) != (2, [])
+
+First differing element 0:
+0
+2
+
++ (2, [])
+- (0,
+-  [PosixPath('/tmp/tmpwk5ffw6m/CompanyData/data/data02_private_review/ffffffffffffffffffffffffffffffff_0d5dff0897474cf0bb79441fe6dfd062.json')]) : report destination never passed to private ACL gate; CLI={"status": "LOCAL_STRUCTURE_REVIEW_ONLY", "review": "ffffffffffffffffffffffffffffffff_0d5dff0897474cf0bb79441fe6dfd062.json", "export_created": false, "live_calls": 0}
+
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.405s
+
+FAILED (failures=1)
+
+Windows probe on Linux: {"status":"WINDOWS_REQUIRED"}, exit 2.

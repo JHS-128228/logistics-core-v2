@@ -1,0 +1,14 @@
+DATA-02 후속 수집기 R1 Windows 사용자 제출 결과 (2026-12-01)
+출처: 사용자 제공 터미널 출력. 개발 측 직접 실행 아님. 전체 개별 시험 로그, PC SHA256/Git 커밋, 이번 실행 Python 세부 버전 미확인.
+
+Ran 105 tests in 49.180s
+
+OK
+
+python -X utf8 scripts\data02_followup.py --plan
+{"status":"FOLLOWUP_PLAN_ONLY","enabled":false,"limits":{"coupang":{"orders":9,"claims":16,"products":35},"naver":{"orders":9,"products":40,"policy":11}},"calls_per_channel":60,"routes":{"coupang":{"orders":["c_shipment","c_order","c_history"],"claims":["c_returns","c_return","c_withdraw","c_withdraw_ids","c_exchange"],"products":["c_products","c_product","c_partial","c_summary"]},"naver":{"orders":["n_order_ids","n_details"],"products":["n_products","n_origin","n_channel","n_group"],"policy":["n_bundle","n_guides","n_standard","n_carriers"]}},"live_calls":0,"export_enabled":false}
+
+python -B -X utf8 scripts\data02_followup.py --inspect-pilot f16bfb45fd784a9a9cb1f57f31698c03 --confirm-private-storage
+{"status":"PILOT_REUSE_VERIFIED","channels":{"coupang":{"usable_responses":9,"recorded_requests":10,"failure_codes":{"HTTP_504":1}},"naver":{"usable_responses":9,"recorded_requests":9,"failure_codes":{}}},"live_calls":0,"export_created":false}
+
+판정: 사용자 보고 기준 개발 시험 PASS, 계획/엄격한 기존 원본 재사용 검사 PASS. 실제 후속 수집 및 외부 반출 금지 유지. 독립 재검증 미실시.

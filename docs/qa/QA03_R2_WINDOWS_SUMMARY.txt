@@ -1,0 +1,29 @@
+# QA-03-R2 Windows 사용자 제출 발췌 (전체 로그 아님)
+2026-12-01. 사용자 제출 원문. 전체 stdout/stderr, 설치 probe 및 runner 종료코드는 미제출.
+
+Ran 8 tests in 9.067s
+
+OK
+EXIT_CODE 0
+{
+  "status": "QA03_R2_WINDOWS_VERIFIED",
+  "python": "3.12.10",
+  "source_match": true,
+  "source_files_checked": 49,
+  "manifest_sha256": "4e2fbd4f14d38ded68d9ff6aeb09067a89cc0dbcca7354d1895b817dedaa6c33",
+  "wheel_sha256": "1d112828eacc0fe97c40f7eca6b22843ca81a3f42d4e4ba25777855f8e5159b4",
+  "installed_modules": 17,
+  "clean_install_verified": true,
+  "unit_tests": 521,
+  "independent_replay_tests": 20,
+  "qa03_replay_tests": 12,
+  "qa03_r1_replay_tests": 8,
+  "tests": 541,
+  "d07_windows_verified": true,
+  "real_connection_cycles": 1000,
+  "core09_complete": false,
+  "independent_reaudit_complete": false,
+  "operating_db_access": 0,
+  "operating_companydata_access": 0,
+  "api_calls": 0
+}

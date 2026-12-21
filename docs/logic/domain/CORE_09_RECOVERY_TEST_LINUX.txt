@@ -1,0 +1,17 @@
+test_command_keys_not_redispatched (test_core_workflow_recovery.WorkflowRecoveryTests.test_command_keys_not_redispatched) ... ok
+test_failed_spawn_blocks_future_observation_and_cleanup (test_core_workflow_recovery.WorkflowRecoveryTests.test_failed_spawn_blocks_future_observation_and_cleanup) ... ok
+test_fresh_worker_historical_result_without_replay (test_core_workflow_recovery.WorkflowRecoveryTests.test_fresh_worker_historical_result_without_replay) ... ok
+test_identity_mismatch_blocks_observation (test_core_workflow_recovery.WorkflowRecoveryTests.test_identity_mismatch_blocks_observation) ... ok
+test_live_lease_blocks_observation (test_core_workflow_recovery.WorkflowRecoveryTests.test_live_lease_blocks_observation) ... ok
+test_marker_mismatch_blocks_before_sqlite_connect (test_core_workflow_recovery.WorkflowRecoveryTests.test_marker_mismatch_blocks_before_sqlite_connect) ... ok
+test_missing_audit_blocks_observation (test_core_workflow_recovery.WorkflowRecoveryTests.test_missing_audit_blocks_observation) ... ok
+test_previous_success_readable_after_later_worker_death (test_core_workflow_recovery.WorkflowRecoveryTests.test_previous_success_readable_after_later_worker_death) ... ok
+test_worker_exit_after_commit_observes_applied_no_replay (test_core_workflow_recovery.WorkflowRecoveryTests.test_worker_exit_after_commit_observes_applied_no_replay) ... ok
+test_worker_exit_before_commit_never_guesses_nonapply (test_core_workflow_recovery.WorkflowRecoveryTests.test_worker_exit_before_commit_never_guesses_nonapply) ... ok
+test_worker_rejects_transition_and_preserves_previous_result (test_core_workflow_recovery.WorkflowRecoveryTests.test_worker_rejects_transition_and_preserves_previous_result) ... ok
+test_wrong_thread_cannot_observe_or_cleanup (test_core_workflow_recovery.WorkflowRecoveryTests.test_wrong_thread_cannot_observe_or_cleanup) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 9.765s
+
+OK

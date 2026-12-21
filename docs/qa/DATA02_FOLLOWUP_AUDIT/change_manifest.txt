@@ -1,0 +1,36 @@
+old 392 new 421
+changed 5 added 29 removed 0
+CHANGED docs/PROJECT_STATUS.md
+CHANGED docs/logic/domain/DATA_02_SOURCE_SHA256.json
+CHANGED scripts/prepare_data02.py
+CHANGED tests/unit/test_data02_prepare.py
+CHANGED tests/unit/test_data02_qa04_r2.py
+ADDED docs/logic/domain/DATA_02_FOLLOWUP_PLAN.md
+ADDED docs/logic/domain/DATA_02_PILOT_ACTIVATED_SHA256.json
+ADDED docs/logic/domain/DATA_02_PILOT_COUNTS_20261201.json
+ADDED docs/logic/domain/DATA_02_WINFIX_AUDITED_SHA256.json
+ADDED docs/qa/DATA02_FOLLOWUP.diff
+ADDED docs/qa/DATA02_FOLLOWUP_AUDIT_REQUEST.md
+ADDED docs/qa/DATA02_FOLLOWUP_LINUX.txt
+ADDED docs/qa/DATA02_FOLLOWUP_WINDOWS_SUMMARY.txt
+ADDED docs/qa/DATA02_PILOT_ACTIVATION.diff
+ADDED docs/qa/DATA02_PILOT_ACTIVATION.md
+ADDED docs/qa/DATA02_PILOT_ACTIVATION_LINUX.txt
+ADDED docs/qa/DATA02_PILOT_RESULT_CHECK.md
+ADDED docs/qa/QA04_R2_WINFIX_CONFIRMATION/QA04_R2_WINFIX_CONFIRMATION_REPORT.md
+ADDED docs/qa/QA04_R2_WINFIX_CONFIRMATION/baseline_W01.txt
+ADDED docs/qa/QA04_R2_WINFIX_CONFIRMATION/change_manifest.txt
+ADDED docs/qa/QA04_R2_WINFIX_CONFIRMATION/developer_suite.txt
+ADDED docs/qa/QA04_R2_WINFIX_CONFIRMATION/focused_replay.txt
+ADDED docs/qa/QA04_R2_WINFIX_CONFIRMATION/independent_suite.txt
+ADDED docs/qa/QA04_R2_WINFIX_CONFIRMATION/integrity.txt
+ADDED docs/qa/QA04_R2_WINFIX_CONFIRMATION/plan.json
+ADDED docs/qa/QA04_R2_WINFIX_CONFIRMATION/probe_linux.txt
+ADDED docs/qa/QA04_R2_WINFIX_CONFIRMATION/source_sha256.txt
+ADDED docs/qa/QA04_R2_WINFIX_CONFIRMATION/test_winfix_independent.py
+ADDED docs/qa/QA04_R2_WINFIX_DEVELOPMENT_REPLAY.txt
+ADDED docs/qa/QA04_R2_WINFIX_FINAL_REVIEW.md
+ADDED scripts/data02_followup.py
+ADDED scripts/data02_pilot_check.py
+ADDED tests/unit/test_data02_followup.py
+ADDED tests/unit/test_data02_pilot_activation.py

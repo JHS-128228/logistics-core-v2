@@ -1,0 +1,18 @@
+test_H01_pilot_hash_and_immutable (__main__.Audit.test_H01_pilot_hash_and_immutable) ... ok
+test_H02_pilot_nine_raw_not_nine_usable (__main__.Audit.test_H02_pilot_nine_raw_not_nine_usable) ... ok
+test_H03_return_only_receipt (__main__.Audit.test_H03_return_only_receipt) ... ok
+test_H04_rate_limit_and_cross_group_stop (__main__.Audit.test_H04_rate_limit_and_cross_group_stop) ... ok
+test_H05_independent_group_limits_actual_auth (__main__.Audit.test_H05_independent_group_limits_actual_auth) ... ok
+test_H06_failed_call_and_duplicate_batch_not_retried (__main__.Audit.test_H06_failed_call_and_duplicate_batch_not_retried) ... ok
+test_H07_cursor_cycle_marks_partial (__main__.Audit.test_H07_cursor_cycle_marks_partial) ... ok
+test_H08_actual_exclusive_create_concurrency (__main__.Audit.test_H08_actual_exclusive_create_concurrency) ... ok
+test_H09_cli_lock_no_sensitive_access (__main__.Audit.test_H09_cli_lock_no_sensitive_access) ... ok
+test_H10_naver_context_only (__main__.Audit.test_H10_naver_context_only) ... ok
+test_H11_integrated_followup_once_and_pilot_preservation (__main__.Audit.test_H11_integrated_followup_once_and_pilot_preservation) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.458s
+
+OK
+H03 synthetic c_return targets ['901']
+H07 synthetic index state/limited STOPPED True {'EMPTY': 2, 'REPEATED_CURSOR': 1, 'DUPLICATE_SKIPPED': 1}

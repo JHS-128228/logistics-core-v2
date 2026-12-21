@@ -1,0 +1,11 @@
+test_V01_layout_and_code_membership_row_oracle (test_mapping_r4_independent.MappingR4Independent.test_V01_layout_and_code_membership_row_oracle) ... ok
+test_V02_code_only_id_independence_and_api_invariance (test_mapping_r4_independent.MappingR4Independent.test_V02_code_only_id_independence_and_api_invariance) ... ok
+test_V03_reference_roles_never_supply_codes (test_mapping_r4_independent.MappingR4Independent.test_V03_reference_roles_never_supply_codes) ... ok
+test_V04_actual_encoding_and_conservative_parse_boundaries (test_mapping_r4_independent.MappingR4Independent.test_V04_actual_encoding_and_conservative_parse_boundaries) ... ok
+test_V05_code_only_mode_is_explicit_not_automatic (test_mapping_r4_independent.MappingR4Independent.test_V05_code_only_mode_is_explicit_not_automatic) ... ok
+test_V06_integrated_modified_mode_all_four_files_no_mutation (test_mapping_r4_independent.MappingR4Independent.test_V06_integrated_modified_mode_all_four_files_no_mutation) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.690s
+
+OK

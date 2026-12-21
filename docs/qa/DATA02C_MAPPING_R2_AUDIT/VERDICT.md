@@ -1,0 +1,11 @@
+# 판정 및 승인 경계
+- F17 제한 수정 PASS, VERIFIED. F13~F16 VERIFIED 유지.
+- R2 종합 CONDITIONAL_PASS; F18 MEDIUM OPEN (기존 누락, 신규 수정 회귀 아님).
+- 실제 로컬 읽기 안전성 CONDITIONAL_PASS (현지 환경·별도 승인 조건).
+- 탐색적 상품 매핑 CONDITIONAL_PASS: F18 명시적 위험 수용 시에만, 영향 집계 최종 사용 금지. 최소 수정 후 핵심 재검증 권고.
+- 최종 상품 매핑 계약: F18 처리 또는 실제 승인 자료에서 해당 발생조건 부재 확인 후. 집계만으로 최종 스키마 확정 금지.
+- 집계 외부 공유 CONDITIONAL_PASS: 실제 결과의 사업정보 검토 및 별도 승인, 부정확한 집계는 제한 설명과 함께 탐색적 자료로만. 실제 값/원본/개별 연결표 금지.
+- 기존 합성 JSON/ZIP 반출 FAIL 유지.
+- MAPPING_ENABLED=False 유지. 사용자 실제 읽기 승인 후 해당 스위치만 변경하고 diff와 변경 해시 확인. 현지 해시 제출 증거(4/4,4/4,17/17)는 변경 없을 때 인정. Python/SQLite deserialize/openpyxl 실제 환경 및 폐기용 합성 native 경계 확인, 고정 경로/ACL/no-link/no-sidecar/비공유·비동기화, 전체 입력 쓰기 중지 확인. 실제 DB/Excel/API 원본 제출 불필요.
+- F08/F12/R01/R03 ZIP/D01/F13 전역 동시변경 한계 유지. 소진 recovery 재실행 및 marker 삭제 금지. 신규 DB 설계·생성·이관은 범위 외. 운영 배포 미판정 및 미승인.
+- 전체 CORE/Mapping 반복 감사 불필요. F18 최소 분기 보완 후 T06/T07 및 F17 관련 핵심 회귀만 확인. 최종 위험 수용 및 실제 실행 결정 사용자.

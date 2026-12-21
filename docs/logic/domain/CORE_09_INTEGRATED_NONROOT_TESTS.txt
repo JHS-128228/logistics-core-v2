@@ -1,0 +1,41 @@
+test_backup_snapshot_includes_dispatches_and_rejects_missing_evidence (test_core_workflow_runtime.RuntimeTests.test_backup_snapshot_includes_dispatches_and_rejects_missing_evidence) ... ok
+test_cleanup_refuses_unresolved_reservation_even_if_work_succeeded (test_core_workflow_runtime.RuntimeTests.test_cleanup_refuses_unresolved_reservation_even_if_work_succeeded) ... ok
+test_connection_close_uncertainty_retains_native_owner_lease (test_core_workflow_runtime.RuntimeTests.test_connection_close_uncertainty_retains_native_owner_lease) ... ok
+test_creator_process_exit_and_receipt_file_recovery (test_core_workflow_runtime.RuntimeTests.test_creator_process_exit_and_receipt_file_recovery) ... ok
+test_duplicate_key_changed_plan_rejected (test_core_workflow_runtime.RuntimeTests.test_duplicate_key_changed_plan_rejected) ... ok
+test_historical_success_readable_after_later_unresolved_reservation (test_core_workflow_runtime.RuntimeTests.test_historical_success_readable_after_later_unresolved_reservation) ... ok
+test_live_owner_cannot_be_replaced (test_core_workflow_runtime.RuntimeTests.test_live_owner_cannot_be_replaced) ... ok
+test_managed_confirmed_commit_rollback_preserves_terminal_evidence (test_core_workflow_runtime.RuntimeTests.test_managed_confirmed_commit_rollback_preserves_terminal_evidence) ... ok
+test_managed_rollover_scope_and_independent_account (test_core_workflow_runtime.RuntimeTests.test_managed_rollover_scope_and_independent_account) ... ok
+test_managed_single_reconciliation_after_commit_response_lost (test_core_workflow_runtime.RuntimeTests.test_managed_single_reconciliation_after_commit_response_lost) ... ok
+test_other_scope_locks_not_valid_for_database (test_core_workflow_runtime.RuntimeTests.test_other_scope_locks_not_valid_for_database) ... ok
+test_positive_nonapplication_terminal_not_reused (test_core_workflow_runtime.RuntimeTests.test_positive_nonapplication_terminal_not_reused) ... ok
+test_receipt_path_injection_rejected (test_core_workflow_runtime.RuntimeTests.test_receipt_path_injection_rejected) ... ok
+test_same_owner_unknown_commit_keeps_prior_history (test_core_workflow_runtime.RuntimeTests.test_same_owner_unknown_commit_keeps_prior_history) ... ok
+test_whole_app_clean_restart_preserves_work_and_no_replay (test_core_workflow_runtime.RuntimeTests.test_whole_app_clean_restart_preserves_work_and_no_replay) ... ok
+test_whole_app_exit_after_commit_recovers_same_operation (test_core_workflow_runtime.RuntimeTests.test_whole_app_exit_after_commit_recovers_same_operation) ... ok
+test_whole_app_exit_after_reserve_blocks_same_account_and_cleanup (test_core_workflow_runtime.RuntimeTests.test_whole_app_exit_after_reserve_blocks_same_account_and_cleanup) ... ok
+test_whole_app_exit_before_commit_preserves_uncertain_database (test_core_workflow_runtime.RuntimeTests.test_whole_app_exit_before_commit_preserves_uncertain_database) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 7.392s
+
+OK
+test_backup_restore_carries_reference_ledger_not_files (test_core_workflow_artifacts.ArtifactTests.test_backup_restore_carries_reference_ledger_not_files) ... ok
+test_corrupted_raw_blocks_new_transition_not_old_db_evidence (test_core_workflow_artifacts.ArtifactTests.test_corrupted_raw_blocks_new_transition_not_old_db_evidence) ... ok
+test_log_append_ack_gap_recovered_without_payload_or_append (test_core_workflow_artifacts.ArtifactTests.test_log_append_ack_gap_recovered_without_payload_or_append) ... ok
+test_log_duplicate_line_or_modified_prior_row_blocks_append (test_core_workflow_artifacts.ArtifactTests.test_log_duplicate_line_or_modified_prior_row_blocks_append) ... ok
+test_log_event_key_reuse_and_different_keys_same_event_code (test_core_workflow_artifacts.ArtifactTests.test_log_event_key_reuse_and_different_keys_same_event_code) ... ok
+test_raw_missing_after_intent_never_republished (test_core_workflow_artifacts.ArtifactTests.test_raw_missing_after_intent_never_republished) ... ok
+test_raw_publication_ack_gap_recovered_without_body_or_write (test_core_workflow_artifacts.ArtifactTests.test_raw_publication_ack_gap_recovered_without_body_or_write) ... ok
+test_raw_ref_in_log_must_be_confirmed (test_core_workflow_artifacts.ArtifactTests.test_raw_ref_in_log_must_be_confirmed) ... ok
+test_raw_second_suffix_or_corruption_blocks_recovery (test_core_workflow_artifacts.ArtifactTests.test_raw_second_suffix_or_corruption_blocks_recovery) ... ok
+test_request_numbers_stable_after_reopen_and_duplicate_raw (test_core_workflow_artifacts.ArtifactTests.test_request_numbers_stable_after_reopen_and_duplicate_raw) ... ok
+test_retained_claim_not_deleted (test_core_workflow_artifacts.ArtifactTests.test_retained_claim_not_deleted) ... ok
+test_torn_log_never_reappends_and_does_not_reverse_db_success (test_core_workflow_artifacts.ArtifactTests.test_torn_log_never_reappends_and_does_not_reverse_db_success) ... ok
+test_unknown_extra_artifact_prevents_any_cleanup (test_core_workflow_artifacts.ArtifactTests.test_unknown_extra_artifact_prevents_any_cleanup) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 3.509s
+
+OK

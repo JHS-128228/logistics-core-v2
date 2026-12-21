@@ -1,0 +1,84 @@
+test_F01_raw_hash_exact_and_no_overwrite (test_qa01_independent.FileQA.test_F01_raw_hash_exact_and_no_overwrite) ... ok
+test_F02_prepublication_fsync_failure_retry (test_qa01_independent.FileQA.test_F02_prepublication_fsync_failure_retry) ... ok
+test_F03_publish_then_raise (test_qa01_independent.FileQA.test_F03_publish_then_raise) ... ok
+test_F04_uncertain_publish_status (test_qa01_independent.FileQA.test_F04_uncertain_publish_status) ... ok
+test_F05_same_suffix_concurrent (test_qa01_independent.FileQA.test_F05_same_suffix_concurrent) ... ok
+test_F06_different_suffix_concurrent (test_qa01_independent.FileQA.test_F06_different_suffix_concurrent) ... FAIL
+test_F07_auth_purpose_denied (test_qa01_independent.FileQA.test_F07_auth_purpose_denied) ... ok
+test_F08_unconnected_live (test_qa01_independent.FileQA.test_F08_unconnected_live) ... ok
+test_F09_symlink_outside_blocked (test_qa01_independent.FileQA.test_F09_symlink_outside_blocked) ... ok
+test_F10_publish_record_failure_preserves_raw (test_qa01_independent.FileQA.test_F10_publish_record_failure_preserves_raw) ... ok
+test_F11_log_partial_tail_no_replay (test_qa01_independent.FileQA.test_F11_log_partial_tail_no_replay) ... ok
+test_F12_storage_view_cause_action (test_qa01_independent.FileQA.test_F12_storage_view_cause_action) ... ok
+test_F13_initial_auth_role (test_qa01_independent.FileQA.test_F13_initial_auth_role) ... ok
+test_F14_log_budget_stop_reason (test_qa01_independent.FileQA.test_F14_log_budget_stop_reason) ... ok
+test_F15_log_sensitive_text_rejected (test_qa01_independent.FileQA.test_F15_log_sensitive_text_rejected) ... ok
+test_F16_log_duplicate_record (test_qa01_independent.FileQA.test_F16_log_duplicate_record) ... FAIL
+test_F17_live_leaf_and_db_boundary (test_qa01_independent.FileQA.test_F17_live_leaf_and_db_boundary) ... ok
+test_F18_log_failed_read_keeps_value (test_qa01_independent.FileQA.test_F18_log_failed_read_keeps_value) ... ok
+test_F19_directory_swap_publish (test_qa01_independent.FileQA.test_F19_directory_swap_publish) ... FAIL
+test_F20_uncertainty_not_masked_by_cleanup (test_qa01_independent.FileQA.test_F20_uncertainty_not_masked_by_cleanup) ... ok
+test_F21_failed_api_view (test_qa01_independent.FileQA.test_F21_failed_api_view) ... ok
+test_I01_roundtrip_independent_literal (test_qa01_independent.IdentifierQA.test_I01_roundtrip_independent_literal) ... ok
+test_I02_bad_values (test_qa01_independent.IdentifierQA.test_I02_bad_values) ... ok
+test_I03_large_and_separate_recovery (test_qa01_independent.IdentifierQA.test_I03_large_and_separate_recovery) ... ok
+test_R01_policy_caps (test_qa01_independent.RetryQA.test_R01_policy_caps) ... ok
+test_R02_mutation_exception_once (test_qa01_independent.RetryQA.test_R02_mutation_exception_once) ... ok
+test_R03_sqlite_commit_then_exception (test_qa01_independent.RetryQA.test_R03_sqlite_commit_then_exception) ... ok
+test_R04_malformed_db_error_after_commit (test_qa01_independent.RetryQA.test_R04_malformed_db_error_after_commit) ... ok
+test_R05_auth_reservation (test_qa01_independent.RetryQA.test_R05_auth_reservation) ... ok
+test_R06_deadline_equal (test_qa01_independent.RetryQA.test_R06_deadline_equal) ... ok
+test_R07_nested_execute_blocked (test_qa01_independent.RetryQA.test_R07_nested_execute_blocked) ... ok
+test_R08_read_success_value_after_record_failure (test_qa01_independent.RetryQA.test_R08_read_success_value_after_record_failure) ... ok
+test_R09_dependency_failure_preserves_attempt (test_qa01_independent.RetryQA.test_R09_dependency_failure_preserves_attempt) ... ok
+test_R10_retry_after_boundary (test_qa01_independent.RetryQA.test_R10_retry_after_boundary) ... ok
+test_R11_invalid_safety_policy_never_called (test_qa01_independent.RetryQA.test_R11_invalid_safety_policy_never_called) ... ok
+test_R12_classify_http_matrix (test_qa01_independent.RetryQA.test_R12_classify_http_matrix) ... ok
+test_R13_mutation_record_failure_once (test_qa01_independent.RetryQA.test_R13_mutation_record_failure_once) ... ok
+test_R14_cross_thread_nested_retry (test_qa01_independent.RetryQA.test_R14_cross_thread_nested_retry) ... ok
+
+======================================================================
+FAIL: test_F06_different_suffix_concurrent (test_qa01_independent.FileQA.test_F06_different_suffix_concurrent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/core07audit/test_qa01_independent.py", line 191, in test_F06_different_suffix_concurrent
+    self.assertEqual((sum(r.success for r in results),len(list(self.base.rglob('REQ004-A01.*')))),(1,1))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (0, 0) != (1, 1)
+
+First differing element 0:
+0
+1
+
+- (0, 0)
++ (1, 1)
+
+======================================================================
+FAIL: test_F16_log_duplicate_record (test_qa01_independent.FileQA.test_F16_log_duplicate_record)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/core07audit/test_qa01_independent.py", line 236, in test_F16_log_duplicate_record
+    log.record_attempt(r.attempts[0]); self.assertEqual(len(self.rows(log)),1)
+                                       ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 1
+
+======================================================================
+FAIL: test_F19_directory_swap_publish (test_qa01_independent.FileQA.test_F19_directory_swap_publish)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/core07audit/test_qa01_independent.py", line 257, in test_F19_directory_swap_publish
+    self.assertEqual((r.success,list(outside.glob('*.json'))),(False,[]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (False, [PosixPath('/tmp/tmpn2bxzh0_/relocated/REQ004-A01.json')]) != (False, [])
+
+First differing element 1:
+[PosixPath('/tmp/tmpn2bxzh0_/relocated/REQ004-A01.json')]
+[]
+
+- (False, [PosixPath('/tmp/tmpn2bxzh0_/relocated/REQ004-A01.json')])
++ (False, [])
+
+----------------------------------------------------------------------
+Ran 38 tests in 5.108s
+
+FAILED (failures=3)

@@ -1,0 +1,2 @@
+Linux Python 3.13.5 / isolated temporary directories
+{'work_view': True, 'raw_reference': True, 'collision_blocked': True, 'retry_verified': True, 'sequence_verified': True, 'path_utf16_units': 80, 'uncertain_append_blocked': True, 'cleanup': True}

@@ -1,0 +1,11 @@
+DATA_02_SOURCE_SHA256.json: 13/13
+DATA_02_FOLLOWUP_AUDITED_SHA256.json: 12/12
+logistics_core_project.zip SHA256 ad20511549d6fc92d5afd3137c40bf5493feea45996919f87f7541d77da4f069
+logistics_core_project (2).zip SHA256 d43d733fd2894f702bbde086a3049aad38741079deb7f3720fb945e7d2d5e335
+old extracted source/docs/test files after run: 419/419
+new extracted source/docs/test files after run: 444/444
+CORE equal 17/17
+Submitted first source diff exact: True
+QA04/test_qa04_independent.py: True
+QA04_R1/test_qa04_r1_independent.py: True
+DATA02_FOLLOWUP_AUDIT/test_followup_independent.py: True

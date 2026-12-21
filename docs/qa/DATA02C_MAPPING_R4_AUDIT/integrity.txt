@@ -1,0 +1,10 @@
+candidate: 6/6
+unchanged_dependencies: 4/4
+core_modules: 17/17
+Post-test source/archive equality: 687/687
+R3 active reconstructed SHA256: 86985956884fc94d06d722b90cf927e8a19b4c2179556de0ff323e674871cc26
+Product diff matches reconstructed active baseline: True
+R4 ZIP SHA256: 82cbee397a1e3aa05eb0f15c5223743f097aadb4030e0c11d6cf6a369cd9ecbe
+R3 ZIP SHA256: 8531b00b451e9870de31c6477afccbbd0bd3b8af830083cf780f06b445c8cd3d
+R4 product SHA256: 1057045a3e0f970c8b5bb3f4c2801c2f6b1546bfd362ae2b93b922625ca0dfad
+changed 2, added 40, deleted 0, inspected 687

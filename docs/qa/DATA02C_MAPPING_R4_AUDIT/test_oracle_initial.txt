@@ -1,0 +1,40 @@
+test_V01_layout_and_code_membership_row_oracle (test_mapping_r4_independent.MappingR4Independent.test_V01_layout_and_code_membership_row_oracle) ... ok
+test_V02_code_only_id_independence_and_api_invariance (test_mapping_r4_independent.MappingR4Independent.test_V02_code_only_id_independence_and_api_invariance) ... FAIL
+test_V03_reference_roles_never_supply_codes (test_mapping_r4_independent.MappingR4Independent.test_V03_reference_roles_never_supply_codes) ... ok
+test_V04_actual_encoding_and_conservative_parse_boundaries (test_mapping_r4_independent.MappingR4Independent.test_V04_actual_encoding_and_conservative_parse_boundaries) ... ok
+test_V05_code_only_mode_is_explicit_not_automatic (test_mapping_r4_independent.MappingR4Independent.test_V05_code_only_mode_is_explicit_not_automatic) ... ok
+test_V06_integrated_modified_mode_all_four_files_no_mutation (test_mapping_r4_independent.MappingR4Independent.test_V06_integrated_modified_mode_all_four_files_no_mutation) ... ok
+
+======================================================================
+FAIL: test_V02_code_only_id_independence_and_api_invariance (test_mapping_r4_independent.MappingR4Independent.test_V02_code_only_id_independence_and_api_invariance)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/mapping_r4_audit/independent/test_mapping_r4_independent.py", line 36, in test_V02_code_only_id_independence_and_api_invariance
+    if label.startswith(tuple(m.INPUTS)):self.assertEqual(stats,ZERO)
+                                         ~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: {'valid_contexts': 1, 'distinct_codes': 1, 'distinct_pairs':[50 chars]': 0} != {'valid_contexts': 0, 'distinct_codes': 0, 'distinct_pairs':[50 chars]': 0}
+  {'conflicting_contexts': 0,
+-  'distinct_codes': 1,
+?                    ^
+
++  'distinct_codes': 0,
+?                    ^
+
+-  'distinct_pairs': 1,
+?                    ^
+
++  'distinct_pairs': 0,
+?                    ^
+
+   'shared_code_groups': 0,
+-  'valid_contexts': 1}
+?                    ^
+
++  'valid_contexts': 0}
+?                    ^
+
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.536s
+
+FAILED (failures=1)

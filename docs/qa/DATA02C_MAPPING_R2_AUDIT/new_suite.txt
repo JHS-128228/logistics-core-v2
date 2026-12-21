@@ -1,0 +1,74 @@
+Spreadsheet runtime warmup failed during python startup
+Traceback (most recent call last):
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/patches/warm_spreadsheet_runtime_on_startup.py", line 26, in warm_spreadsheet_runtime_on_startup
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/spreadsheet_warmup.py", line 785, in warm_spreadsheet_runtime
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/spreadsheet_warmup.py", line 718, in _warm_feature_flows
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/spreadsheet_warmup.py", line 509, in _warm_drawing_and_image_flows
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/generated/interface/models.py", line 32861, in bring_to_front
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/rpc/remote.py", line 764, in __call__
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/rpc/client.py", line 175, in call
+artifact_tool.rpc.client.RemoteError: Element ordering requires an owning element collection.
+test_T01_optional_echo_matrix_and_numeric_normalization (test_mapping_r2_independent.MappingR2Independent.test_T01_optional_echo_matrix_and_numeric_normalization) ... ok
+test_T02_invalid_echo_excludes_all_detail_evidence (test_mapping_r2_independent.MappingR2Independent.test_T02_invalid_echo_excludes_all_detail_evidence) ... ok
+test_T03_rejected_absence_and_valid_detail_coexist (test_mapping_r2_independent.MappingR2Independent.test_T03_rejected_absence_and_valid_detail_coexist) ... ok
+test_T04_rejected_conflicts_no_positive_absence_or_cardinality (test_mapping_r2_independent.MappingR2Independent.test_T04_rejected_conflicts_no_positive_absence_or_cardinality) ... ok
+test_T05_channel_list_missing_or_ambiguous_cannot_be_rescued (test_mapping_r2_independent.MappingR2Independent.test_T05_channel_list_missing_or_ambiguous_cannot_be_rescued) ... ok
+test_T06_valid_list_parent_omitted_and_mismatch_controls (test_mapping_r2_independent.MappingR2Independent.test_T06_valid_list_parent_omitted_and_mismatch_controls) ... ok
+test_T07_malformed_list_parent_not_valid_identity_evidence (test_mapping_r2_independent.MappingR2Independent.test_T07_malformed_list_parent_not_valid_identity_evidence) ... 
+  test_T07_malformed_list_parent_not_valid_identity_evidence (test_mapping_r2_independent.MappingR2Independent.test_T07_malformed_list_parent_not_valid_identity_evidence) (value=None) ... FAIL
+  test_T07_malformed_list_parent_not_valid_identity_evidence (test_mapping_r2_independent.MappingR2Independent.test_T07_malformed_list_parent_not_valid_identity_evidence) (value='invalid-id') ... FAIL
+  test_T07_malformed_list_parent_not_valid_identity_evidence (test_mapping_r2_independent.MappingR2Independent.test_T07_malformed_list_parent_not_valid_identity_evidence) (value=False) ... FAIL
+  test_T07_malformed_list_parent_not_valid_identity_evidence (test_mapping_r2_independent.MappingR2Independent.test_T07_malformed_list_parent_not_valid_identity_evidence) (value=[]) ... FAIL
+  test_T07_malformed_list_parent_not_valid_identity_evidence (test_mapping_r2_independent.MappingR2Independent.test_T07_malformed_list_parent_not_valid_identity_evidence) (value=0) ... FAIL
+
+======================================================================
+FAIL: test_T07_malformed_list_parent_not_valid_identity_evidence (test_mapping_r2_independent.MappingR2Independent.test_T07_malformed_list_parent_not_valid_identity_evidence) (value=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/DATA02C_MAPPING_R2_AUDIT/test_mapping_r2_independent.py", line 114, in test_T07_malformed_list_parent_not_valid_identity_evidence
+    self.assertEqual(actual['detail_context_unverified']['n_channel'],1)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_T07_malformed_list_parent_not_valid_identity_evidence (test_mapping_r2_independent.MappingR2Independent.test_T07_malformed_list_parent_not_valid_identity_evidence) (value='invalid-id')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/DATA02C_MAPPING_R2_AUDIT/test_mapping_r2_independent.py", line 114, in test_T07_malformed_list_parent_not_valid_identity_evidence
+    self.assertEqual(actual['detail_context_unverified']['n_channel'],1)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_T07_malformed_list_parent_not_valid_identity_evidence (test_mapping_r2_independent.MappingR2Independent.test_T07_malformed_list_parent_not_valid_identity_evidence) (value=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/DATA02C_MAPPING_R2_AUDIT/test_mapping_r2_independent.py", line 114, in test_T07_malformed_list_parent_not_valid_identity_evidence
+    self.assertEqual(actual['detail_context_unverified']['n_channel'],1)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_T07_malformed_list_parent_not_valid_identity_evidence (test_mapping_r2_independent.MappingR2Independent.test_T07_malformed_list_parent_not_valid_identity_evidence) (value=[])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/DATA02C_MAPPING_R2_AUDIT/test_mapping_r2_independent.py", line 114, in test_T07_malformed_list_parent_not_valid_identity_evidence
+    self.assertEqual(actual['detail_context_unverified']['n_channel'],1)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_T07_malformed_list_parent_not_valid_identity_evidence (test_mapping_r2_independent.MappingR2Independent.test_T07_malformed_list_parent_not_valid_identity_evidence) (value=0)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/DATA02C_MAPPING_R2_AUDIT/test_mapping_r2_independent.py", line 114, in test_T07_malformed_list_parent_not_valid_identity_evidence
+    self.assertEqual(actual['detail_context_unverified']['n_channel'],1)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 1
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.015s
+
+FAILED (failures=5)
+
+exit=1

@@ -1,0 +1,15 @@
+# DATA-02C 상품 매핑 검증 Windows 자체시험 사용자 제출 요약
+기준일: 2026-12-02. 증거: 사용자 채팅 제출 출력. Windows CMD, 프로젝트 .venv. Python 및 openpyxl 실제 버전 미제출. 개별 시험 로그 및 Git commit 미제출.
+
+명령: python -B -X utf8 -m unittest discover -s tests\unit -p "test_data02_mapping_probe.py" -v
+사용자 제출:
+Ran 18 tests in 30.958s
+
+OK
+
+명령: python -B -X utf8 scripts\data02_mapping_probe.py --plan
+사용자 제출:
+{"status": "DATA02_MAPPING_PLAN_ONLY", "enabled": false, "api_responses": 126, "tabular_inputs": 4, "live_calls": 0, "db_writes": 0, "export_created": false, "report_written": false}
+
+판정: 신규 시험 18/18 PASS, 계획 출력 예상과 일치. Windows 전체 회귀 및 실제 자료 읽기/호환성/공유 적합성 검증 아님. 잠금 상태 표시는 plan 출력 근거이며, 실제 데이터 미접근은 개발 범위와 사용자 보고에 근거한다. 별도 PC 후보 해시 미제출. 독립감사 미실시.
+개발 측 현 작업: 이전 후보 ZIP 및 F13 수정/네이버 recovery activation ZIP에서 기존 manifest 후보2+의존4 총6/6 해시 일치 확인. 기존 Linux 시험 기록 유지; 이번에는 추가 시험 실행하지 않음. 실제 DB/Excel/CSV/API 원본 및 인증정보 접근 없음. 문서만 갱신. PC 문서 반영 미확인.

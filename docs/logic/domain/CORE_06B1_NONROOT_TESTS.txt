@@ -1,0 +1,30 @@
+test_actual_fk_failure_rolls_back (test_core_operation_store.StoreTests.test_actual_fk_failure_rolls_back) ... ok
+test_application_cursor_close_error_preserves_confirmed_commit (test_core_operation_store.StoreTests.test_application_cursor_close_error_preserves_confirmed_commit) ... ok
+test_applied_evidence_tampering_blocks (test_core_operation_store.StoreTests.test_applied_evidence_tampering_blocks) ... ok
+test_apply_commit_response_lost_preserves_evidence (test_core_operation_store.StoreTests.test_apply_commit_response_lost_preserves_evidence) ... ok
+test_audit_failure_rolls_back (test_core_operation_store.StoreTests.test_audit_failure_rolls_back) ... ok
+test_duplicate_existing_result_no_write (test_core_operation_store.StoreTests.test_duplicate_existing_result_no_write) ... ok
+test_evidence_failure_rolls_back (test_core_operation_store.StoreTests.test_evidence_failure_rolls_back) ... ok
+test_inspect_different_plan_conflict_from_db (test_core_operation_store.StoreTests.test_inspect_different_plan_conflict_from_db) ... ok
+test_inspect_missing_is_held_not_proof (test_core_operation_store.StoreTests.test_inspect_missing_is_held_not_proof) ... ok
+test_known_applied_state_downgrade_blocks (test_core_operation_store.StoreTests.test_known_applied_state_downgrade_blocks) ... ok
+test_known_registration_missing_blocks (test_core_operation_store.StoreTests.test_known_registration_missing_blocks) ... ok
+test_no_public_arbitrary_path_or_sql (test_core_operation_store.StoreTests.test_no_public_arbitrary_path_or_sql) ... ok
+test_noop_no_false_audit (test_core_operation_store.StoreTests.test_noop_no_false_audit) ... ok
+test_normal_atomic_create (test_core_operation_store.StoreTests.test_normal_atomic_create) ... ok
+test_plan_frozen_and_canonical (test_core_operation_store.StoreTests.test_plan_frozen_and_canonical) ... ok
+test_plan_rejects_invalid_values (test_core_operation_store.StoreTests.test_plan_rejects_invalid_values) ... ok
+test_registration_close_failure_stops_application (test_core_operation_store.StoreTests.test_registration_close_failure_stops_application) ... ok
+test_registration_lock_no_second_attempt (test_core_operation_store.StoreTests.test_registration_lock_no_second_attempt) ... ok
+test_registration_unknown_preserves_root (test_core_operation_store.StoreTests.test_registration_unknown_preserves_root) ... ok
+test_same_key_different_plan_conflict (test_core_operation_store.StoreTests.test_same_key_different_plan_conflict) ... ok
+test_stable_registered_lookup_from_database (test_core_operation_store.StoreTests.test_stable_registered_lookup_from_database) ... ok
+test_stale_version_held_no_replay (test_core_operation_store.StoreTests.test_stale_version_held_no_replay) ... ok
+test_update_before_after_and_prior_evidence (test_core_operation_store.StoreTests.test_update_before_after_and_prior_evidence) ... ok
+test_work_sequence_independent (test_core_operation_store.StoreTests.test_work_sequence_independent) ... ok
+test_wrong_database_identity_blocks (test_core_operation_store.StoreTests.test_wrong_database_identity_blocks) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 0.227s
+
+OK

@@ -1,0 +1,22 @@
+사용자 제공 Windows 실행 결과 (2026-11-30; 채팅 전사, 전체 verbose 로그 미제공)
+실행 대상: scripts/core06b2b_check.py (직전 안내 및 출력 상태 기준)
+Ran 367 tests in 33.843s
+
+OK
+{
+  "status": "CORE06B2B_WINDOWS_VERIFIED",
+  "python": "3.12.10",
+  "source_match": true,
+  "source_files_checked": 29,
+  "tests": 367,
+  "atomic_apply_verified": true,
+  "duplicate_verified": true,
+  "noop_verified": true,
+  "commit_reconciliation_verified": true,
+  "bounded_retry_verified": true,
+  "db_log_verified": true,
+  "real_connection_cycles": 1000,
+  "operating_db_access": 0,
+  "operating_companydata_access": 0,
+  "api_calls": 0
+}

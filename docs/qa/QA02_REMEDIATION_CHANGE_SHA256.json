@@ -1,0 +1,22 @@
+{
+  "src/logistics_core/operation_store.py": {
+    "before": "0917dd9357d021c13fdd0d1012db158df4f9bc8955a36bd1bf65b1f9db9384a5",
+    "after": "22bdc77eb7ab26c61e666285a8163920b96d7cbdedc12d77fd4231a48a95b020"
+  },
+  "src/logistics_core/event_log.py": {
+    "before": "5d3a2d5980acff453fb3d81b71e38bdcb17c8750493fd8d29f0a4b40a2c41351",
+    "after": "b4ccc97208706fef0f7442adeab780091fa91f9debaf5725d1152a2a3a441450"
+  },
+  "src/logistics_core/backup.py": {
+    "before": "e3d93d033aed65ff0657156589b3bdc0b0d8272fba82a6c2711422b980306a47",
+    "after": "9448cd2cde3d46858ec1666b2f9b56c3f0324a53fd8a91391bb14b1043de67fe"
+  },
+  "tests/unit/test_core_qa02_remediation.py": {
+    "before": null,
+    "after": "3dd56de039a128831d63501bf83bf6b4e0ff966808a0654e3676cafc996cf25e"
+  },
+  "scripts/qa02_remediation_check.py": {
+    "before": null,
+    "after": "ddbd80a6641a2ecfd83ee7557d7824751e4fdbd0245a8566a3a087720698c7ba"
+  }
+}

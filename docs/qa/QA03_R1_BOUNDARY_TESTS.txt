@@ -1,0 +1,19 @@
+test_f01_close_uncertainty_preserves_files (__main__.QA03Remediation.test_f01_close_uncertainty_preserves_files) ... ok
+test_f01_direct_store_registry_loss_preserved (__main__.QA03Remediation.test_f01_direct_store_registry_loss_preserved) ... ok
+test_f01_projection_tamper_without_prior_history (__main__.QA03Remediation.test_f01_projection_tamper_without_prior_history) ... ok
+test_f01_restart_rejects_inconsistent_ledger (__main__.QA03Remediation.test_f01_restart_rejects_inconsistent_ledger) ... ok
+test_f01_unfinished_is_not_integrity_hold (__main__.QA03Remediation.test_f01_unfinished_is_not_integrity_hold) ... ok
+test_f01_unobserved_audit_loss_preserves_db_and_raw (__main__.QA03Remediation.test_f01_unobserved_audit_loss_preserves_db_and_raw) ... ok
+test_f02_failed_after_restart_save_and_resume (__main__.QA03Remediation.test_f02_failed_after_restart_save_and_resume) ... ok
+test_f02_paused_ack_gap_recover_without_republish (__main__.QA03Remediation.test_f02_paused_ack_gap_recover_without_republish) ... ok
+test_f02_paused_unregistered_wrong_purpose_and_other_account (__main__.QA03Remediation.test_f02_paused_unregistered_wrong_purpose_and_other_account) ... ok
+test_f03_failure_cancel_and_no_response_stay_unresolved (__main__.QA03Remediation.test_f03_failure_cancel_and_no_response_stay_unresolved) ... ok
+test_f03_historical_missing_reservation_blocks_recovery_and_cleanup (__main__.QA03Remediation.test_f03_historical_missing_reservation_blocks_recovery_and_cleanup) ... ok
+test_f03_retry_record_and_auth_roles (__main__.QA03Remediation.test_f03_retry_record_and_auth_roles) ... ok
+test_f03_unregistered_and_wrong_attempt_no_log_intent (__main__.QA03Remediation.test_f03_unregistered_and_wrong_attempt_no_log_intent) ... ok
+test_f03_valid_raw_log_backup_and_dedup (__main__.QA03Remediation.test_f03_valid_raw_log_backup_and_dedup) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 1.161s
+
+OK

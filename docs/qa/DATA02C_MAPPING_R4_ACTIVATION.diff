@@ -1,0 +1,11 @@
+--- a/scripts/data02_mapping_probe.py
++++ b/scripts/data02_mapping_probe.py
+@@ -18,7 +18,7 @@
+ import data02_structure_probe as p
+ import prepare_data02 as d
+ 
+-MAPPING_ENABLED = False
++MAPPING_ENABLED = True
+ MAX_INPUT = 32 * 1024 * 1024
+ MAX_ROWS = 20000
+ MAX_CELLS = 2_000_000

@@ -1,0 +1,24 @@
+test_C09_local_review_destination_private_gate (test_qa04_r2_independent.IndependentR2.test_C09_local_review_destination_private_gate) ... FAIL
+
+======================================================================
+FAIL: test_C09_local_review_destination_private_gate (test_qa04_r2_independent.IndependentR2.test_C09_local_review_destination_private_gate)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/QA04_R2/test_qa04_r2_independent.py", line 87, in test_C09_local_review_destination_private_gate
+    self.assertEqual((rc,list(target.iterdir())),(2,[]),'report destination never passed to private ACL gate; CLI='+out.getvalue())
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (0, [PosixPath('/tmp/tmpeqh23q9m/CompanyDa[99 chars]n')]) != (2, [])
+
+First differing element 0:
+0
+2
+
++ (2, [])
+- (0,
+-  [PosixPath('/tmp/tmpeqh23q9m/CompanyData/data/data02_private_review/ffffffffffffffffffffffffffffffff_e2d56f4da9ff42d0aae2c34b049953b2.json')]) : report destination never passed to private ACL gate; CLI={"status": "LOCAL_STRUCTURE_REVIEW_ONLY", "review": "ffffffffffffffffffffffffffffffff_e2d56f4da9ff42d0aae2c34b049953b2.json", "export_created": false, "live_calls": 0}
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.007s
+
+FAILED (failures=1)

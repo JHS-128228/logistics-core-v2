@@ -1,0 +1,102 @@
+--- WINFIX/scripts/prepare_data02.py
++++ PILOT/scripts/prepare_data02.py
+@@ -78,7 +78,7 @@
+  'n_seller_logistics':'OUT_OF_SCOPE_SPECIAL_SERVICE',
+ }
+ 
+-LIVE_ENABLED = False  # Collection approval only; independent audit and user approval required.
++LIVE_ENABLED = True  # QA-04-R2 WINFIX: operator-approved single pilot; no repeat authorization.
+ EXPORT_ENABLED = False  # Separate approval. Legacy full-response transformation is not authorized.
+ MAX_CONSECUTIVE_FAILURES = 3
+ RUN_RE = re.compile(r'[0-9a-f]{32}\Z')
+@@ -1150,6 +1150,8 @@
+             print(json.dumps({'status':'PREFLIGHT_BLOCKED','reason':str(e) if re.fullmatch(r'[A-Z0-9_]+',str(e)) else 'SAFE_FAILURE','live_calls':0})); return 2
+         except Exception:
+             print(json.dumps({'status':'PREFLIGHT_BLOCKED','reason':'LOCAL_METADATA_UNVERIFIED','live_calls':0})); return 2
++    if args.local_review:  # F08 remains open; collection approval does not authorize reports.
++        print(json.dumps({'status':'BLOCKED','reason':'LOCAL_REVIEW_NOT_AUTHORIZED'})); return 2
+     if not args.qa04_reviewed or ((args.collect or args.local_review) and not LIVE_ENABLED) or (args.collect and not args.allow_live_read) or (args.replay and not EXPORT_ENABLED):
+         print(json.dumps({'status':'BLOCKED','reason':'QA04_AND_EXPLICIT_APPROVAL_REQUIRED'})); return 2
+     project=Path(os.path.abspath(__file__)).parent.parent; company=project.parent/'CompanyData'
+--- WINFIX/tests/unit/test_data02_prepare.py
++++ PILOT/tests/unit/test_data02_prepare.py
+@@ -139,7 +139,7 @@
+         p=self.folders['coupang']/'001_c_daily.json'; os.link(p,self.root/'hardlink')
+         with self.assertRaisesRegex(m.Stop,'UNSAFE_PATH'): self.export()
+     def test_default_gate_no_access(self):
+-        with patch.object(m,'run_live',side_effect=AssertionError), patch.object(m,'export_run',side_effect=AssertionError), contextlib.redirect_stdout(io.StringIO()):
++        with patch.object(m,'LIVE_ENABLED',False), patch.object(m,'run_live',side_effect=AssertionError), patch.object(m,'export_run',side_effect=AssertionError), contextlib.redirect_stdout(io.StringIO()):
+             self.assertEqual(m.main(['--collect','--allow-live-read','--qa04-reviewed']),2)
+             self.assertEqual(m.main(['--replay',self.run,'--qa04-reviewed']),2)
+             self.assertEqual(m.main(['--plan']),0)
+--- WINFIX/tests/unit/test_data02_qa04_r2.py
++++ PILOT/tests/unit/test_data02_qa04_r2.py
+@@ -78,7 +78,7 @@
+     def test_live_requires_private_confirmation(self):
+         with patch.object(m,'preflight',side_effect=AssertionError),self.assertRaisesRegex(m.Stop,'PRIVATE_STORAGE_CONFIRMATION_REQUIRED'): m.run_live(self.project,self.company)
+     def test_plan_and_preflight_no_unlock(self):
+-        with contextlib.redirect_stdout(io.StringIO()) as out: self.assertEqual(m.main(['--plan']),0)
++        with patch.object(m,'LIVE_ENABLED',False),contextlib.redirect_stdout(io.StringIO()) as out: self.assertEqual(m.main(['--plan']),0)
+         p=json.loads(out.getvalue()); self.assertEqual(p['limits']['initial_live_calls_per_channel'],10); self.assertFalse(p['collection_enabled'] or p['export_enabled'])
+         with patch.object(m,'preflight',return_value={'status':'PREFLIGHT_METADATA_OK','live_calls':0}),patch.object(m,'run_live',side_effect=AssertionError),contextlib.redirect_stdout(io.StringIO()): self.assertEqual(m.main(['--preflight']),0)
+     def test_actual_entry_uses_pilot_cap(self):
+--- /dev/null
++++ PILOT/tests/unit/test_data02_pilot_activation.py
+@@ -0,0 +1,57 @@
++"""Collection-only activation contract. No actual API or local business data."""
++import contextlib, importlib.util, io, json, unittest
++from pathlib import Path
++from unittest.mock import patch
++
++spec = importlib.util.spec_from_file_location('data02_activation', Path(__file__).resolve().parents[2] / 'scripts' / 'prepare_data02.py')
++m = importlib.util.module_from_spec(spec)
++spec.loader.exec_module(m)
++
++class PilotActivation(unittest.TestCase):
++    def setUp(self):
++        for name in ('transport', 'credentials'):
++            p = patch.object(m, name, side_effect=AssertionError('live access forbidden in test'))
++            p.start(); self.addCleanup(p.stop)
++
++    def cli(self, args):
++        with contextlib.redirect_stdout(io.StringIO()) as out:
++            rc = m.main(args)
++        return rc, json.loads(out.getvalue())
++
++    def test_plan_only_activation(self):
++        with patch.object(m, 'run_live', side_effect=AssertionError) as run:
++            rc, plan = self.cli(['--plan'])
++        self.assertEqual(rc, 0)
++        self.assertIs(plan['collection_enabled'], True)
++        self.assertIs(plan['export_enabled'], False)
++        self.assertEqual(plan['live_calls'], 0)
++        self.assertEqual(plan['limits']['initial_live_calls_per_channel'], 10)
++        self.assertEqual(len(plan['routes']), 26)
++        run.assert_not_called()
++
++    def test_report_and_export_denied_before_path_access(self):
++        for mode in ('--local-review', '--replay'):
++            with self.subTest(mode=mode), patch.object(m, 'checked') as checked, patch.object(m, 'local_structure_review') as review, patch.object(m, 'export_run') as export, patch.object(m, 'run_live') as run:
++                rc, result = self.cli([mode, 'a'*32, '--qa04-reviewed', '--allow-live-read', '--confirm-private-storage'])
++                self.assertEqual(rc, 2); self.assertEqual(result['status'], 'BLOCKED')
++                for mocked in (checked, review, export, run): mocked.assert_not_called()
++
++    def test_collect_requires_explicit_approvals(self):
++        for args in (['--collect'], ['--collect','--qa04-reviewed'], ['--collect','--allow-live-read']):
++            with self.subTest(args=args), patch.object(m, 'checked') as checked, patch.object(m, 'run_live') as run:
++                rc, result = self.cli(args)
++                self.assertEqual(rc, 2); self.assertEqual(result['status'], 'BLOCKED')
++                checked.assert_not_called(); run.assert_not_called()
++        with patch.object(m, 'checked'), patch.object(m, 'preflight') as preflight:
++            rc, result = self.cli(['--collect','--qa04-reviewed','--allow-live-read'])
++            self.assertEqual(rc, 2); self.assertEqual(result['reason'], 'PRIVATE_STORAGE_CONFIRMATION_REQUIRED')
++            preflight.assert_not_called()
++
++    def test_approved_cli_only_calls_collector_once(self):
++        with patch.object(m, 'checked'), patch.object(m, 'run_live', return_value='a'*32) as run, patch.object(m, 'export_run') as export, patch.object(m, 'local_structure_review') as review:
++            rc, result = self.cli(['--collect','--qa04-reviewed','--allow-live-read','--confirm-private-storage'])
++            self.assertEqual(rc, 0); self.assertIs(result['export_created'], False)
++            run.assert_called_once(); self.assertEqual(run.call_args.kwargs, {'private_storage_confirmed':True})
++            export.assert_not_called(); review.assert_not_called()
++
++if __name__ == '__main__': unittest.main()

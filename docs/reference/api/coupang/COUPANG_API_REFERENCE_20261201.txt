@@ -1,0 +1,252 @@
+﻿쿠팡 OPEN API 구현 및 공식 출처 정리
+작성일: 2026-12-01
+범위: 첨부 ZIP의 실제 소스 및 공식 API 문서. 최신 사용자 PC/Git은 미확인.
+소스 수정, 실제 인증, HTTP 호출, 운영 DB 접근 및 코드 테스트 실행 없음.
+공식 문서 전체 API와 현재 구현 범위를 구분한다. 새로운 API 호출을 승인하는 문서가 아니다.
+실제 주문 JSON, 인증정보, 운영 DB, 원본 상품 파일은 외부 전달하지 않는다.
+기준 ZIP: logistics_v2_project (21).zip
+SHA256: 2cd20f633feeb31700ecfd2420e23ceb9a833d23df4cb28d61f8f6f0b8159793
+
+[1. 인증 및 전송]
+호스트 https://api-gateway.coupang.com
+인증 파일: 기본 ../CompanyData/env/coupang.env (runtime_paths.py L28). LOGISTICS_COMPANYDATA_ROOT 환경변수로 루트가 달라질 수 있다.
+키 이름: COUPANG_ACCESS_KEY, COUPANG_SECRET_KEY, COUPANG_VENDOR_ID (실제 값 없음).
+Credentials.from_file(): 지정 파일 읽기, 환경변수 보간 없이 처리. from_env()는 기존 호환.
+CoupangOrdersClient._headers(): UTC yyMMddTHHmmssZ + GET + path + URL 인코딩 query, HMAC-SHA256 hex.
+CoupangPhase62HTTP._auth(): GET/PATCH/POST별 서명. 두 인증 구현이 존재.
+일반 조회 기본값: page_size=30, max_attempts=3, connect/read=5/100초, extended=90000ms, max_total_calls=600. 호출처가 재정의할 수 있음.
+주의: 목록/취소 GET은 transport.get을 사용하므로 Phase62HTTP와 달리 redirect 차단을 명시하지 않는다.
+
+[2. 실제 구현 API 전체 (서로 다른 HTTP method+path 6종, 목록 조회 2모드)]
+공통 주문 prefix P=/v2/providers/openapi/apis/api/v5/vendors/{vendorId}
+공통 변경 prefix M=/v2/providers/openapi/apis/api/v4/vendors/{vendorId}
+공통 클레임 prefix R=/v2/providers/openapi/apis/api/v6/vendors/{vendorId}
+
+01 GET P/ordersheets — 일단위 페이징
+  소스: logistics_v2/coupang_orders.py L234–318 (_json_get, _pages)
+  params: createdAtFrom/createdAtTo=YYYY-MM-DD+09:00, status, maxPerPage, nextToken(후속 페이지).
+  성공 조건: HTTP200, code 200 또는 '200', data list. nextToken 종료까지 반복; 중복 커서 오류.
+02 GET P/ordersheets — 분단위 전체 (01과 같은 경로)
+  소스: 같은 파일 L320–374 (_minute_request, _minute_resilient, _one_day_minutes, _query_dates)
+  params: createdAtFrom/createdAtTo=YYYY-MM-DDTHH:MM+09:00, status, searchType=timeFrame.
+  하루 안에서 조회, 예상 밖 nextToken 거부; 504이면 날짜/분 구간 축소.
+  query_range L376–418: orderedAt 범위 필터, shipmentBoxId 중복 및 충돌 검증.
+  상태: ACCEPT, INSTRUCT, DEPARTURE, DELIVERING, FINAL_DELIVERY, NONE_TRACKING.
+03 GET P/ordersheets/{shipmentBoxId} — 배송번호 단건
+  소스: logistics_v2/v3_single_shipment_get_653o.py SingleShipmentGet.get_shipment_box L43–110;
+        logistics_v2/coupang_live_phase6.py CoupangPhase62HTTP.get_order L137–151.
+  data 객체의 배송번호, 주문번호, 주문행 및 상태 검증. 구현별 검증·재시도 차이 존재.
+04 GET P/{orderId}/ordersheets — 주문번호 단건
+  소스: logistics_v2/v3_single_shipment_get_653o.py get_order_sheets_by_order_id L111–186.
+  data 리스트: 같은 주문번호에 속한 배송 단위 확인.
+05 GET R/returnRequests — 반품/취소 요청 목록
+  소스: logistics_v2/services/day_start_cancel_feed.py read_cancel_requests L30–86.
+  params: createdAtFrom/To=YYYY-MM-DD, cancelType=CANCEL, maxPerPage=50, nextToken.
+  주 단위 분할, 모든 페이지 성공 요구. 취소 증거 분석은 같은 모듈 후반부.
+  별도 완료 조회: logistics_v2/services/production_day_start.py _read_completed_returns L315–374.
+  params: createdAtFrom/To, status=CC, maxPerPage=50, nextToken. 완료된 피드 수집 후 저장 가능.
+06 PATCH M/ordersheets/acknowledgement — 상품준비중 처리 [외부 주문 상태 변경]
+  소스: logistics_v2/coupang_live_phase6.py patch_instruct L153–162.
+  body: vendorId, shipmentBoxIds (1~50, 중복 금지). allow_mutations 및 approved 요구.
+07 POST M/orders/invoices — 송장업로드 [외부 주문 상태 변경]
+  소스: 같은 파일 post_invoice L164–192 / post_invoice_batch L195–206.
+  body: vendorId, orderSheetInvoiceApplyDtos[] (shipmentBoxId, orderId, vendorItemId,
+  invoiceNumber, deliveryCompanyCode, splitShipping, preSplitShipped, estimatedShippingDate 등).
+  기존 단건 구현은 HANJIN/일반배송/동일 주문·배송·송장만 허용. 배치 구현은 별도 validate_batch_body.
+  응답 불확실 시 자동 PATCH/POST 재전송 금지. 전용 업무 계층에서 의도 저장 및 GET 대사.
+
+[3. 데이터 저장 및 상품 연결]
+GET이 쿠팡 외부 상태를 변경하지 않더라도 로컬 DB 쓰기가 발생할 수 있다.
+CoupangOrdersClient: transport를 생략하고 latest_order_store도 생략하면 _auto_latest_store=True.
+query_range L402–407에서 LatestOrderStore.save_orders 호출.
+SingleShipmentGet, CoupangPhase62HTTP.get_order, 완료 반품 피드에도 최신 저장소 연동이 있다.
+order_latest_store.py: LatestOrderStore.save_orders/save_returns; 기본 DB ../CompanyData/database/CoupangLatestOrders.db.
+이전 제시된 단일 페이지 _json_get 호출은 현재 소스에서 자체 DB 저장을 하지 않는다. 단, private 메서드이며 raw HTTP bytes가 아닌 파싱/재직렬화 JSON; 자동 페이지 전체수집 아님.
+실제 추출 스크립트는 이 차이를 반영해야 하며 운영 CLI를 무분별하게 실행하지 않는다.
+기존 상품 매핑: coupang_ingest.py ReadOnlyProducts.get L143–157 및 prepare_order L160 이후.
+externalVendorSkuCode -> products.item_code 정확 조회. 판매자 상품관리 Excel의 업체상품코드와 실제 값이 같은지는 아직 실제 교차검증 전.
+shipmentBoxId/orderId/vendorItemId/sellerProductId/productId 및 주문수량/취소수량의 의미와 관계는 실제 응답과 공식 명세를 대조한다.
+
+[4. 향후 상품 관리 조사용 공식 API (현재 미구현)]
+GET /v2/providers/seller_api/apis/api/v1/marketplace/seller-products : 상품 목록
+GET /v2/providers/seller_api/apis/api/v1/marketplace/seller-products/{sellerProductId} : 등록상품 상세
+GET /v2/providers/seller_api/apis/api/v1/marketplace/vendor-items/{vendorItemId}/inventories : 옵션 재고/가격/상태
+상품 목록/상세조회는 상품 Excel-주문 JSON-ProductsDB 매핑을 검증하는 추가 자료 후보.
+반품 단건, 교환/반품 승인, 상품 등록/수정/삭제 등은 본 첨부 제품 소스에서 직접 구현 확인되지 않음.
+
+[5. 공식 문서 링크]
+전체 API 목록
+https://developers.coupang.com/ko/api
+인증 HMAC
+https://developers.coupang.com/ko/getting-started/creating-hmac-signature
+식별자 및 OPEN API 안내
+https://developers.coupang.com/ko/getting-started/coupang-open-api
+발주서 목록 일단위
+https://developers.coupang.com/ko/api/shipments/po-list-query-paging-by-day
+발주서 목록 분단위
+https://developers.coupang.com/ko/api/shipments/po-list-query-by-minute
+배송번호 단건
+https://developers.coupang.com/ko/api/shipments/single-po-query-using-shipmentboxid?market=KR
+주문번호 단건
+https://developers.coupang.com/ko/api/shipments/single-po-query-using-orderid
+반품/취소 요청 목록
+https://developers.coupang.com/ko/api/returns/return-cancellation-request-list-query
+상품준비중 처리
+https://developers.coupang.com/ko/api/shipments/changing-the-status-to-product-in-preparation
+송장업로드
+https://developers.coupang.com/ko/api/shipments/uploading-waybills
+배송 업무 흐름
+https://developers.coupang.com/ko/workflows/shipmentrefund-api-workflow
+반품 단건 (미구현)
+https://developers.coupang.com/ko/api/returns/query-one-return-request
+상품 목록 페이징 (미구현)
+https://developers.coupang.com/ko/api/products/product-list-paging-query
+상품 상세 (미구현)
+https://developers.coupang.com/ko/api/products/querying-product
+옵션 수량/가격/상태 조회 (미구현)
+https://developers.coupang.com/ko/api/products/query-quantitypricestatus-by-product-items
+
+[6. API 관련 Python 소스 위치 및 함수 인덱스]
+직접 전송, 생성, 검증, 저장소와 관련된 키워드 기반 정적 탐색. 레거시/진단/합성 후보도 포함되어 있으며 모든 항목이 현재 운영 진입점인 것은 아니다.
+logistics_v2/bulk_mutation_cli.py
+  main (L19–66)
+logistics_v2/c_hybrid_operating_readonly_cli.py
+  main (L17–58)
+logistics_v2/cli/client_factories.py
+  shipping_client (L15–19); close_order_reader (L22–28); invoice_list_reader (L31–35)
+logistics_v2/coupang_ingest.py
+  prepare_order (L160–211)
+logistics_v2/coupang_live_cli.py
+  main (L45–112)
+logistics_v2/coupang_live_phase6.py
+  _authorize_write (L213–215); execute_ack_batch (L382–423); execute_invoice_one (L448–480); get_order (L137–151); patch_instruct (L153–162); post_invoice (L164–192); post_invoice_batch (L195–206)
+logistics_v2/coupang_orders.py
+  prepare_live_initial (L429–432); prepare_live_incremental (L435–441); __init__ (L192–221); _json_get (L234–290); _pages (L296–318); _minute_request (L320–332); query_range (L376–417)
+logistics_v2/coupang_status_audit_cli.py
+  main (L22–70)
+logistics_v2/coupang_status_double_audit_cli.py
+  main (L16–54)
+logistics_v2/g8_partial_c_pilot_cli.py
+  main (L13–62)
+logistics_v2/mutation_launch_651.py
+  execute_checked (L101–129); verify_pending (L132–183)
+logistics_v2/mutation_launch_cli.py
+  main (L18–80)
+logistics_v2/mutation_probe_651.py
+  probe_live (L18–81)
+logistics_v2/observed_bootstrap_cli.py
+  main (L14–58)
+logistics_v2/observed_changes_cli.py
+  main (L80–155)
+logistics_v2/observed_day_transition_cli.py
+  main (L19–83)
+logistics_v2/order_latest_store.py
+  _timestamp (L31–40); _key (L43–49); _json_bytes (L52–57); _validate_order (L75–78); _validate_return (L81–84); __init__ (L94–145); save_orders (L158–243); save_returns (L245–296); read_order (L298–306)
+logistics_v2/phase62_live_cli.py
+  main (L19–52)
+logistics_v2/services/c_hybrid_budgeted_synthetic_wire_g2.py
+  build_budgeted_synthetic_client (L83–91)
+logistics_v2/services/c_hybrid_operating_final_readonly_g2.py
+  preview_operating_final_c_readonly_g2 (L27–143)
+logistics_v2/services/c_hybrid_scope_validation.py
+  _check_candidate_raw (L102–141)
+logistics_v2/services/day_start_auto_handoff.py
+  run_auto_handoff_once (L344–537)
+logistics_v2/services/day_start_cancel_feed.py
+  read_cancel_requests (L30–86)
+logistics_v2/services/external_extra_intake_a5_2.py
+  apply_extra_manual_intake (L244–359)
+logistics_v2/services/external_session_delta_a5.py
+  inspect_external_session_delta (L237–307)
+logistics_v2/services/final_cli_staged_mutex_candidate_phase3c9v.py
+  build_staged_cli_source_phase3c9v (L29–93)
+logistics_v2/services/g6_invoice_employee.py
+  _fake_get (L135–145)
+logistics_v2/services/interrupted_run_reconcile.py
+  reconcile_once (L279–418)
+logistics_v2/services/legacy_final_cli_mutex_candidate_phase3c9u.py
+  rehearse_detailed_final_cli_mutex_candidate_phase3c9u (L110–241)
+logistics_v2/services/manual_external_settlement_a3.py
+  _apply_last_pending_single (L179–330); apply_manual_external_settlement (L332–472)
+logistics_v2/services/manual_frozen_final_reconcile.py
+  inspect_or_close (L244–367)
+logistics_v2/services/manual_reconciled_session_close_a5_3.py
+  apply_manual_reconciled_close (L146–219)
+logistics_v2/services/manual_session_recovery.py
+  _client (L147–151)
+logistics_v2/services/operating_close_cli_diagnostic_phase3c9at.py
+  _build_get_client (L30–40)
+logistics_v2/services/operating_close_cli_source_review_phase3c9x.py
+  build_staged_final_cli_phase3c9x (L33–95)
+logistics_v2/services/operating_final_cli_source_candidate_phase3c9y.py
+  build_staged_final_cli_phase3c9y (L22–82)
+logistics_v2/services/order_change_review.py
+  _diff (L97–145); preview_order_change_review (L161–265)
+logistics_v2/services/order_incremental_apply.py
+  _official_client (L200–209)
+logistics_v2/services/order_incremental_once.py
+  sync_incremental_once_live (L396–415)
+logistics_v2/services/order_status_review.py
+  preview_order_status_review (L223–342)
+logistics_v2/services/order_sync_preview.py
+  preview_incremental_orders (L100–151)
+logistics_v2/services/production_day_start.py
+  _read_completed_returns (L315–374); preview_production_day_start (L814–1053); _official_get_client (L1278–1294)
+logistics_v2/services/session7_partial_capture.py
+  capture_session7_scope (L101–225)
+logistics_v2/session7_partial_cli.py
+  main (L17–85)
+logistics_v2/v3_ack_bridge_652.py
+  preflight_v3_ack_batch_get (L76–128)
+logistics_v2/v3_ack_bridge_cli.py
+  main (L13–47)
+logistics_v2/v3_ack_launch_652.py
+  execute_v3_ack_launch (L154–205)
+logistics_v2/v3_ack_launch_cli.py
+  main (L15–72)
+logistics_v2/v3_cancel_proof_cli.py
+  inspect_cancel_only (L25–82)
+logistics_v2/v3_close_get_refresh_cli.py
+  main (L15–54)
+logistics_v2/v3_frozen_departure_audit_cli.py
+  main (L16–42)
+logistics_v2/v3_frozen_departure_commit_cli.py
+  main (L17–63)
+logistics_v2/v3_frozen_departure_observation_cli.py
+  main (L16–59)
+logistics_v2/v3_frozen_external_commit_cli.py
+  main (L17–59)
+logistics_v2/v3_frozen_external_sync_cli.py
+  main (L14–53)
+logistics_v2/v3_incremental_ingest_cli.py
+  main (L12–57)
+logistics_v2/v3_invoice_batch_service.py
+  execute_optimized_invoice_batch_production (L243–368)
+logistics_v2/v3_live_day_transition_652.py
+  모듈 수준 참조/import
+logistics_v2/v3_live_day_transition_cli.py
+  main (L16–77)
+logistics_v2/v3_live_handoff_commit_cli.py
+  main (L16–54)
+logistics_v2/v3_live_handoff_review_clone_cli.py
+  main (L17–64)
+logistics_v2/v3_live_shipping_653.py
+  _latest_instruct_get (L143–182); create_hanjin_production (L185–232); execute_invoice_batch_production (L294–350); reconcile_invoice_get_only (L382–416)
+logistics_v2/v3_live_shipping_cli.py
+  _client (L22–25); _list_reader (L28–31)
+logistics_v2/v3_production_cutover_cli.py
+  main (L14–64)
+logistics_v2/v3_production_final_begin_cli.py
+  main (L15–47)
+logistics_v2/v3_production_partial_begin_653.py
+  begin_g8_partial_c_operating_pilot (L460–488); begin_session7_partial_operating_pilot (L523–553)
+logistics_v2/v3_single_shipment_get_653o.py
+  __init__ (L38–41); get_shipment_box (L43–108); get_order_sheets_by_order_id (L111–186)
+logistics_v2/v3_single_shipment_get_cli.py
+  main (L15–45)
+logistics_v2/v3_t2_fulfillment_drill_652.py
+  query_range (L30–48)
+logistics_v2/v3_t5_none_tracking_review_cli.py
+  main (L18–60)
+logistics_v2/v3_unified_close_cli.py
+  main (L191–290)

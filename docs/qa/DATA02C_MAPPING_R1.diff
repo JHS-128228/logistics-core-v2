@@ -1,0 +1,393 @@
+--- a/scripts/data02_mapping_probe.py
++++ b/scripts/data02_mapping_probe.py
+@@ -8,6 +8,7 @@
+ import hashlib
+ import io
+ import json
++import re
+ import sqlite3
+ from pathlib import Path
+ import warnings
+@@ -128,12 +129,27 @@
+     return 'ACTIVE_VALID' if valid else 'INVALID_MASTER_RULE'
+ 
+ 
+-def context_match(sku,context,table):
++class DetailCoverage:
++    """Observed response coverage, not evidence of a complete live catalog."""
++    def __init__(self):
++        self.complete=set(); self.incomplete=set()
++
++    def observe(self,parent,valid):
++        (self.complete if valid else self.incomplete).add(parent)
++
++    def missing(self,parent):
++        if parent in self.incomplete: return 'IDENTITY_UNVERIFIED'
++        if parent in self.complete: return 'OBSERVED_DETAIL_TARGET_ABSENT'
++        return 'DETAIL_NOT_OBSERVED'
++
++
++def context_match(sku,context,table,coverage=None,parent=None):
+     if sku is None: return 'MISSING_OR_INVALID_CODE'
+     if context is None or any(v is None for v in context): return 'IDENTITY_UNVERIFIED'
+     candidates=table.get(context,set())
+-    if not candidates: return 'DETAIL_NOT_OBSERVED'
++    if not candidates: return coverage.missing(parent) if coverage is not None else 'DETAIL_NOT_OBSERVED'
+     if len(candidates)!=1: return 'CONFLICT_OR_AMBIGUOUS'
++    if coverage is not None and parent in coverage.incomplete: return 'IDENTITY_UNVERIFIED'
+     value=next(iter(candidates))
+     if value is None: return 'TARGET_CODE_MISSING'
+     return 'EXACT_MATCH' if sku==value else 'CODE_MISMATCH'
+@@ -189,6 +205,7 @@
+                     if cid and oid and (parent is None or parent==oid):
+                         n_origins[cid].add(oid); n_list[(cid,oid)].add(code(ch.get('sellerManagementCode')))
+     n_detail=defaultdict(set); invalid_context=Counter()
++    coverage={name:DetailCoverage() for name in ('c_product','n_origin_options','n_group','n_group_options')}
+     for _,route,data,meta in rows:
+         if route in ('c_daily','c_minute','c_shipment','c_order'):
+             root=obj(data).get('data'); orders=[root] if route=='c_shipment' else arr(root)
+@@ -200,7 +217,9 @@
+             product=obj(obj(data).get('data')); sid=ident(product.get('sellerProductId'))
+             if not sid or sid!=ident(meta.get('sellerProductId')):
+                 invalid_context['c_product']+=1; continue
+-            for item in arr(product.get('items')):
++            items=product.get('items')
++            coverage['c_product'].observe((sid,), type(items) is list and all(ident(obj(item).get('vendorItemId')) is not None for item in items))
++            for item in arr(items):
+                 item=obj(item); vid=ident(item.get('vendorItemId'))
+                 if vid: c_detail[(sid,vid)].add(code(item.get('externalVendorSku')))
+         elif route in ('n_conditional','n_details'):
+@@ -217,10 +236,12 @@
+                 origins=n_origins.get(ident(meta.get('channelProductNo')),set())
+                 oid=next(iter(origins)) if len(origins)==1 else None
+             echo=ident(product.get('originProductNo'))
+-            if not oid or (echo is not None and echo!=oid):
++            if not oid or not product or (echo is not None and echo!=oid):
+                 invalid_context[route]+=1; continue
+             n_detail[(oid,)].add(code(child(product,'detailAttribute','sellerCodeInfo','sellerManagementCode')))
+-            for option in arr(child(product,'detailAttribute','optionInfo','optionCombinations')):
++            combinations=child(product,'detailAttribute','optionInfo','optionCombinations')
++            coverage['n_origin_options'].observe((oid,), type(combinations) is list and all(ident(obj(o).get('id')) is not None and code(obj(o).get('sellerManagerCode')) is not None for o in combinations))
++            for option in arr(combinations):
+                 option=obj(option); sku=code(option.get('sellerManagerCode')); opt=ident(option.get('id'))
+                 # The option code must be unique within the same origin, not
+                 # inferred from the order's free-text option description.
+@@ -231,14 +252,18 @@
+             echo=ident(product.get('groupProductNo'))
+             if not gid or (echo is not None and echo!=gid):
+                 invalid_context['n_group']+=1; continue
+-            for member in arr(product.get('specificProducts')):
++            members=product.get('specificProducts')
++            valid_members=type(members) is list and all(ident(obj(member).get('originProductNo')) is not None for member in members)
++            coverage['n_group'].observe((gid,),valid_members)
++            coverage['n_group_options'].observe((gid,),valid_members and all(option_signature(obj(member).get('standardPurchaseOptions')) is not None for member in members))
++            for member in arr(members):
+                 member=obj(member); oid=ident(member.get('originProductNo'))
+                 if not oid: continue
+                 sku=code(child(member,'sellerCodeInfo','sellerManagementCode'))
+                 n_groups[(gid,oid)].add(sku)
+                 sig=option_signature(member.get('standardPurchaseOptions'))
+                 if sig: n_group_options[(gid,oid,sig)].add(sku)
+-    return c_orders,n_orders,c_detail,n_list,n_origins,n_detail,n_options,n_option_ids,n_groups,n_group_options,invalid_context
++    return c_orders,n_orders,c_detail,n_list,n_origins,n_detail,n_options,n_option_ids,n_groups,n_group_options,invalid_context,coverage
+ 
+ 
+ def header_profile(row,channel):
+@@ -254,17 +279,25 @@
+     return found
+ 
+ 
++def looks_like_header(row,channel):
++    names={v.strip() for v in row if type(v) is str}
++    return sum(bool(names.intersection(labels)) for labels in HEADERS[channel].values())>=2
++
++
+ def table_rows(records,channel):
+     # Fixed six-row header search accommodates title rows. No unknown labels
+     # leave the process. Multi-option cells are explicitly withheld.
+     it=iter(records); profile=None
+     for _,row in zip(range(6),it):
++        if len(row)>512: raise d.Stop('TABLE_ROW_LIMIT')
+         profile=header_profile(row,channel)
+         if profile: break
++        if looks_like_header(row,channel): return 'HEADER_UNVERIFIED',[],0
+     if not profile: return 'HEADER_UNVERIFIED',[],0
+     rows=[]; multi=0
+     for number,row in enumerate(it,1):
+         if number>MAX_ROWS or len(row)>512: raise d.Stop('TABLE_ROW_LIMIT')
++        if looks_like_header(row,channel): return 'MULTIPLE_HEADERS_UNVERIFIED',[],0
+         def get(k):
+             i=profile.get(k); return row[i] if i is not None and i<len(row) else None
+         cells=[get(k) for k in ('product','option','code','option_code')]
+@@ -283,6 +316,40 @@
+     try: text=raw.decode('utf-8-sig')
+     except UnicodeDecodeError: text=raw.decode('cp949')
+     return table_rows(csv.reader(io.StringIO(text,newline=''),delimiter='\t',strict=True),channel)
++
++
++def verify_worksheet_bounds(ws):
++    """Check actual XML coordinates before openpyxl can pad/truncate rows.
++
++    Missing, malformed or inconsistent coordinates are unsupported. This
++    deliberately rejects rather than guesses when dimensions understate data.
++    Uses read-only worksheet's source stream (openpyxl 3.1.5); other versions
++    without this interface fail closed. Never resets to unbounded dimensions.
++    """
++    from openpyxl.xml.functions import iterparse
++    from openpyxl.utils.cell import column_index_from_string
++    ns='{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
++    max_row,max_col=ws.max_row,ws.max_column
++    require(type(max_row) is int and type(max_col) is int and
++            0<max_row<=MAX_ROWS+6 and 0<max_col<=512 and max_row*max_col<=MAX_CELLS)
++    previous_row=0; current_row=None; previous_col=0; count=0
++    with ws._get_source() as source:
++        for event,element in iterparse(source,events=('start','end')):
++            if event=='start' and element.tag==ns+'row':
++                raw=element.get('r','')
++                require(current_row is None and re.fullmatch(r'[1-9][0-9]{0,4}',raw) is not None)
++                current_row=int(raw)
++                require(previous_row<current_row<=max_row)
++                previous_row=current_row; previous_col=0
++            elif event=='start' and element.tag==ns+'c':
++                coord=re.fullmatch(r'([A-Z]{1,3})([1-9][0-9]{0,4})',element.get('r',''))
++                require(current_row is not None and coord is not None and int(coord[2])==current_row)
++                col=column_index_from_string(coord[1]); count+=1
++                require(previous_col<col<=max_col and count<=MAX_CELLS)
++                previous_col=col
++            elif event=='end':
++                if element.tag==ns+'row': current_row=None
++                element.clear()
+ 
+ 
+ def parse_xlsx(raw,channel,*,template=False):
+@@ -300,7 +367,7 @@
+             candidates=[]
+             for ws in wb.worksheets:
+                 if ws.sheet_state!='visible': continue
+-                require(ws.max_row is not None and ws.max_column is not None and ws.max_row<=MAX_ROWS+6 and ws.max_column*ws.max_row<=MAX_CELLS)
++                verify_worksheet_bounds(ws)
+                 if template:
+                     # This previously supplied workbook is a registration
+                     # template with guidance/example rows, not a sales catalog.
+@@ -309,6 +376,7 @@
+                     if match: candidates.append(('TEMPLATE_HEADER_ONLY',[],0))
+                 else:
+                     status,rows,multi=table_rows(ws.iter_rows(values_only=True),channel)
++                    if status=='MULTIPLE_HEADERS_UNVERIFIED': return status,[],0
+                     if status=='PARSED': candidates.append((status,rows,multi))
+             if len(candidates)==1: return candidates[0]
+             return ('HEADER_UNVERIFIED' if not candidates else 'MULTIPLE_SHEETS_UNVERIFIED'),[],0
+@@ -328,40 +396,68 @@
+     return result
+ 
+ 
++def multiplicity(table):
++    """Only fixed aggregate counts of distinct valid identity/code pairs."""
++    forward=defaultdict(set); reverse=defaultdict(set)
++    for context,values in table.items():
++        if not context or any(v is None for v in context): continue
++        for sku in values:
++            if code(sku) is None: continue
++            forward[context].add(sku); reverse[sku].add(context)
++    return {'valid_contexts':len(forward),'distinct_codes':len(reverse),
++            'distinct_pairs':sum(len(v) for v in forward.values()),
++            'shared_code_groups':sum(len(v)>1 for v in reverse.values()),
++            'conflicting_contexts':sum(len(v)>1 for v in forward.values())}
++
++
+ def summarize(master,api,tables):
+     idx,master_stats=master_index(master)
+-    co,no,cd,nl,orig,nd,opts,opt_ids,ng,ngopts,invalid=api_indexes(api)
++    co,no,cd,nl,orig,nd,opts,opt_ids,ng,ngopts,invalid,coverage=api_indexes(api)
++    c_order_codes=defaultdict(set); n_order_codes=defaultdict(set); n_group_order_codes=defaultdict(set); n_group_order_options=defaultdict(set)
+     counts={name:Counter() for name in ('coupang_order_master','coupang_order_product_context','coupang_catalog_master',
+         'naver_order_product_code_master','naver_order_option_code_master','naver_order_list_context','naver_order_origin_context',
+         'naver_order_option_context','naver_order_group_context','naver_order_group_option_context','naver_list_catalog_master','naver_detail_catalog_master','naver_option_catalog_master','naver_group_catalog_master')}
+     for sid,vid,sku in co:
++        c_order_codes[(sid,vid)].add(sku)
+         counts['coupang_order_master'][db_match(sku,idx)]+=1
+-        counts['coupang_order_product_context'][context_match(sku,(sid,vid),cd)]+=1
++        counts['coupang_order_product_context'][context_match(sku,(sid,vid),cd,coverage['c_product'],(sid,))]+=1
+     for values in cd.values():
+         for sku in values: counts['coupang_catalog_master'][db_match(sku,idx)]+=1
+     for cid,oid,gid,sku,option,sig in no:
++        n_order_codes[(cid,oid)].add(sku)
++        if gid and sig:
++            n_group_order_codes[(gid,oid,sig)].add(sku)
++            n_group_order_options[(gid,oid,sig)].add(option)
+         counts['naver_order_product_code_master'][db_match(sku,idx)]+=1
+         counts['naver_order_option_code_master'][db_match(option,idx)]+=1
+         counts['naver_order_list_context']['CONFLICT_OR_AMBIGUOUS' if len(orig.get(cid,set()))>1 else context_match(sku,(cid,oid),nl)]+=1
+         counts['naver_order_origin_context'][context_match(sku,(oid,),nd)]+=1
+         if option is None: status='MISSING_OR_INVALID_CODE'
+         elif oid is None: status='IDENTITY_UNVERIFIED'
+-        elif not opts.get((oid,option)): status='DETAIL_NOT_OBSERVED_OR_CODE_MISMATCH'
++        elif not opts.get((oid,option)): status=coverage['n_origin_options'].missing((oid,))
+         else:
+-            ids=opts[(oid,option)]; status=('EXACT_UNIQUE_CODE_CANDIDATE' if len(ids)==1 and None not in ids and opt_ids[(oid,next(iter(ids)))]=={option} else 'CONFLICT_OR_AMBIGUOUS')
++            ids=opts[(oid,option)]
++            if len(ids)!=1 or None in ids or opt_ids[(oid,next(iter(ids)))]!={option}: status='CONFLICT_OR_AMBIGUOUS'
++            elif (oid,) in coverage['n_origin_options'].incomplete: status='IDENTITY_UNVERIFIED'
++            else: status='EXACT_UNIQUE_CODE_CANDIDATE'
+         counts['naver_order_option_context'][status]+=1
+         if gid:
+-            counts['naver_order_group_context'][context_match(sku,(gid,oid),ng)]+=1
+-            counts['naver_order_group_option_context'][context_match(sku,(gid,oid,sig),ngopts)]+=1
++            counts['naver_order_group_context'][context_match(sku,(gid,oid),ng,coverage['n_group'],(gid,))]+=1
++            counts['naver_order_group_option_context'][context_match(sku,(gid,oid,sig),ngopts,coverage['n_group_options'],(gid,))]+=1
+     for label,table in [('naver_list_catalog_master',nl),('naver_detail_catalog_master',nd),('naver_option_catalog_master',opt_ids),('naver_group_catalog_master',ng)]:
+         for values in table.values():
+             for sku in values: counts[label][db_match(sku,idx)]+=1
++    relations={'coupang_order_option':c_order_codes,'coupang_catalog_option':cd,
++        'naver_order_product':n_order_codes,'naver_list_product':nl,'naver_origin_product':nd,
++        'naver_combination_option':opt_ids,'naver_group_member':ng,'naver_group_standard_option':ngopts,
++        'naver_order_group_standard_product_code':n_group_order_codes,'naver_order_group_standard_option_code':n_group_order_options}
+     table_stats={}
+     # Naver product-list candidates use channel+origin relationship. The
+     # separate option ID comparison is a candidate only; the Excel ID domain
+     # and interpretation of multi-value cells are not established.
+     for label,(_,channel) in INPUTS.items():
+         state,rows,multi=tables.get(label,('FILE_MISSING',[],0)); m=Counter(); relation=Counter(); opt_m=Counter(); opt_relation=Counter(); duplicate=Counter(); unidentified=0; by_identity=defaultdict(set)
++        table_product_codes=defaultdict(set); table_option_codes=defaultdict(set)
+         for prod,opt,sku,opt_sku in rows:
+             if prod is None and opt is None:
+                 unidentified+=1; continue
+@@ -369,18 +465,23 @@
+             m[db_match(sku,idx)]+=1
+             duplicate[(prod,opt,sku,opt_sku)]+=1
+             if channel=='coupang':
+-                relation[context_match(sku,(prod,opt),cd)]+=1
++                table_product_codes[(prod,opt)].add(sku)
++                relation[context_match(sku,(prod,opt),cd,coverage['c_product'],(prod,))]+=1
+             else:
++                table_product_codes[(prod,)].add(sku); table_option_codes[(prod,opt)].add(opt_sku)
+                 origins=orig.get(prod,set()); oid=next(iter(origins)) if len(origins)==1 else None
+                 relation[context_match(sku,(prod,oid),nl)]+=1
+                 if opt_sku is not None:
+                     opt_m[db_match(opt_sku,idx)]+=1
+-                    opt_relation[context_match(opt_sku,(oid,opt),opt_ids)]+=1
++                    opt_relation[context_match(opt_sku,(oid,opt),opt_ids,coverage['n_origin_options'],(oid,))]+=1
++        relations[label+'_product_code']=table_product_codes
++        if channel=='naver': relations[label+'_option_code']=table_option_codes
+         table_stats[label]={'status':state,'parsed_rows':len(rows),'unresolved_multivalue_or_formula_rows':multi,
+             'unidentified_rows':unidentified,'conflicting_identity_groups':sum(len(v)>1 for v in by_identity.values()),
+             'duplicate_identity_code_rows':sum(v-1 for v in duplicate.values()),'master_code':dict(m),'api_context':dict(relation),'option_code_master':dict(opt_m),'option_id_code_candidate':dict(opt_relation)}
+     return {'status':'DATA02_MAPPING_PROBE_OK','master':master_stats,'order_context_samples':{'coupang':len(co),'naver':len(no)},
+         'candidate_comparisons':{k:dict(v) for k,v in counts.items()},'detail_context_unverified':{r:invalid[r] for r in ('c_product','n_origin','n_channel','n_group')},
++        'relation_multiplicity':{k:multiplicity(v) for k,v in relations.items()},
+         'tabular':table_stats,'saved_response_files_verified':126,'eligible_api_responses':118,'mapping_finalized':False,**BASE}
+ 
+ 
+--- a/tests/unit/test_data02_mapping_probe.py
++++ b/tests/unit/test_data02_mapping_probe.py
+@@ -109,7 +109,7 @@
+         api=sources()+[row('n_origin',{'originProduct':{'detailAttribute':{'optionInfo':{'optionCombinations':[{'id':8,'sellerManagerCode':'C'}]}}}},originProductNo='11')]
+         self.assertEqual(m.summarize(MASTER,api,{})['candidate_comparisons']['naver_order_option_context'],{'CONFLICT_OR_AMBIGUOUS':1})
+         api=sources(); api[5]=row('n_group',{'groupProduct':{'specificProducts':[{'originProductNo':99,'sellerCodeInfo':{'sellerManagementCode':'A'},'standardPurchaseOptions':[{'optionId':3,'valueName':'XL'}]}]}},groupProductNo='12')
+-        self.assertEqual(m.summarize(MASTER,api,{})['candidate_comparisons']['naver_order_group_option_context'],{'DETAIL_NOT_OBSERVED':1})
++        self.assertEqual(m.summarize(MASTER,api,{})['candidate_comparisons']['naver_order_group_option_context'],{'OBSERVED_DETAIL_TARGET_ABSENT':1})
+ 
+     def test_request_identity_mismatch(self):
+         api=sources(); api[1]=row('c_product',{'data':{'sellerProductId':21,'items':[{'vendorItemId':22,'externalVendorSku':'A'}]}},sellerProductId='999')
+@@ -183,7 +183,7 @@
+     def test_naver_excel_option_candidate_is_contextual(self):
+         tables={'naver_list':('PARSED',[('10','7','A','C'),('10','8','A','C')],0)}
+         result=m.summarize(MASTER,sources(),tables)['tabular']['naver_list']
+-        self.assertEqual(result['option_id_code_candidate'],{'EXACT_MATCH':1,'DETAIL_NOT_OBSERVED':1})
++        self.assertEqual(result['option_id_code_candidate'],{'EXACT_MATCH':1,'OBSERVED_DETAIL_TARGET_ABSENT':1})
+ 
+     def test_approved_synthetic_126_snapshot(self):
+         helper=fixture.StructureProbeTests(); helper.setUp(); self.addCleanup(helper.doCleanups)
+--- a/tests/unit/test_data02_mapping_r1.py
++++ b/tests/unit/test_data02_mapping_r1.py
+@@ -0,0 +1,90 @@
++"""R1 synthetic regressions. No CompanyData or real API access."""
++import io
++import json
++import unittest
++import zipfile
++from openpyxl import Workbook
++import data02_mapping_probe as m
++import prepare_data02 as d
++from test_data02_mapping_probe import MASTER, row, sources
++
++
++def workbook(rows):
++    wb=Workbook()
++    for r in rows: wb.active.append(r)
++    stream=io.BytesIO(); wb.save(stream); wb.close(); return stream.getvalue()
++
++
++def altered(raw, old, new):
++    out=io.BytesIO()
++    with zipfile.ZipFile(io.BytesIO(raw)) as zin,zipfile.ZipFile(out,'w') as zout:
++        for name in zin.namelist():
++            data=zin.read(name)
++            if name=='xl/worksheets/sheet1.xml':
++                assert old in data
++                data=data.replace(old,new,1)
++            zout.writestr(name,data)
++    return out.getvalue()
++
++
++class MappingR1Tests(unittest.TestCase):
++    def test_understated_row_and_column(self):
++        raw=workbook([['등록상품ID','옵션ID','업체상품코드'],[21,22,'A'],[21,23,'C']])
++        for wrong in (b'A1:C2',b'A1:B3'):
++            with self.subTest(wrong=wrong), self.assertRaises(d.Stop):
++                m.parse_xlsx(altered(raw,b'A1:C3',wrong),'coupang')
++        self.assertEqual(m.parse_xlsx(raw,'coupang'),('PARSED',[('21','22','A',None),('21','23','C',None)],0))
++
++    def test_extreme_and_inconsistent_cell_coordinates(self):
++        raw=workbook([['등록상품ID','옵션ID','업체상품코드'],[21,22,'A']])
++        for wrong in (b'r="XFD1048576"',b'r="C1"',b'r="B2"'):
++            with self.subTest(wrong=wrong), self.assertRaises(d.Stop):
++                m.parse_xlsx(altered(raw,b'r="C2"',wrong),'coupang')
++
++    def test_repeated_and_ambiguous_secondary_header(self):
++        for header in ('판매자상품코드\t상품번호','상품번호\t판매자상품코드','상품번호\t판매자상품코드\t판매자 상품코드'):
++            raw=('상품번호\t판매자상품코드\n10\tA\n'+header+'\n11\tC\n').encode()
++            self.assertEqual(m.parse_csv(raw,'naver'),('MULTIPLE_HEADERS_UNVERIFIED',[],0))
++        raw=workbook([['등록상품ID','옵션ID','업체상품코드'],[21,22,'A'],['업체상품코드','등록상품ID','옵션ID'],['C',21,23]])
++        self.assertEqual(m.parse_xlsx(raw,'coupang'),('MULTIPLE_HEADERS_UNVERIFIED',[],0))
++
++    def test_coupang_coverage_absence_and_invalid_detail(self):
++        order=sources()[0]
++        key='coupang_order_product_context'
++        def detail(items): return row('c_product',{'data':{'sellerProductId':21,'items':items}},sellerProductId='21')
++        cases=[([], 'DETAIL_NOT_OBSERVED'),([detail([{'vendorItemId':99,'externalVendorSku':'A'}])],'OBSERVED_DETAIL_TARGET_ABSENT'),([detail({})],'IDENTITY_UNVERIFIED'),([detail([{'vendorItemId':99},{}])],'IDENTITY_UNVERIFIED'),([detail([{'vendorItemId':22,'externalVendorSku':'C'}])],'CODE_MISMATCH')]
++        for extra,expected in cases:
++            with self.subTest(expected=expected):
++                self.assertEqual(m.summarize(MASTER,[order]+extra,{})['candidate_comparisons'][key],{expected:1})
++
++    def test_group_incomplete_signature_not_absence(self):
++        order=sources()[-1]
++        detail=row('n_group',{'groupProduct':{'specificProducts':[{'originProductNo':11,'sellerCodeInfo':{'sellerManagementCode':'A'},'standardPurchaseOptions':[{'optionId':3}]}]}},groupProductNo='12')
++        counts=m.summarize(MASTER,[order,detail],{})['candidate_comparisons']
++        self.assertEqual(counts['naver_order_group_context'],{'EXACT_MATCH':1})
++        self.assertEqual(counts['naver_order_group_option_context'],{'IDENTITY_UNVERIFIED':1})
++
++    def test_option_code_candidate_absence_not_mismatch(self):
++        order=sources()[-1]
++        def detail(options):return row('n_origin',{'originProduct':{'detailAttribute':{'optionInfo':{'optionCombinations':options}}}},originProductNo='11')
++        key='naver_order_option_context'
++        for extra,expected in [([], 'DETAIL_NOT_OBSERVED'),([detail([{'id':7,'sellerManagerCode':'A'}])],'OBSERVED_DETAIL_TARGET_ABSENT'),([detail([{'id':7}])],'IDENTITY_UNVERIFIED'),([detail([{'id':7,'sellerManagerCode':'C'},{}])],'IDENTITY_UNVERIFIED')]:
++            with self.subTest(expected=expected): self.assertEqual(m.summarize(MASTER,[order]+extra,{})['candidate_comparisons'][key],{expected:1})
++
++    def test_multiplicity_fixed_aggregates_and_duplicate_elision(self):
++        secret='SYNTH_NOT_OUTPUT_9234'; other='SYNTH_OTHER_5612'
++        pairs={('21','22'):{secret,other},('21','23'):{secret},(None,'23'):{secret},('21','24'):{None}}
++        self.assertEqual(m.multiplicity(pairs),{'valid_contexts':2,'distinct_codes':2,'distinct_pairs':3,'shared_code_groups':1,'conflicting_contexts':1})
++        self.assertNotIn(secret,json.dumps(m.multiplicity(pairs)))
++        api=sources(); api.append(api[1]); api.append(row('c_product',{'data':{'sellerProductId':21,'items':[{'vendorItemId':23,'externalVendorSku':'A'}]}},sellerProductId='21'))
++        stats=m.summarize(MASTER,api,{})['relation_multiplicity']['coupang_catalog_option']
++        self.assertEqual(stats,{'valid_contexts':2,'distinct_codes':1,'distinct_pairs':2,'shared_code_groups':1,'conflicting_contexts':0})
++
++    def test_naver_option_and_tabular_cardinality(self):
++        api=sources()+[row('n_origin',{'originProduct':{'detailAttribute':{'optionInfo':{'optionCombinations':[{'id':8,'sellerManagerCode':'C'}]}}}},originProductNo='11')]
++        tables={'naver_list':('PARSED',[('10','7','A','C'),('10','8','A','C'),('10','8','A','C')],0)}
++        stats=m.summarize(MASTER,api,tables)['relation_multiplicity']
++        for key in ('naver_combination_option','naver_list_option_code'):
++            self.assertEqual(stats[key],{'valid_contexts':2,'distinct_codes':1,'distinct_pairs':2,'shared_code_groups':1,'conflicting_contexts':0})
++
++if __name__=='__main__':unittest.main()

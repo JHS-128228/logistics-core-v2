@@ -1,0 +1,57 @@
+test_business_errors (test_core_errors.ErrorTests.test_business_errors) ... ok
+test_commit_unknown (test_core_errors.ErrorTests.test_commit_unknown) ... ok
+test_confirmed_expiry_only (test_core_errors.ErrorTests.test_confirmed_expiry_only) ... ok
+test_conflicting_facts (test_core_errors.ErrorTests.test_conflicting_facts) ... ok
+test_http_permanent (test_core_errors.ErrorTests.test_http_permanent) ... ok
+test_http_transient (test_core_errors.ErrorTests.test_http_transient) ... ok
+test_local_safety_required (test_core_errors.ErrorTests.test_local_safety_required) ... ok
+test_mutation_default_unknown (test_core_errors.ErrorTests.test_mutation_default_unknown) ... ok
+test_T01_empty_success (test_core_retry.RetryTests.test_T01_empty_success) ... ok
+test_T02_recover_and_T29_history (test_core_retry.RetryTests.test_T02_recover_and_T29_history) ... ok
+test_T03_exhausted (test_core_retry.RetryTests.test_T03_exhausted) ... ok
+test_T04_permanent (test_core_retry.RetryTests.test_T04_permanent) ... ok
+test_T05_retry_after (test_core_retry.RetryTests.test_T05_retry_after) ... ok
+test_T06_retry_after_limit (test_core_retry.RetryTests.test_T06_retry_after_limit) ... ok
+test_T07_http_date (test_core_retry.RetryTests.test_T07_http_date) ... ok
+test_T08_bad_and_past_date (test_core_retry.RetryTests.test_T08_bad_and_past_date) ... ok
+test_T09_refresh (test_core_retry.RetryTests.test_T09_refresh) ... ok
+test_T10_no_unconfirmed_refresh (test_core_retry.RetryTests.test_T10_no_unconfirmed_refresh) ... ok
+test_T11_no_remaining_budget (test_core_retry.RetryTests.test_T11_no_remaining_budget) ... ok
+test_T12_auth_retry (test_core_retry.RetryTests.test_T12_auth_retry) ... ok
+test_T13_refresh_failure_or_shared_budget (test_core_retry.RetryTests.test_T13_refresh_failure_or_shared_budget) ... ok
+test_T14_detail_two_attempts (test_core_retry.RetryTests.test_T14_detail_two_attempts) ... ok
+test_T15_parse_schema (test_core_retry.RetryTests.test_T15_parse_schema) ... ok
+test_T16_mutation_no_replay (test_core_retry.RetryTests.test_T16_mutation_no_replay) ... ok
+test_T17_verify_five (test_core_retry.RetryTests.test_T17_verify_five) ... ok
+test_T18_verify_conflict (test_core_retry.RetryTests.test_T18_verify_conflict) ... ok
+test_T19_db_safe (test_core_retry.RetryTests.test_T19_db_safe) ... ok
+test_T20_commit_unknown (test_core_retry.RetryTests.test_T20_commit_unknown) ... ok
+test_T21_db_unsafe (test_core_retry.RetryTests.test_T21_db_unsafe) ... ok
+test_T22_save_reuses_ram (test_core_retry.RetryTests.test_T22_save_reuses_ram) ... ok
+test_T23_permanent_local (test_core_retry.RetryTests.test_T23_permanent_local) ... ok
+test_T24_deadline_and_budget (test_core_retry.RetryTests.test_T24_deadline_and_budget) ... ok
+test_T25_before_start (test_core_retry.RetryTests.test_T25_before_start) ... ok
+test_T26_cancel_wait (test_core_retry.RetryTests.test_T26_cancel_wait) ... ok
+test_T27_policy_mismatch (test_core_retry.RetryTests.test_T27_policy_mismatch) ... ok
+test_T28_unexpected_and_interrupt (test_core_retry.RetryTests.test_T28_unexpected_and_interrupt) ... ok
+test_T30_no_raw_error (test_core_retry.RetryTests.test_T30_no_raw_error) ... ok
+test_T31_independent_requests (test_core_retry.RetryTests.test_T31_independent_requests) ... ok
+test_T32_references_preserved (test_core_retry.RetryTests.test_T32_references_preserved) ... ok
+test_T33_record_failure_after_mutation (test_core_retry.RetryTests.test_T33_record_failure_after_mutation) ... ok
+test_T34_business_errors (test_core_retry.RetryTests.test_T34_business_errors) ... ok
+test_budget_validation (test_core_retry.RetryTests.test_budget_validation) ... ok
+test_db_unexpected_commit_safety (test_core_retry.RetryTests.test_db_unexpected_commit_safety) ... ok
+test_invalid_jitter_stops (test_core_retry.RetryTests.test_invalid_jitter_stops) ... ok
+test_invalid_outcome_db_requires_check (test_core_retry.RetryTests.test_invalid_outcome_db_requires_check) ... ok
+test_last_rate_limit_still_holds (test_core_retry.RetryTests.test_last_rate_limit_still_holds) ... ok
+test_local_counts_separate (test_core_retry.RetryTests.test_local_counts_separate) ... ok
+test_max_60_allowed (test_core_retry.RetryTests.test_max_60_allowed) ... ok
+test_mutation_definitive_rejection (test_core_retry.RetryTests.test_mutation_definitive_rejection) ... ok
+test_nested_block (test_core_retry.RetryTests.test_nested_block) ... ok
+test_record_failure_stops_retry (test_core_retry.RetryTests.test_record_failure_stops_retry) ... ok
+test_refresh_once_verify (test_core_retry.RetryTests.test_refresh_once_verify) ... ok
+
+----------------------------------------------------------------------
+Ran 52 tests in 0.011s
+
+OK

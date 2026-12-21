@@ -1,0 +1,229 @@
+2026-12-01 Linux Python 3.13.5, nobody, PYTHONDONTWRITEBYTECODE=1, PYTHONPATH=<project>/src, QA04_PROJECT=<project>, 격리된 임시 합성 자료. 원본 감사 시험 변경 없음. 실제 API/운영 DB/인증/CompanyData 접근 없음.
+후보 SHA256 7c137ecf1ea3db1294398c0c79bb4bac2c757816a9dbee8d64d11ca9e4df0428
+
+개발 시험 105
+python -m unittest discover -s tests/unit -p 'test_data0*.py' -v
+test_inconsistent_group_no_fixture (test_data01_synthetic_db.Data01ToolTests.test_inconsistent_group_no_fixture) ... ok
+test_missing_source_never_creates (test_data01_synthetic_db.Data01ToolTests.test_missing_source_never_creates) ... ok
+test_no_approval_no_io (test_data01_synthetic_db.Data01ToolTests.test_no_approval_no_io) ... ok
+test_no_overwrite (test_data01_synthetic_db.Data01ToolTests.test_no_overwrite) ... ok
+test_read_only_source_connection (test_data01_synthetic_db.Data01ToolTests.test_read_only_source_connection) ... ok
+test_sample_preserves_group_order_rate_and_status (test_data01_synthetic_db.Data01ToolTests.test_sample_preserves_group_order_rate_and_status) ... ok
+test_source_sidecar_blocks (test_data01_synthetic_db.Data01ToolTests.test_source_sidecar_blocks) ... ok
+test_structure_only_no_values_or_ddl (test_data01_synthetic_db.Data01ToolTests.test_structure_only_no_values_or_ddl) ... ok
+test_unknown_profile_schema_only (test_data01_synthetic_db.Data01ToolTests.test_unknown_profile_schema_only) ... ok
+test_wal_mode_blocks (test_data01_synthetic_db.Data01ToolTests.test_wal_mode_blocks) ... ok
+test_401_429_immediate_stop (test_data02_followup.FollowupTests.test_401_429_immediate_stop) ... ok
+test_all_group_budgets_exhaustion_including_auth (test_data02_followup.FollowupTests.test_all_group_budgets_exhaustion_including_auth) ... ok
+test_auth_failure_keeps_index (test_data02_followup.FollowupTests.test_auth_failure_keeps_index) ... ok
+test_batch_duplicate_normalized (test_data02_followup.FollowupTests.test_batch_duplicate_normalized) ... ok
+test_coupang_all_routes_and_budgets (test_data02_followup.FollowupTests.test_coupang_all_routes_and_budgets) ... ok
+test_duplicate_old_and_new_failures_not_retried (test_data02_followup.FollowupTests.test_duplicate_old_and_new_failures_not_retried) ... ok
+test_error_code_does_not_echo_private_text (test_data02_followup.FollowupTests.test_error_code_does_not_echo_private_text) ... ok
+test_group_budget_not_transferred (test_data02_followup.FollowupTests.test_group_budget_not_transferred) ... ok
+test_inspection_requires_storage_confirmation (test_data02_followup.FollowupTests.test_inspection_requires_storage_confirmation) ... ok
+test_invalid_cursor_journal_is_reusable (test_data02_followup.FollowupTests.test_invalid_cursor_journal_is_reusable) ... ok
+test_missing_prereq_explicit (test_data02_followup.FollowupTests.test_missing_prereq_explicit) ... ok
+test_naver_all_routes_and_auth_budget (test_data02_followup.FollowupTests.test_naver_all_routes_and_auth_budget) ... ok
+test_once_marker_exclusive_and_old_files_preserved (test_data02_followup.FollowupTests.test_once_marker_exclusive_and_old_files_preserved) ... ok
+test_pilot_immutable_and_vendor_mismatch (test_data02_followup.FollowupTests.test_pilot_immutable_and_vendor_mismatch) ... ok
+test_prior_gate_and_followup_locked_before_access (test_data02_followup.FollowupTests.test_prior_gate_and_followup_locked_before_access) ... ok
+test_three_failures_stop (test_data02_followup.FollowupTests.test_three_failures_stop) ... ok
+test_approved_exact_counts_both_channels (test_data02_followup_r1.FollowupR1Tests.test_approved_exact_counts_both_channels) ... ok
+test_cancel_only_still_withdraws (test_data02_followup_r1.FollowupR1Tests.test_cancel_only_still_withdraws) ... ok
+test_no_cursor_not_partial (test_data02_followup_r1.FollowupR1Tests.test_no_cursor_not_partial) ... ok
+test_receipt_context_conflicts_and_withdrawal (test_data02_followup_r1.FollowupR1Tests.test_receipt_context_conflicts_and_withdrawal) ... ok
+test_repeated_cursor_reason_persisted (test_data02_followup_r1.FollowupR1Tests.test_repeated_cursor_reason_persisted) ... ok
+test_unapproved_cli_run_denied_before_access (test_data02_followup_r1.FollowupR1Tests.test_unapproved_cli_run_denied_before_access) ... ok
+test_wrong_distribution_even_when_eligible (test_data02_followup_r1.FollowupR1Tests.test_wrong_distribution_even_when_eligible) ... ok
+test_approved_cli_only_calls_collector_once (test_data02_pilot_activation.PilotActivation.test_approved_cli_only_calls_collector_once) ... ok
+test_collect_requires_explicit_approvals (test_data02_pilot_activation.PilotActivation.test_collect_requires_explicit_approvals) ... ok
+test_plan_only_activation (test_data02_pilot_activation.PilotActivation.test_plan_only_activation) ... ok
+test_report_and_export_denied_before_path_access (test_data02_pilot_activation.PilotActivation.test_report_and_export_denied_before_path_access) ... ok
+test_alias_link_and_channel_isolation (test_data02_prepare.TestData02.test_alias_link_and_channel_isolation) ... ok
+test_all_routes_fixed (test_data02_prepare.TestData02.test_all_routes_fixed) ... ok
+test_budget_exhaustion_no_fake_request_events (test_data02_prepare.TestData02.test_budget_exhaustion_no_fake_request_events) ... ok
+test_business_error_saved_privately (test_data02_prepare.TestData02.test_business_error_saved_privately) ... ok
+test_category_and_group_link (test_data02_prepare.TestData02.test_category_and_group_link) ... ok
+test_channel_mismatch_and_budget (test_data02_prepare.TestData02.test_channel_mismatch_and_budget) ... ok
+test_collect_coupang_mock_all_types (test_data02_prepare.TestData02.test_collect_coupang_mock_all_types) ... ok
+test_collect_naver_mock_all_types (test_data02_prepare.TestData02.test_collect_naver_mock_all_types) ... ok
+test_coupang_cursor_and_cap (test_data02_prepare.TestData02.test_coupang_cursor_and_cap) ... ok
+test_default_gate_no_access (test_data02_prepare.TestData02.test_default_gate_no_access) ... ok
+test_excluded_routes_not_callable (test_data02_prepare.TestData02.test_excluded_routes_not_callable) ... ok
+test_hardlink_refusal (test_data02_prepare.TestData02.test_hardlink_refusal) ... ok
+test_hmac_query (test_data02_prepare.TestData02.test_hmac_query) ... ok
+test_http_error_not_empty_and_no_raw_error (test_data02_prepare.TestData02.test_http_error_not_empty_and_no_raw_error) ... ok
+test_naver_auth_not_saved (test_data02_prepare.TestData02.test_naver_auth_not_saved) ... ok
+test_naver_cursor_passes_more_sequence (test_data02_prepare.TestData02.test_naver_cursor_passes_more_sequence) ... ok
+test_naver_order_documented_ids_only (test_data02_prepare.TestData02.test_naver_order_documented_ids_only) ... ok
+test_new_envelope_is_not_automatically_success (test_data02_prepare.TestData02.test_new_envelope_is_not_automatically_success) ... ok
+test_new_list_carriers_replay (test_data02_prepare.TestData02.test_new_list_carriers_replay) ... ok
+test_new_naver_read_targets (test_data02_prepare.TestData02.test_new_naver_read_targets) ... ok
+test_null_data_not_empty (test_data02_prepare.TestData02.test_null_data_not_empty) ... ok
+test_permission_summary_and_limit_flag (test_data02_prepare.TestData02.test_permission_summary_and_limit_flag) ... ok
+test_plan_exclusions_and_limits (test_data02_prepare.TestData02.test_plan_exclusions_and_limits) ... ok
+test_raw_modified_blocks_replay (test_data02_prepare.TestData02.test_raw_modified_blocks_replay) ... ok
+test_redirect_handler_denies (test_data02_prepare.TestData02.test_redirect_handler_denies) ... ok
+test_reject_path_injection (test_data02_prepare.TestData02.test_reject_path_injection) ... ok
+test_reject_vendor_and_body (test_data02_prepare.TestData02.test_reject_vendor_and_body) ... ok
+test_replay_no_network (test_data02_prepare.TestData02.test_replay_no_network) ... ok
+test_secret_key_blocks_export (test_data02_prepare.TestData02.test_secret_key_blocks_export) ... ok
+test_shape_types_dates_and_order (test_data02_prepare.TestData02.test_shape_types_dates_and_order) ... ok
+test_strict_json (test_data02_prepare.TestData02.test_strict_json) ... ok
+test_synthetic_export_no_source_values_or_files (test_data02_prepare.TestData02.test_synthetic_export_no_source_values_or_files) ... ok
+test_unexpected_raw_file_blocks (test_data02_prepare.TestData02.test_unexpected_raw_file_blocks) ... ok
+test_unfinished_run_blocks (test_data02_prepare.TestData02.test_unfinished_run_blocks) ... ok
+test_unknown_dynamic_field_blocks_all_export (test_data02_prepare.TestData02.test_unknown_dynamic_field_blocks_all_export) ... ok
+test_unknown_enum_not_retained (test_data02_prepare.TestData02.test_unknown_enum_not_retained) ... ok
+test_unknown_field_new_route_blocks (test_data02_prepare.TestData02.test_unknown_field_new_route_blocks) ... ok
+test_withdraw_post_strict_body (test_data02_prepare.TestData02.test_withdraw_post_strict_body) ... ok
+test_withdraw_relation_in_export (test_data02_prepare.TestData02.test_withdraw_relation_in_export) ... ok
+test_all_routes_have_envelope_and_path_candidate (test_data02_qa04_r1.R1.test_all_routes_have_envelope_and_path_candidate) ... ok
+test_auth_checkpoint_after_failure (test_data02_qa04_r1.R1.test_auth_checkpoint_after_failure) ... ok
+test_collection_and_export_independent_cli (test_data02_qa04_r1.R1.test_collection_and_export_independent_cli) ... ok
+test_export_gate_is_separate_from_network_gate (test_data02_qa04_r1.R1.test_export_gate_is_separate_from_network_gate) ... ok
+test_journal_and_counter_replay (test_data02_qa04_r1.R1.test_journal_and_counter_replay) ... ok
+test_live_acl_failure_before_credentials_or_network (test_data02_qa04_r1.R1.test_live_acl_failure_before_credentials_or_network) ... ok
+test_local_review_partial_no_network_no_value (test_data02_qa04_r1.R1.test_local_review_partial_no_network_no_value) ... ok
+test_local_write_failure_stops_before_next_call (test_data02_qa04_r1.R1.test_local_write_failure_stops_before_next_call) ... ok
+test_path_and_type_rejection (test_data02_qa04_r1.R1.test_path_and_type_rejection) ... ok
+test_permission_failure_does_not_block_other_route_after_success (test_data02_qa04_r1.R1.test_permission_failure_does_not_block_other_route_after_success) ... ok
+test_query_values_and_missing_required (test_data02_qa04_r1.R1.test_query_values_and_missing_required) ... ok
+test_rate_and_auth_stop_immediate (test_data02_qa04_r1.R1.test_rate_and_auth_stop_immediate) ... ok
+test_repeated_403_5xx_network_stop (test_data02_qa04_r1.R1.test_repeated_403_5xx_network_stop) ... ok
+test_unknown_change_enum_not_copied (test_data02_qa04_r1.R1.test_unknown_change_enum_not_copied) ... ok
+test_actual_entry_uses_pilot_cap (test_data02_qa04_r2.R2.test_actual_entry_uses_pilot_cap) ... ok
+test_coupang_pilot_cap (test_data02_qa04_r2.R2.test_coupang_pilot_cap) ... ok
+test_f07_partial_verified_and_not_sent (test_data02_qa04_r2.R2.test_f07_partial_verified_and_not_sent) ... ok
+test_live_requires_private_confirmation (test_data02_qa04_r2.R2.test_live_requires_private_confirmation) ... ok
+test_naver_pilot_cap_includes_auth (test_data02_qa04_r2.R2.test_naver_pilot_cap_includes_auth) ... ok
+test_plan_and_preflight_no_unlock (test_data02_qa04_r2.R2.test_plan_and_preflight_no_unlock) ... ok
+test_preflight_no_secret_content_or_network (test_data02_qa04_r2.R2.test_preflight_no_secret_content_or_network) ... ok
+test_read_normal_and_hardlink_rejected (test_data02_qa04_r2.R2.test_read_normal_and_hardlink_rejected) ... ok
+test_read_replacement_not_returned (test_data02_qa04_r2.R2.test_read_replacement_not_returned) ... ok
+test_rejected_record_cannot_have_raw_hash (test_data02_qa04_r2.R2.test_rejected_record_cannot_have_raw_hash) ... ok
+test_rejection_error_code_must_match (test_data02_qa04_r2.R2.test_rejection_error_code_must_match) ... ok
+test_valid_request_cannot_be_disguised_as_preflight_rejection (test_data02_qa04_r2.R2.test_valid_request_cannot_be_disguised_as_preflight_rejection) ... ok
+test_all_ancestors_request_directory_data_access_without_delete_sharing (test_data02_windows_guard.WindowsGuardContract.test_all_ancestors_request_directory_data_access_without_delete_sharing) ... ok
+test_failed_handle_open_closes_prior_handle_and_prevents_work (test_data02_windows_guard.WindowsGuardContract.test_failed_handle_open_closes_prior_handle_and_prevents_work) ... ok
+test_reparse_handle_stops_and_releases (test_data02_windows_guard.WindowsGuardContract.test_reparse_handle_stops_and_releases) ... ok
+
+----------------------------------------------------------------------
+Ran 105 tests in 2.430s
+
+OK
+
+
+후속 독립 원본 11
+python <audit>/test_followup_independent.py -v
+test_H01_pilot_hash_and_immutable (__main__.Audit.test_H01_pilot_hash_and_immutable) ... ok
+test_H02_pilot_nine_raw_not_nine_usable (__main__.Audit.test_H02_pilot_nine_raw_not_nine_usable) ... ok
+test_H03_return_only_receipt (__main__.Audit.test_H03_return_only_receipt) ... ok
+test_H04_rate_limit_and_cross_group_stop (__main__.Audit.test_H04_rate_limit_and_cross_group_stop) ... ok
+test_H05_independent_group_limits_actual_auth (__main__.Audit.test_H05_independent_group_limits_actual_auth) ... ok
+test_H06_failed_call_and_duplicate_batch_not_retried (__main__.Audit.test_H06_failed_call_and_duplicate_batch_not_retried) ... ok
+test_H07_cursor_cycle_marks_partial (__main__.Audit.test_H07_cursor_cycle_marks_partial) ... ok
+test_H08_actual_exclusive_create_concurrency (__main__.Audit.test_H08_actual_exclusive_create_concurrency) ... ok
+test_H09_cli_lock_no_sensitive_access (__main__.Audit.test_H09_cli_lock_no_sensitive_access) ... ok
+test_H10_naver_context_only (__main__.Audit.test_H10_naver_context_only) ... ok
+test_H11_integrated_followup_once_and_pilot_preservation (__main__.Audit.test_H11_integrated_followup_once_and_pilot_preservation) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.722s
+
+OK
+H03 synthetic c_return targets ['901']
+H07 synthetic index state/limited STOPPED True {'EMPTY': 2, 'REPEATED_CURSOR': 1, 'DUPLICATE_SKIPPED': 1}
+
+
+최초 QA04 원본 20
+python docs/qa/QA04/test_qa04_independent.py -v
+test_A01_locked_cli_no_credential_access (__main__.Independent.test_A01_locked_cli_no_credential_access) ... ok
+test_A02_route_restrictions (__main__.Independent.test_A02_route_restrictions) ... ok
+test_A03_raw_bytes_reuse_and_zip_entries (__main__.Independent.test_A03_raw_bytes_reuse_and_zip_entries) ... ok
+test_A04_unknown_secret_fields_fail_closed (__main__.Independent.test_A04_unknown_secret_fields_fail_closed) ... ok
+test_A05_known_word_as_dynamic_key_must_not_export (__main__.Independent.test_A05_known_word_as_dynamic_key_must_not_export) ... ok
+test_A06_official_claim_object_export (__main__.Independent.test_A06_official_claim_object_export) ... ok
+test_A07_wrong_envelope_is_not_success (__main__.Independent.test_A07_wrong_envelope_is_not_success) ... ok
+test_A08_replay_checks_envelope_again (__main__.Independent.test_A08_replay_checks_envelope_again) ... ok
+test_A09_request_context_for_collection_provenance (__main__.Independent.test_A09_request_context_for_collection_provenance) ... ok
+test_A10_rate_limit_stops_channel_sweep (__main__.Independent.test_A10_rate_limit_stops_channel_sweep) ... ok
+test_A11_positive_numeric_private_collision (__main__.Independent.test_A11_positive_numeric_private_collision) ... ok
+test_A12_raw_nonobject_valid_json_retained_privately (__main__.Independent.test_A12_raw_nonobject_valid_json_retained_privately) ... ok
+test_A13_id_relation_for_official_naver_order_fields (__main__.Independent.test_A13_id_relation_for_official_naver_order_fields) ... ok
+test_A14_path_symlink_refused (__main__.Independent.test_A14_path_symlink_refused) ... ok
+test_A15_business_failure_and_http_error_not_success (__main__.Independent.test_A15_business_failure_and_http_error_not_success) ... ok
+test_A16_no_misleading_alias_for_non_order_context (__main__.Independent.test_A16_no_misleading_alias_for_non_order_context) ... ok
+test_A17_path_swap_between_check_and_write (__main__.Independent.test_A17_path_swap_between_check_and_write) ... ok
+test_A18_index_counter_consistency (__main__.Independent.test_A18_index_counter_consistency) ... ok
+test_A19_valid_published_status_retained (__main__.Independent.test_A19_valid_published_status_retained) ... ok
+test_A20_no_reacquisition_after_naver_auth_failure (__main__.Independent.test_A20_no_reacquisition_after_naver_auth_failure) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.185s
+
+OK
+
+
+R1 원본 10
+python -m unittest discover -s docs/qa/QA04_R1 -p 'test_qa04_r1_independent.py' -v
+test_B01_real_v2_journal_export_no_network (test_qa04_r1_independent.IndependentR1.test_B01_real_v2_journal_export_no_network) ... ok
+test_B02_429_after_success_preserves_checkpoint (test_qa04_r1_independent.IndependentR1.test_B02_429_after_success_preserves_checkpoint) ... ok
+test_B03_invalid_server_cursor_does_not_invalidate_verified_prior_response (test_qa04_r1_independent.IndependentR1.test_B03_invalid_server_cursor_does_not_invalidate_verified_prior_response) ... ok
+test_B04_invalid_envelope_retained_but_not_discovered (test_qa04_r1_independent.IndependentR1.test_B04_invalid_envelope_retained_but_not_discovered) ... ok
+test_B05_new_route_type_dynamic_secret_block (test_qa04_r1_independent.IndependentR1.test_B05_new_route_type_dynamic_secret_block) ... ok
+test_B06_official_change_codes (test_qa04_r1_independent.IndependentR1.test_B06_official_change_codes) ... ok
+test_B07_read_race_diagnostic (test_qa04_r1_independent.IndependentR1.test_B07_read_race_diagnostic) ... ERROR
+test_B08_publish_race_diagnostic (test_qa04_r1_independent.IndependentR1.test_B08_publish_race_diagnostic) ... ok
+test_B09_fractional_collision_diagnostic (test_qa04_r1_independent.IndependentR1.test_B09_fractional_collision_diagnostic) ... ok
+test_B10_local_review_partial_reuses_raw (test_qa04_r1_independent.IndependentR1.test_B10_local_review_partial_reuses_raw) ... ok
+
+======================================================================
+ERROR: test_B07_read_race_diagnostic (test_qa04_r1_independent.IndependentR1.test_B07_read_race_diagnostic)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/followr1.f9jgl7/project/docs/qa/QA04_R1/test_qa04_r1_independent.py", line 78, in test_B07_read_race_diagnostic
+    with patch.object(m,'checked',side_effect=swap): self.assertEqual(m.read_safe(f),b'SYNTH_OUTSIDE')
+                                                                      ~~~~~~~~~~~^^^
+  File "/tmp/followr1.f9jgl7/project/scripts/prepare_data02.py", line 246, in read_safe
+    except OSError: raise Stop('UNSAFE_OR_UNREADABLE_FILE') from None
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+data02_ind.Stop: UNSAFE_OR_UNREADABLE_FILE
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.600s
+
+FAILED (errors=1)
+
+
+R2 원본 10
+python docs/qa/QA04_R2/test_qa04_r2_independent.py -v
+test_C01_rejection_and_budget_coexist (__main__.IndependentR2.test_C01_rejection_and_budget_coexist) ... ok
+test_C02_rejected_intent_mismatch (__main__.IndependentR2.test_C02_rejected_intent_mismatch) ... ok
+test_C03_rejected_orphan_response (__main__.IndependentR2.test_C03_rejected_orphan_response) ... ok
+test_C04_invalid_attempt_counter (__main__.IndependentR2.test_C04_invalid_attempt_counter) ... ok
+test_C05_real_auth_path_and_run_entry_pilot (__main__.IndependentR2.test_C05_real_auth_path_and_run_entry_pilot) ... ok
+test_C06_rate_limit_on_last_budget_slot (__main__.IndependentR2.test_C06_rate_limit_on_last_budget_slot) ... ok
+test_C07_symlink_swap_blocked (__main__.IndependentR2.test_C07_symlink_swap_blocked) ... ok
+test_C08_regular_parent_replacement_read_blocked (__main__.IndependentR2.test_C08_regular_parent_replacement_read_blocked) ... ok
+test_C09_local_review_destination_private_gate (__main__.IndependentR2.test_C09_local_review_destination_private_gate) ... ok
+test_C10_preflight_block_before_credentials (__main__.IndependentR2.test_C10_preflight_block_before_credentials) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.352s
+
+OK
+
+
+WINFIX 원본 4
+python docs/qa/QA04_R2_WINFIX_CONFIRMATION/test_winfix_independent.py -v
+test_W01_all_ancestors_participate_in_share_check (__main__.IndependentWinfix.test_W01_all_ancestors_participate_in_share_check) ... ok
+test_W02_body_error_releases_all_handles (__main__.IndependentWinfix.test_W02_body_error_releases_all_handles) ... ok
+test_W03_attribute_query_failure_at_leaf_stops (__main__.IndependentWinfix.test_W03_attribute_query_failure_at_leaf_stops) ... ok
+test_W04_post_open_path_recheck_failure_stops (__main__.IndependentWinfix.test_W04_post_open_path_recheck_failure_stops) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.007s
+
+OK

@@ -1,0 +1,14 @@
+DATA-02 후속 수집기 Windows 사용자 제출 결과 (2026-12-01)
+증거 유형: 채팅에 제출한 터미널 요약 및 JSON. 개발 측 직접 Windows 실행 아님. 전체 로그 및 PC manifest 실물 해시 미제출.
+
+python -X utf8 -m unittest discover -s tests\unit -p "test_data0*.py" -v
+Ran 98 tests in 37.734s
+OK
+
+python -X utf8 scripts\data02_followup.py --plan
+{"status": "FOLLOWUP_PLAN_ONLY", "enabled": false, "limits": {"coupang": {"orders": 9, "claims": 16, "products": 35}, "naver": {"orders": 9, "products": 40, "policy": 11}}, "calls_per_channel": 60, "routes": {"coupang": {"orders": ["c_shipment", "c_order", "c_history"], "claims": ["c_returns", "c_return", "c_withdraw", "c_withdraw_ids", "c_exchange"], "products": ["c_products", "c_product", "c_partial", "c_summary"]}, "naver": {"orders": ["n_order_ids", "n_details"], "products": ["n_products", "n_origin", "n_channel", "n_group"], "policy": ["n_bundle", "n_guides", "n_standard", "n_carriers"]}}, "live_calls": 0, "export_enabled": false}
+
+python -B -X utf8 scripts\data02_followup.py --inspect-pilot <local-run> --confirm-private-storage
+{"status": "PILOT_REUSE_VERIFIED", "channels": {"coupang": {"usable_responses": 9, "recorded_requests": 10, "failure_codes": {"HTTP_504": 1}}, "naver": {"usable_responses": 9, "recorded_requests": 9, "failure_codes": {}}}, "live_calls": 0, "export_created": false}
+
+개발 측 보유 파일 해시 확인: manifest 12/12 일치(여러 기준 패치의 실제 파일 비교; 사용자 PC 확인 아님). 이번 회귀 시험 재실행 없음. HTTP_504 원인 상세는 미확인. 원본 및 요청 기록 외부 제공 금지.

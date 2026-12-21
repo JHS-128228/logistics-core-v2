@@ -1,0 +1,3 @@
+diff normalized exact: True
+Original independent Q bytes same: True
+Extracted scoped files before/after 540/540: True

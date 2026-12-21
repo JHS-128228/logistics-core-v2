@@ -1,0 +1,11 @@
+{
+  "scripts/prepare_data02.py": "c79944e2f08d6aa502e6e9392d42735c9887e94d8d3920975ea69aff72cc678d",
+  "tests/unit/test_data02_prepare.py": "d7622c24ab7ef652f2fbbb8b48b5c0fc3982a559b932f3c8fb8d1d04a7f2c178",
+  "tests/unit/test_data02_qa04_r1.py": "62b8ad29e20871cc709d4bbb81ae07cf7832a10663b441f68529ae6e0eefb0ef",
+  "scripts/generate_synthetic_db.py": "e9f4bbdeb58e47b7b5ec60cc85d513d90f27d3638de94158746d172b684db9b4",
+  "tests/unit/test_data01_synthetic_db.py": "44ade605f2a4cbd0d927326d2949d17175c67fb1fc3bfe8db99edc571d19b994",
+  "docs/qa/QA04/test_qa04_independent.py": "47a069cf844872774f4ac956fd21978fdf5f64245a07d4afbbee905c51b328a7",
+  "tests/unit/test_data02_qa04_r2.py": "daa72a1fa992af14bf0def89b02ee2e2d45f96022ec52a6ca63cfe9bec779216",
+  "docs/qa/QA04_R1/test_qa04_r1_independent.py": "3a9453690878f0afc0f1f8df3d61ae440c587474ed6bcd8c054f4f42d47b5cb0",
+  "tests/unit/test_data02_windows_guard.py": "73731632ce53474402c7504ad6f1515fd96a0090cab3bec6cfb47b8b53817197"
+}

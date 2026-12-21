@@ -1,0 +1,36 @@
+test_M01_cleanup_dispatch_loss_latches_other_account (__main__.Independent.test_M01_cleanup_dispatch_loss_latches_other_account) ... FAIL
+test_M02_temporary_history_hold_after_actual_commit_ack_loss (__main__.Independent.test_M02_temporary_history_hold_after_actual_commit_ack_loss) ... FAIL
+test_M04_known_corruption_blocks_new_evidence_preserves_existing (__main__.Independent.test_M04_known_corruption_blocks_new_evidence_preserves_existing) ... FAIL
+
+======================================================================
+FAIL: test_M01_cleanup_dispatch_loss_latches_other_account (__main__.Independent.test_M01_cleanup_dispatch_loss_latches_other_account)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/QA03_R2/test_qa03_r2_independent.py", line 40, in test_M01_cleanup_dispatch_loss_latches_other_account
+    with self.assertRaisesRegex(BoundaryError,'WORKFLOW_STORE_BLOCKED'):reserve(r,C)
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: BoundaryError not raised
+
+======================================================================
+FAIL: test_M02_temporary_history_hold_after_actual_commit_ack_loss (__main__.Independent.test_M02_temporary_history_hold_after_actual_commit_ack_loss)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/QA03_R2/test_qa03_r2_independent.py", line 59, in test_M02_temporary_history_hold_after_actual_commit_ack_loss
+    self.assertTrue(r._store._integrity_hold)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_M04_known_corruption_blocks_new_evidence_preserves_existing (__main__.Independent.test_M04_known_corruption_blocks_new_evidence_preserves_existing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/QA03_R2/test_qa03_r2_independent.py", line 81, in test_M04_known_corruption_blocks_new_evidence_preserves_existing
+    with self.assertRaises(BoundaryError):save(r,pending)
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+AssertionError: BoundaryError not raised
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.341s
+
+FAILED (failures=3)
+EXIT_CODE 1

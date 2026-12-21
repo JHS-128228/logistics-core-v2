@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "logistics-core"
+version = "0.1.0"
+description = "Independent outbound logistics core (initial scaffold)"
+requires-python = ">=3.12,<3.14"
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,19 @@
+test_A01_success_data_identity_and_none (test_qa01_r1_independent.RetryTests.test_A01_success_data_identity_and_none) ... ok
+test_A02_db_commit_malformed_fact_matrix (test_qa01_r1_independent.RetryTests.test_A02_db_commit_malformed_fact_matrix) ... ok
+test_A03_db_rollback_then_safe_retry (test_qa01_r1_independent.RetryTests.test_A03_db_rollback_then_safe_retry) ... ok
+test_A04_db_commit_record_failure (test_qa01_r1_independent.RetryTests.test_A04_db_commit_record_failure) ... ok
+test_A05_control_failure_after_operation (test_qa01_r1_independent.RetryTests.test_A05_control_failure_after_operation) ... ok
+test_A06_invalid_clock_no_attempt (test_qa01_r1_independent.RetryTests.test_A06_invalid_clock_no_attempt) ... ok
+test_A07_mutation_uncertain_record_failure (test_qa01_r1_independent.RetryTests.test_A07_mutation_uncertain_record_failure) ... ok
+test_A08_uncertain_publish_with_record_failure_logged (test_qa01_r1_independent.StorageLogTests.test_A08_uncertain_publish_with_record_failure_logged) ... ok
+test_A09_confirmed_publish_with_cleanup_failure (test_qa01_r1_independent.StorageLogTests.test_A09_confirmed_publish_with_cleanup_failure) ... ok
+test_A10_auth_refresh_identity (test_qa01_r1_independent.StorageLogTests.test_A10_auth_refresh_identity) ... ok
+test_A11_log_retry_diagnostics (test_qa01_r1_independent.StorageLogTests.test_A11_log_retry_diagnostics) ... ok
+test_A12_storage_control_failure_loggable (test_qa01_r1_independent.StorageLogTests.test_A12_storage_control_failure_loggable) ... ok
+test_A13_storage_final_stop_reason_in_log (test_qa01_r1_independent.StorageLogTests.test_A13_storage_final_stop_reason_in_log) ... ok
+test_A14_uncertain_publish_cleanup_both_fail (test_qa01_r1_independent.StorageLogTests.test_A14_uncertain_publish_cleanup_both_fail) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.048s
+
+OK

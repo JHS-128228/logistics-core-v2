@@ -1,0 +1,12 @@
+2026-12-02 — Windows 사용자 제출 결과 (전체 상세 로그 미제출)
+python -X utf8 -m unittest discover -s tests\unit -p "test_data0*.py" -v
+Ran 113 tests in 73.560s
+OK
+
+python -B -X utf8 scripts\data02_followup.py --recovery-plan
+{"status": "NAVER_RECOVERY_PLAN_ONLY", "enabled": false, "routes": {"products": ["n_products", "n_origin", "n_channel", "n_group"], "policy": ["n_bundle", "n_guides", "n_standard", "n_carriers"]}, "limits": {"auth": 1, "products": 40, "policy": 11}, "calls_per_channel": 52, "coupang_calls": 0, "live_calls": 0, "export_enabled": false}
+
+python -B -X utf8 scripts\data02_followup.py --inspect-recovery c034891ea3ea4404a7b8679444b07b90 --confirm-private-storage
+{"status": "NAVER_RECOVERY_PRIOR_VERIFIED", "saved_response_files_verified": 75, "naver_usable_responses": 11, "live_calls": 0, "export_created": false}
+
+해석: 사용자 제출 검증 출력 기준. recovery_prior의 HTTP_403 조건 및 기존 집계/무결성 검사를 통과한 것으로 판단. 실제 로컬 원본, 개별 로그, PC 전체 해시와 Git 상태 미확인. 권한 추가 이후 실제 조회 성공 여부 미검증. 실제 실행 미승인. 개발 측 이번 문서 갱신 중 시험 재실행 없음.

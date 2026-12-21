@@ -1,0 +1,30 @@
+test_application_commit_before_failure_rollback_positive (test_core_commit_reconcile.CommitReconcileTests.test_application_commit_before_failure_rollback_positive) ... ok
+test_apply_response_loss_recovers_existing_evidence_no_write (test_core_commit_reconcile.CommitReconcileTests.test_apply_response_loss_recovers_existing_evidence_no_write) ... ok
+test_boundary_revalidation_failure_after_observation_blocks (test_core_commit_reconcile.CommitReconcileTests.test_boundary_revalidation_failure_after_observation_blocks) ... ok
+test_cleanup_error_not_eligible (test_core_commit_reconcile.CommitReconcileTests.test_cleanup_error_not_eligible) ... ok
+test_clock_error_preserves_unknown (test_core_commit_reconcile.CommitReconcileTests.test_clock_error_preserves_unknown) ... ok
+test_deadline_not_reset_by_reentry (test_core_commit_reconcile.CommitReconcileTests.test_deadline_not_reset_by_reentry) ... ok
+test_downgraded_registry_without_positive_rollback_remains_unknown (test_core_commit_reconcile.CommitReconcileTests.test_downgraded_registry_without_positive_rollback_remains_unknown) ... ok
+test_expired_budget_between_registration_and_application (test_core_commit_reconcile.CommitReconcileTests.test_expired_budget_between_registration_and_application) ... ok
+test_identity_mismatch_remains_unknown (test_core_commit_reconcile.CommitReconcileTests.test_identity_mismatch_remains_unknown) ... ok
+test_missing_audit_remains_unknown (test_core_commit_reconcile.CommitReconcileTests.test_missing_audit_remains_unknown) ... ok
+test_noop_response_lost_no_duplicate_audit (test_core_commit_reconcile.CommitReconcileTests.test_noop_response_lost_no_duplicate_audit) ... ok
+test_observation_connection_close_failure_blocks_cleanup (test_core_commit_reconcile.CommitReconcileTests.test_observation_connection_close_failure_blocks_cleanup) ... ok
+test_observation_enforces_sqlite_query_only (test_core_commit_reconcile.CommitReconcileTests.test_observation_enforces_sqlite_query_only) ... ok
+test_only_one_observation_even_if_failed (test_core_commit_reconcile.CommitReconcileTests.test_only_one_observation_even_if_failed) ... ok
+test_original_writer_close_failure_blocks_observation (test_core_commit_reconcile.CommitReconcileTests.test_original_writer_close_failure_blocks_observation) ... ok
+test_other_thread_cannot_reconcile (test_core_commit_reconcile.CommitReconcileTests.test_other_thread_cannot_reconcile) ... ok
+test_post_state_mismatch_remains_unknown (test_core_commit_reconcile.CommitReconcileTests.test_post_state_mismatch_remains_unknown) ... ok
+test_real_writer_lock_blocks_reconciliation (test_core_commit_reconcile.CommitReconcileTests.test_real_writer_lock_blocks_reconciliation) ... ok
+test_reconcile_without_unknown_never_opens (test_core_commit_reconcile.CommitReconcileTests.test_reconcile_without_unknown_never_opens) ... ok
+test_reconciliation_commit_response_failure_keeps_original_unknown (test_core_commit_reconcile.CommitReconcileTests.test_reconciliation_commit_response_failure_keeps_original_unknown) ... ok
+test_registration_missing_after_application_remains_unknown (test_core_commit_reconcile.CommitReconcileTests.test_registration_missing_after_application_remains_unknown) ... ok
+test_registration_missing_stays_unknown_even_after_rollback (test_core_commit_reconcile.CommitReconcileTests.test_registration_missing_stays_unknown_even_after_rollback) ... ok
+test_registration_response_loss_recovers_id_without_apply (test_core_commit_reconcile.CommitReconcileTests.test_registration_response_loss_recovers_id_without_apply) ... ok
+test_shared_budget_consumption (test_core_commit_reconcile.CommitReconcileTests.test_shared_budget_consumption) ... ok
+test_unrelated_plan_cannot_consume_ticket (test_core_commit_reconcile.CommitReconcileTests.test_unrelated_plan_cannot_consume_ticket) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 0.277s
+
+OK

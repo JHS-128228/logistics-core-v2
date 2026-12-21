@@ -1,0 +1,17 @@
+R1 ZIP SHA256: b89f43d318a0d8c9cdcfd8836ce98fa52fdc24af57d699164e8c2061dd951d67
+Previous ZIP SHA256: d778ab2981182ff3919952c2be63535dd242967f575522556574b5f0e9d0cb68
+Both ZIP CRC: OK
+Candidate and dependency hashes:
+scripts/data02_mapping_probe.py: True
+tests/unit/test_data02_mapping_probe.py: True
+tests/unit/test_data02_mapping_r1.py: True
+scripts/prepare_data02.py: True
+scripts/data02_followup.py: True
+scripts/data02_structure_probe.py: True
+scripts/data02_business_probe.py: True
+CORE source 17/17 identical
+Prior M01-M17 supplied copy byte-equal original audit source: True
+Submitted unified diff reconstructed all 3 candidate files in memory:
+[('scripts/data02_mapping_probe.py', True), ('tests/unit/test_data02_mapping_probe.py', True), ('tests/unit/test_data02_mapping_r1.py', True)]
+588/588 extracted files unchanged after execution
+Plan: DATA02_MAPPING_PLAN_ONLY, enabled=false, api_responses=126, tabular_inputs=4, live_calls=0, db_writes=0, export_created=false, report_written=false

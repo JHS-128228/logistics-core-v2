@@ -1,0 +1,7 @@
+2026-12-02 — DATA-02C 업무 구조 진단 Windows 자체검증 (사용자 제출 요약)
+환경: Windows, 프로젝트 .venv; 이번 실행의 Python 버전/전체 로그 미제출.
+명령: python -B -X utf8 -m unittest discover -s tests\unit -p "test_data02_business_probe.py" -v
+결과: Ran 8 tests in 27.542s / OK
+명령: python -B -X utf8 scripts\data02_business_probe.py --plan
+출력: {"status": "DATA02_BUSINESS_PLAN_ONLY", "routes": 26, "candidate_paths": 643, "candidate_joins": 6, "live_calls": 0, "export_created": false, "report_written": false}
+상태: Windows 신규 시험 8/8 및 계획 검증 통과. 기존 전체 Windows 126개 재실행으로 해석하지 않는다. 실제 업무 구조 진단 및 상세 결과 공유는 미실시. 사용자 PC 소스 해시와 Git 상태 미확인. 개발 측 보유 ZIP들에서 후보 manifest 5/5 해시 일치 확인(PC 검증 아님). 이번 문서 작업에서 추가 시험/실제 API/운영 DB/인증/CompanyData 접근 없음.

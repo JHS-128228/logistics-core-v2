@@ -1,0 +1,27 @@
+test_I07_known_withdrawn_receipt_not_detail (__main__.Independent.test_I07_known_withdrawn_receipt_not_detail) ... FAIL
+
+======================================================================
+FAIL: test_I07_known_withdrawn_receipt_not_detail (__main__.Independent.test_I07_known_withdrawn_receipt_not_detail)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/DATA02_FOLLOWUP_R1_AUDIT/test_followup_r1_independent.py", line 107, in test_I07_known_withdrawn_receipt_not_detail
+    self.assertEqual(targets,['72'])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['71', '72'] != ['72']
+
+First differing element 0:
+'71'
+'72'
+
+First list contains 1 additional elements.
+First extra element 1:
+'72'
+
+- ['71', '72']
++ ['72']
+
+----------------------------------------------------------------------
+Ran 1 test in 0.032s
+
+FAILED (failures=1)
+I07 synthetic detail targets: ['71', '72']

@@ -1,0 +1,306 @@
+--- a/scripts/prepare_data02.py
++++ b/scripts/prepare_data02.py
+@@ -850,8 +850,22 @@
+     return EXPORT_SCHEMAS[route]
+ 
+ 
++class VerifiedCollection(tuple):
++    """Legacy (eligible rows, counts, limited) result plus verified index identity.
++
++    Local-only metadata. Do not serialize or print this object as a report.
++    Eligible objects are the same parsed objects validated by the loader.
++    """
++    def __new__(cls, rows, counts, limited, index, index_sha256):
++        result = super().__new__(cls, (rows, counts, limited))
++        result.index = index
++        result.index_sha256 = index_sha256
++        return result
++
++
+ def load_collection(folder,ch):
+-    index=strict_json(read_safe(folder/'index.json'))
++    index_bytes=read_safe(folder/'index.json')
++    index=strict_json(index_bytes)
+     if type(index) is not dict or index.get('channel')!=ch or type(index.get('events')) is not list or len(index['events'])>MAX_CALLS+10: raise Stop('INVALID_INDEX')
+     version=index.get('format_version',1)
+     if version not in (1,2) or type(index.get('calls')) is not int: raise Stop('INVALID_INDEX')
+@@ -937,7 +951,8 @@
+         if state in ('RECEIVED','EMPTY'): out.append((ch,route,obj,meta))
+     if {p.name for p in folder.iterdir()} != used|{'index.json'}: raise Stop('UNEXPECTED_RAW_FILES')
+     if type(index.get('bounded_limit_observed',False)) is not bool: raise Stop('INVALID_INDEX')
+-    return out,counts,index.get('bounded_limit_observed',False)
++    return VerifiedCollection(out,counts,index.get('bounded_limit_observed',False),
++                              index,hashlib.sha256(index_bytes).hexdigest())
+ 
+ 
+ def export_run(company, project, run):
+--- a/scripts/data02_structure_probe.py
++++ b/scripts/data02_structure_probe.py
+@@ -87,8 +87,11 @@
+         folder=company/'data'/ch/'raw'/'data02'/run
+         with d.windows_parent_guard(folder):
+             d.verify_live_directory(folder,private=True)
+-            eligible,_,_=d.load_collection(folder,ch)
+-            index=d.strict_json(d.read_safe(folder/'index.json'))
++            collection=d.load_collection(folder,ch)
++            eligible,_,_=collection
++            index=collection.index
++            if hashlib.sha256(d.read_safe(folder/'index.json')).hexdigest()!=collection.index_sha256:
++                raise d.Stop('INDEX_CHANGED')
+             if ch=='naver':
+                 check_recovery(index,len(eligible))
+                 for _,r,obj,_ in eligible:
+@@ -106,6 +109,8 @@
+                 # Only fixed labels and type tokens enter the counter.
+                 key=json.dumps(shape(obj,DIAGNOSTICS[route]),sort_keys=True)
+                 diagnostics[route][key]+=1
++            if hashlib.sha256(d.read_safe(folder/'index.json')).hexdigest()!=collection.index_sha256:
++                raise d.Stop('INDEX_CHANGED')
+     if [sum(diagnostics[r].values()) for r in DIAGNOSTICS]!=[3,5]:
+         raise d.Stop('DIAGNOSTIC_COUNTS_MISMATCH')
+     return {'status':'DATA02_STRUCTURE_PROBE_OK','saved_response_files_verified':126,
+@@ -117,7 +122,7 @@
+ 
+ 
+ def verify_code(project):
+-    expected={'prepare_data02.py':'e1f1845b6555298eef7ea69ef034882fa314787c53a1353e2fee68dbc31bf75b',
++    expected={'prepare_data02.py':'450a9e938c4a41636527e4a165aaea76a85612915d6dbe8b369354452e11993b',
+               'data02_followup.py':'1f2b4b3115fd34ad1ab1150c9e3b374641e6b07d407eb2e6e2024f1ce86945bc'}
+     for mod in (d,f):
+         path=project/'scripts'/Path(mod.__file__).name
+--- a/scripts/data02_business_probe.py
++++ b/scripts/data02_business_probe.py
+@@ -108,36 +108,86 @@
+             'candidate_matches':matches,'n_standard_root_empty_observed':empty_standard,'n_standard_root_nonempty_observed':nonempty_standard}
+ 
+ 
++def approved_snapshot(ch,run,collection):
++    """Check the approved-run contract against the SAME validated index/rows."""
++    eligible,_,_=collection
++    index=collection.index
++    events=index['events']; counts={}
++    for event in events:
++        counts.setdefault(event['route'],Counter())[event['result']]+=1
++    if run==p.RECOVERY_RUN:
++        p.check_recovery(index,len(eligible))
++        return
++    if index['format_version']!=2 or any(not e['attempted'] for e in events):
++        raise d.Stop('APPROVED_INDEX_MISMATCH')
++    keys=[f.request_key(e['route'],e.get('target'),e['params'],e.get('body')) for e in events]
++    if len(keys)!=len(set(keys)): raise d.Stop('APPROVED_INDEX_MISMATCH')
++    saved=sum('file' in e for e in events)
++    if run==f.APPROVED_PILOT:
++        errors=Counter(f.error_code(e.get('error')) for e in events if e['result']=='FAILED')
++        if (index['call_limit']!=d.PILOT_CALLS or index['calls']!=10 or
++            index['auth_calls']!=(0 if ch=='coupang' else 1) or
++            saved!=9 or len(eligible)!=9 or len(events)!=(10 if ch=='coupang' else 9) or
++            counts!=f.APPROVED_COUNTS[ch] or errors!=f.APPROVED_ERRORS[ch] or
++            index['state']!='STOPPED' or index['stop_reason']!='BUDGET_EXHAUSTED' or
++            index['bounded_limit_observed'] is not True or
++            (ch=='coupang' and len({e['vendor'] for e in events})!=1)):
++            raise d.Stop('PILOT_APPROVED_COUNTS_MISMATCH')
++    elif run==f.APPROVED_FOLLOWUP:
++        expected=(55,0,55,52,'SWEEP_FINISHED',None) if ch=='coupang' else (6,1,2,2,'STOPPED','CONSECUTIVE_FAILURES')
++        actual=(index['calls'],index['auth_calls'],saved,len(eligible),index['state'],index['stop_reason'])
++        if (index['call_limit']!=f.LIMIT or actual!=expected or counts!=f.RECOVERY_PRIOR_COUNTS[ch] or
++            (ch=='naver' and any(e.get('error')!='HTTP_403' or 'file' in e for e in events if e['result']=='FAILED'))):
++            raise d.Stop('FOLLOWUP_COUNTS_MISMATCH')
++    else:
++        raise d.Stop('UNEXPECTED_RUN')
++
++
+ def verified_rows(company):
+-    # Validate the three run markers and approved counts via the existing probe.
++    # Preliminary marker and approved-run checks retained. The actual analysis
++    # independently uses only each loader's verified index and eligible objects.
+     baseline=p.inspect(company)
+-    files=0; mismatches=Counter()
++    files=set(); mismatches=Counter()
+     for ch,run in FOLDERS:
+         folder=company/'data'/ch/'raw'/'data02'/run
+         with d.windows_parent_guard(folder):
+             d.verify_live_directory(folder,private=True)
+-            eligible,_,_=d.load_collection(folder,ch)
+-            index=d.strict_json(d.read_safe(folder/'index.json'))
+-            if run==f.APPROVED_PILOT: f.load_pilot(folder,ch,approved=True)
+-            elif run==p.RECOVERY_RUN: p.check_recovery(index,len(eligible))
+-            elif run==f.APPROVED_FOLLOWUP:
+-                counts={}
+-                for e in index['events']: counts.setdefault(e['route'],Counter())[e['result']]+=1
+-                if counts!=f.RECOVERY_PRIOR_COUNTS[ch]: raise d.Stop('FOLLOWUP_COUNTS_MISMATCH')
+-            del eligible
+-            for event in index['events']:
++            collection=d.load_collection(folder,ch)
++            approved_snapshot(ch,run,collection)
++            # Detect a changed index after validation; never parse a second
++            # index or use it to choose the files. Reuse eligible parsed objects.
++            if hashlib.sha256(d.read_safe(folder/'index.json')).hexdigest()!=collection.index_sha256:
++                raise d.Stop('INDEX_CHANGED')
++            eligible=iter(collection[0])
++            for event in collection.index['events']:
+                 if 'file' not in event: continue
+                 route=event['route']; state=event['result']
+                 if route not in P or d.ROUTES[route][0]!=ch: raise d.Stop('UNEXPECTED_ROUTE')
+-                raw=d.read_safe(folder/f"{event['sequence']:03d}_{route}.json")
+-                if hashlib.sha256(raw).hexdigest()!=event['sha256']: raise d.Stop('RAW_CHANGED')
+-                obj=d.strict_json(raw)
+-                if d.response_state(route,obj)!=state: raise d.Stop('RESPONSE_STATE_MISMATCH')
+-                if state=='UNEXPECTED_ENVELOPE': mismatches[route]+=1
+-                elif state not in ('RECEIVED','EMPTY'): raise d.Stop('UNEXPECTED_STATE')
+-                files+=1
++                identity=(ch,run,event['file'])
++                if identity in files: raise d.Stop('DUPLICATE_RESPONSE')
++                files.add(identity)
++                if state=='UNEXPECTED_ENVELOPE':
++                    # The legacy loader excludes this state from eligible rows.
++                    # Read only the already-validated file, requiring identical
++                    # bytes (SHA-256) and identical response classification.
++                    raw=d.read_safe(folder/event['file'])
++                    if hashlib.sha256(raw).hexdigest()!=event['sha256']: raise d.Stop('RAW_CHANGED')
++                    obj=d.strict_json(raw)
++                    if d.response_state(route,obj)!=state: raise d.Stop('RESPONSE_STATE_MISMATCH')
++                    mismatches[route]+=1
++                elif state in ('RECEIVED','EMPTY'):
++                    row=next(eligible,None)
++                    if row is None or row[:2]!=(ch,route): raise d.Stop('VERIFIED_ROW_MISMATCH')
++                    obj=row[2]
++                else:
++                    raise d.Stop('UNEXPECTED_STATE')
+                 yield route,obj
+-    if files!=126 or mismatches!={'c_history':3,'n_standard':5} or baseline['saved_response_files_verified']!=126:
++            if next(eligible,None) is not None: raise d.Stop('VERIFIED_ROW_MISMATCH')
++            # A later change cannot affect the in-memory snapshot but is a
++            # reason to withhold the analysis rather than report stale success.
++            if hashlib.sha256(d.read_safe(folder/'index.json')).hexdigest()!=collection.index_sha256:
++                raise d.Stop('INDEX_CHANGED')
++    if len(files)!=126 or mismatches!={'c_history':3,'n_standard':5} or baseline['saved_response_files_verified']!=126:
+         raise d.Stop('COUNTS_MISMATCH')
+ 
+ 
+@@ -148,7 +198,7 @@
+ def verify_code(project):
+     p.verify_code(project)
+     path=project/'scripts'/'data02_structure_probe.py'
+-    if Path(p.__file__).resolve()!=path.resolve() or hashlib.sha256(path.read_bytes()).hexdigest()!='a2bc8f1262e3369191b117d342d1edf6060b28ae8336f56dd978fbca87659354':
++    if Path(p.__file__).resolve()!=path.resolve() or hashlib.sha256(path.read_bytes()).hexdigest()!='daafd00e72ed4765f8795ca45f0b1b87c2d2734dd35b2a2ea559f412d6e2f5b1':
+         raise d.Stop('PROBE_HASH_MISMATCH')
+ 
+ 
+--- a/tests/unit/test_data02_business_r1.py
++++ b/tests/unit/test_data02_business_r1.py
+@@ -0,0 +1,115 @@
++"""F13 regressions: synthetic disposable data, no actual API or CompanyData."""
++import contextlib
++import hashlib
++import json
++import unittest
++from unittest.mock import patch
++
++import data02_business_probe as b
++import data02_structure_probe as p
++import data02_followup as f
++import prepare_data02 as d
++import test_data02_structure_probe as fixture
++
++
++class BusinessR1Tests(unittest.TestCase):
++    def setUp(self):
++        helper=fixture.StructureProbeTests(); helper.setUp()
++        self.addCleanup(helper.doCleanups)
++        self.company,self.folder=helper.full_fixture()
++        self.stack=contextlib.ExitStack(); self.addCleanup(self.stack.close)
++        for name,kwargs in [
++            ('windows_parent_guard',{'side_effect':lambda *a:contextlib.nullcontext()}),
++            ('verify_live_directory',{}),('credentials',{'side_effect':AssertionError('no credentials')}),
++            ('Client',{'side_effect':AssertionError('no network')}),
++            ('write_new',{'side_effect':AssertionError('no writes')}),
++            ('export_run',{'side_effect':AssertionError('no export')})]:
++            self.stack.enter_context(patch.object(d,name,**kwargs))
++
++    def test_legacy_result_and_index_snapshot(self):
++        result=d.load_collection(self.folder,'naver')
++        rows,counts,limited=result
++        self.assertIsInstance(result,tuple)
++        self.assertEqual(len(result),3)
++        self.assertEqual(len(rows),46)
++        self.assertEqual(counts['n_standard']['UNEXPECTED_ENVELOPE'],5)
++        self.assertTrue(limited)
++        self.assertEqual(result.index_sha256,hashlib.sha256((self.folder/'index.json').read_bytes()).hexdigest())
++        self.assertEqual(result.index,json.loads((self.folder/'index.json').read_bytes()))
++
++    def test_interleave_all_five_run_folders(self):
++        original=d.load_collection
++        for ch,run in b.FOLDERS:
++            with self.subTest(channel=ch,run=run):
++                folder=self.company/'data'/ch/'raw'/'data02'/run
++                target=folder/'index.json'; before=target.read_bytes()
++                # Skip preliminary check to exercise the actual analysis path
++                # against a change just after its own validation returns.
++                def interleave(path,channel):
++                    result=original(path,channel)
++                    if path==folder:
++                        idx=json.loads(before); idx['events'][1]=dict(idx['events'][0])
++                        target.write_bytes(d.json_bytes(idx))
++                    return result
++                try:
++                    with patch.object(p,'inspect',return_value={'saved_response_files_verified':126}),patch.object(d,'load_collection',side_effect=interleave):
++                        with self.assertRaisesRegex(d.Stop,'INDEX_CHANGED'):
++                            b.inspect(self.company)
++                finally:
++                    target.write_bytes(before)
++
++    def test_structure_probe_rejects_changed_diagnostic_index(self):
++        original=d.load_collection; target=self.folder/'index.json'; before=target.read_bytes()
++        def interleave(path,ch):
++            result=original(path,ch)
++            if path==self.folder: target.write_bytes(before+b' ')
++            return result
++        try:
++            with patch.object(d,'load_collection',side_effect=interleave):
++                with self.assertRaisesRegex(d.Stop,'INDEX_CHANGED'): p.inspect(self.company)
++        finally: target.write_bytes(before)
++
++    def test_eligible_rows_are_not_reread(self):
++        original=d.read_safe; target=next(self.folder.glob('*_n_origin.json')); reads=0
++        def count(path):
++            nonlocal reads
++            if path==target: reads+=1
++            return original(path)
++        with patch.object(p,'inspect',return_value={'saved_response_files_verified':126}),patch.object(d,'read_safe',side_effect=count):
++            result=b.inspect(self.company)
++        self.assertEqual(reads,1)
++        self.assertEqual(result['saved_response_files_verified'],126)
++
++    def test_diagnostic_payload_changed_after_validation(self):
++        original=d.load_collection; target=next(self.folder.glob('*_n_standard.json'))
++        before=target.read_bytes()
++        def interleave(path,ch):
++            result=original(path,ch)
++            if path==self.folder: target.write_bytes(b'{}')
++            return result
++        try:
++            with patch.object(p,'inspect',return_value={'saved_response_files_verified':126}),patch.object(d,'load_collection',side_effect=interleave):
++                with self.assertRaisesRegex(d.Stop,'RAW_CHANGED'): b.inspect(self.company)
++        finally: target.write_bytes(before)
++
++    def test_late_index_change_after_first_yield(self):
++        target=self.company/'data'/'coupang'/'raw'/'data02'/f.APPROVED_PILOT/'index.json'
++        before=target.read_bytes()
++        with patch.object(p,'inspect',return_value={'saved_response_files_verified':126}):
++            rows=b.verified_rows(self.company)
++            try:
++                next(rows)
++                target.write_bytes(before+b' ')
++                with self.assertRaisesRegex(d.Stop,'INDEX_CHANGED'): list(rows)
++            finally:
++                rows.close(); target.write_bytes(before)
++
++    def test_snapshot_checks_approved_counts_independently(self):
++        result=d.load_collection(self.folder,'naver')
++        # Simulate malformed policy metadata; never trust preliminary counts alone.
++        result.index['call_limit']=53
++        with self.assertRaisesRegex(d.Stop,'RECOVERY_COUNTS_MISMATCH'):
++            b.approved_snapshot('naver',p.RECOVERY_RUN,result)
++
++
++if __name__=='__main__': unittest.main()

@@ -1,0 +1,28 @@
+QA-03-R1 Windows 검증 — 사용자 제출 발췌 (2026-12-01)
+출처: 채팅에서 사용자 제출. 전체 실행 로그가 아니며 개발 측 직접 실행 아님.
+다음은 제출 원문이다.
+
+Ran 12 tests in 17.789s
+
+OK
+EXIT_CODE 0
+{
+  "status": "QA03_R1_WINDOWS_VERIFIED",
+  "python": "3.12.10",
+  "source_match": true,
+  "source_files_checked": 47,
+  "manifest_sha256": "1a90f8aa8f3e99a95dfaa0ee4f0ddea3f537db228ddfd276ee0cbfae752d597d",
+  "wheel_sha256": "678dce5df33ad46502e13f42b37f45c64d7aab57a6327b9abea35b64406d8701",
+  "installed_modules": 17,
+  "clean_install_verified": true,
+  "unit_tests": 513,
+  "independent_replay_tests": 12,
+  "tests": 525,
+  "d07_windows_verified": true,
+  "real_connection_cycles": 1000,
+  "core09_complete": false,
+  "independent_reaudit_complete": false,
+  "operating_db_access": 0,
+  "operating_companydata_access": 0,
+  "api_calls": 0
+}

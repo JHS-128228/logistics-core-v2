@@ -1,0 +1,25 @@
+Linux Python 3.13.5, locked baseline, nonprivileged (nobody), no actual API/DB/CompanyData/credentials:
+PYTHONPATH=src:scripts python -B -m unittest discover -s tests/unit -p test_data0*.py
+......................................................................................................................
+----------------------------------------------------------------------
+Ran 118 tests in 3.715s
+
+OK
+
+Active source, new test only (container account):
+test_all_126_verified_and_unchanged (test_data02_structure_probe.StructureProbeTests.test_all_126_verified_and_unchanged) ... ok
+test_cli_no_confirmation_and_exception_redacted (test_data02_structure_probe.StructureProbeTests.test_cli_no_confirmation_and_exception_redacted) ... ok
+test_modified_diagnostic_file_blocked (test_data02_structure_probe.StructureProbeTests.test_modified_diagnostic_file_blocked) ... ok
+test_types_only_and_unknown_keys (test_data02_structure_probe.StructureProbeTests.test_types_only_and_unknown_keys) ... ok
+test_wrong_marker_blocked (test_data02_structure_probe.StructureProbeTests.test_wrong_marker_blocked) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 1.164s
+
+OK
+
+SHA256:
+a2bc8f1262e3369191b117d342d1edf6060b28ae8336f56dd978fbca87659354  scripts/data02_structure_probe.py
+b848550ef1c3094fbce3e084e4c4c69a2a0ec297b21f067e4df44391697a5aca  tests/unit/test_data02_structure_probe.py
+1f2b4b3115fd34ad1ab1150c9e3b374641e6b07d407eb2e6e2024f1ce86945bc  scripts/data02_followup.py
+e1f1845b6555298eef7ea69ef034882fa314787c53a1353e2fee68dbc31bf75b  scripts/prepare_data02.py

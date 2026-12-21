@@ -1,0 +1,14 @@
+--- R2/scripts/prepare_data02.py
++++ WINFIX/scripts/prepare_data02.py
+@@ -151,7 +151,10 @@
+     handles=[]
+     try:
+         for part in (*reversed(parent.parents),parent):
+-            h=k.CreateFileW(str(part),0x80,3,None,3,0x02200000,None)
++            # Metadata-only access (FILE_READ_ATTRIBUTES) need not participate
++            # in sharing checks. FILE_LIST_DIRECTORY makes no-share-delete
++            # effective for ordinary directory rename/delete requests.
++            h=k.CreateFileW(str(part),0x80 | 0x01,3,None,3,0x02200000,None)
+             if h in (None,c.c_void_p(-1).value): raise Stop('WINDOWS_PATH_HANDLE_UNVERIFIED')
+             handles.append(h)
+             info=(w.DWORD*2)()

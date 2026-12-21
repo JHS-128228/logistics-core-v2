@@ -1,0 +1,8 @@
+# DATA-02C Mapping R4 Windows 검증 결과 — 2026-12-02
+사용자 제공 CMD 결과 및 해시 일치 보고 기준.
+Ran 44 tests in 43.964s
+OK
+--plan: DATA02_MAPPING_PLAN_ONLY, enabled=false, api_responses=126, tabular_inputs=4, live_calls=0, db_writes=0, export_created=false, report_written=false.
+R4 해시 일치: 사용자 확인. 해시 검사 원문 및 Git 커밋 미제출.
+개발 측: R4 패치 CRC 정상, 패치에 포함된 후보 소스 2개 manifest 일치 및 MAPPING_ENABLED=False 확인. 이번 문서 작업에서는 전체 후보/의존/CORE 파일 재구성 및 시험 재실행 없음.
+실제 R4 자료 비교 및 독립검증 미실시. 기존 Windows 네이티브 합성 경계 통과는 R3 기준. 실제 자료 재실행은 독립검토 및 별도 승인 이후 --modified-tabular-inputs 필수. 원본·인증정보·실제 업무값 반출 금지.

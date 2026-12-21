@@ -1,0 +1,30 @@
+사용자 제공 실행 결과 (2026-11-30)
+Ran 403 tests in 45.460s
+
+OK
+{
+  "status": "CORE08_WINDOWS_VERIFIED",
+  "python": "3.12.10",
+  "source_match": true,
+  "source_files_checked": 33,
+  "tests": 403,
+  "atomic_apply_verified": true,
+  "duplicate_verified": true,
+  "noop_verified": true,
+  "commit_reconciliation_verified": true,
+  "bounded_retry_verified": true,
+  "db_log_verified": true,
+  "account_lock_verified": true,
+  "process_lock_release_verified": true,
+  "cross_thread_retry_verified": true,
+  "raw_claim_verified": true,
+  "db_competition_verified": true,
+  "real_connection_cycles": 1000,
+  "backup_verified": true,
+  "restore_candidate_verified": true,
+  "backup_cleanup_verified": true,
+  "actual_backup_path_verified": false,
+  "operating_db_access": 0,
+  "operating_companydata_access": 0,
+  "api_calls": 0
+}

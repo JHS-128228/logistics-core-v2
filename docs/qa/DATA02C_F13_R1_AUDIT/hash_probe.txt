@@ -1,0 +1,2 @@
+{"status": "DATA02C_R1_HASH_OK", "candidate_files": 6, "core_boundary_imports": 3, "live_calls": 0, "export_created": false}
+{"status": "DATA02_BUSINESS_PLAN_ONLY", "routes": 26, "candidate_paths": 643, "candidate_joins": 6, "live_calls": 0, "export_created": false, "report_written": false}

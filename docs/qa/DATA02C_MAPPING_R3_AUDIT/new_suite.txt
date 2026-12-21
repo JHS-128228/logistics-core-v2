@@ -1,0 +1,22 @@
+exit=0
+Spreadsheet runtime warmup failed during python startup
+Traceback (most recent call last):
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/patches/warm_spreadsheet_runtime_on_startup.py", line 26, in warm_spreadsheet_runtime_on_startup
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/spreadsheet_warmup.py", line 785, in warm_spreadsheet_runtime
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/spreadsheet_warmup.py", line 718, in _warm_feature_flows
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/spreadsheet_warmup.py", line 509, in _warm_drawing_and_image_flows
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/generated/interface/models.py", line 32861, in bring_to_front
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/rpc/remote.py", line 764, in __call__
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/rpc/client.py", line 175, in call
+artifact_tool.rpc.client.RemoteError: Element ordering requires an owning element collection.
+test_U01_parent_and_child_matrix_independent_oracle (test_mapping_r3_independent.MappingR3Independent.test_U01_parent_and_child_matrix_independent_oracle) ... ok
+test_U02_mixed_multichild_counter_and_distinct_relations (test_mapping_r3_independent.MappingR3Independent.test_U02_mixed_multichild_counter_and_distinct_relations) ... ok
+test_U03_permutations_with_conflicting_valid_and_rejected_relations (test_mapping_r3_independent.MappingR3Independent.test_U03_permutations_with_conflicting_valid_and_rejected_relations) ... ok
+test_U04_repeated_rejected_observations_not_unique_ids (test_mapping_r3_independent.MappingR3Independent.test_U04_repeated_rejected_observations_not_unique_ids) ... ok
+test_U05_rejected_list_and_detail_do_not_enter_tabular_mapping (test_mapping_r3_independent.MappingR3Independent.test_U05_rejected_list_and_detail_do_not_enter_tabular_mapping) ... ok
+test_U06_locked_path_no_reads (test_mapping_r3_independent.MappingR3Independent.test_U06_locked_path_no_reads) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.028s
+
+OK

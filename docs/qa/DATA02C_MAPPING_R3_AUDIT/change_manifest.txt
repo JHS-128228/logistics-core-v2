@@ -1,0 +1,72 @@
+Changed existing:
+docs/PROJECT_STATUS.md
+scripts/data02_mapping_probe.py
+Added:
+docs/logic/domain/DATA_02C_MAPPING_R3.md
+docs/logic/domain/DATA_02C_MAPPING_R3_SHA256.json
+docs/qa/DATA02C_MAPPING_R2_AUDIT/AUDIT_REPORT.md
+docs/qa/DATA02C_MAPPING_R2_AUDIT/FINDINGS.md
+docs/qa/DATA02C_MAPPING_R2_AUDIT/TEST_RESULT.md
+docs/qa/DATA02C_MAPPING_R2_AUDIT/VERDICT.md
+docs/qa/DATA02C_MAPPING_R2_AUDIT/active_suite.txt
+docs/qa/DATA02C_MAPPING_R2_AUDIT/baseline_T07_S08.txt
+docs/qa/DATA02C_MAPPING_R2_AUDIT/change_manifest.txt
+docs/qa/DATA02C_MAPPING_R2_AUDIT/hash_check.txt
+docs/qa/DATA02C_MAPPING_R2_AUDIT/integrity.txt
+docs/qa/DATA02C_MAPPING_R2_AUDIT/list_parent_R1.txt
+docs/qa/DATA02C_MAPPING_R2_AUDIT/list_parent_R2.txt
+docs/qa/DATA02C_MAPPING_R2_AUDIT/lock_check.txt
+docs/qa/DATA02C_MAPPING_R2_AUDIT/locked_suite.txt
+docs/qa/DATA02C_MAPPING_R2_AUDIT/new_suite.txt
+docs/qa/DATA02C_MAPPING_R2_AUDIT/plan.txt
+docs/qa/DATA02C_MAPPING_R2_AUDIT/prior_suite.txt
+docs/qa/DATA02C_MAPPING_R2_AUDIT/replay_source/test_business_independent.py
+docs/qa/DATA02C_MAPPING_R2_AUDIT/replay_source/test_f13_r1_independent.py
+docs/qa/DATA02C_MAPPING_R2_AUDIT/replay_source/test_mapping_independent.py
+docs/qa/DATA02C_MAPPING_R2_AUDIT/replay_source/test_mapping_r1_independent.py
+docs/qa/DATA02C_MAPPING_R2_AUDIT/run_audit.py
+docs/qa/DATA02C_MAPPING_R2_AUDIT/source_sha256.txt
+docs/qa/DATA02C_MAPPING_R2_AUDIT/test_mapping_r2_independent.py
+docs/qa/DATA02C_MAPPING_R2_DEVELOPMENT_REPLAY.txt
+docs/qa/DATA02C_MAPPING_R2_DEVELOPMENT_REVIEW.md
+docs/qa/DATA02C_MAPPING_R3.diff
+docs/qa/DATA02C_MAPPING_R3_LINUX.txt
+docs/qa/DATA02C_MAPPING_R3_REVALIDATION_REQUEST.md
+docs/qa/DATA02C_MAPPING_R3_WINDOWS_SUMMARY.txt
+docs/qa/data02_mapping_r3_hash_check.py
+tests/unit/test_data02_mapping_r3.py
+Deleted:
+
+
+--- a/scripts/data02_mapping_probe.py
++++ b/scripts/data02_mapping_probe.py
+@@ -203,15 +203,17 @@
+     n_list=defaultdict(set); n_origins=defaultdict(set); n_options=defaultdict(set)
+     n_groups=defaultdict(set); n_group_options=defaultdict(set); n_option_ids=defaultdict(set)
+     # First list pass establishes contextual channel/origin relation.
++    # Count rejected candidate relations, not distinct IDs or response files.
++    invalid_context=Counter()
+     for _,route,data,_ in rows:
+         if route=='n_products':
+             for origin in arr(obj(data).get('contents')):
+                 for ch in arr(obj(origin).get('channelProducts')):
+                     ch=obj(ch); cid=ident(ch.get('channelProductNo')); oid=ident(ch.get('originProductNo'))
+-                    parent=ident(obj(origin).get('originProductNo'))
+-                    if cid and oid and (parent is None or parent==oid):
+-                        n_origins[cid].add(oid); n_list[(cid,oid)].add(code(ch.get('sellerManagementCode')))
+-    n_detail=defaultdict(set); invalid_context=Counter()
++                    if not cid or not optional_echo_matches(obj(origin),'originProductNo',oid):
++                        invalid_context['n_products']+=1; continue
++                    n_origins[cid].add(oid); n_list[(cid,oid)].add(code(ch.get('sellerManagementCode')))
++    n_detail=defaultdict(set)
+     coverage={name:DetailCoverage() for name in ('c_product','n_origin_options','n_group','n_group_options')}
+     for _,route,data,meta in rows:
+         if route in ('c_daily','c_minute','c_shipment','c_order'):
+@@ -486,6 +488,7 @@
+             'duplicate_identity_code_rows':sum(v-1 for v in duplicate.values()),'master_code':dict(m),'api_context':dict(relation),'option_code_master':dict(opt_m),'option_id_code_candidate':dict(opt_relation)}
+     return {'status':'DATA02_MAPPING_PROBE_OK','master':master_stats,'order_context_samples':{'coupang':len(co),'naver':len(no)},
+         'candidate_comparisons':{k:dict(v) for k,v in counts.items()},'detail_context_unverified':{r:invalid[r] for r in ('c_product','n_origin','n_channel','n_group')},
++        'list_context_unverified':{'n_products':invalid['n_products']},
+         'relation_multiplicity':{k:multiplicity(v) for k,v in relations.items()},
+         'tabular':table_stats,'saved_response_files_verified':126,'eligible_api_responses':118,'mapping_finalized':False,**BASE}
+ 

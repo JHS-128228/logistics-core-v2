@@ -1,0 +1,23 @@
+test_I01_atomic_failure_and_registered_evidence (__main__.Independent.test_I01_atomic_failure_and_registered_evidence) ... ok
+test_I02_digest_value_type_and_conflict (__main__.Independent.test_I02_digest_value_type_and_conflict) ... ok
+test_I03_real_commit_ack_lost_no_duplicate (__main__.Independent.test_I03_real_commit_ack_lost_no_duplicate) ... ok
+test_I04_repeated_uncertainty_latest_observation_not_confirmed (__main__.Independent.test_I04_repeated_uncertainty_latest_observation_not_confirmed) ... ok
+test_I05_expired_budget_no_apply (__main__.Independent.test_I05_expired_budget_no_apply) ... ok
+test_I06_no_fourth_application (__main__.Independent.test_I06_no_fourth_application) ... ok
+test_I07_backup_blocks_registered_pending (__main__.Independent.test_I07_backup_blocks_registered_pending) ... ok
+test_I08_backup_semantically_broken_audit_not_certified (__main__.Independent.test_I08_backup_semantically_broken_audit_not_certified) ... ok
+test_I09_restore_old_snapshot_inactive_distinct (__main__.Independent.test_I09_restore_old_snapshot_inactive_distinct) ... ok
+test_I10_raw_cross_process_different_suffix (__main__.Independent.test_I10_raw_cross_process_different_suffix) ... ok
+test_I11_gate_same_account_across_process_and_day (__main__.Independent.test_I11_gate_same_account_across_process_and_day) ... ok
+test_I12_log_failure_keeps_applied (__main__.Independent.test_I12_log_failure_keeps_applied) ... ok
+test_I13_m01_extra_sidecar_fails_before_connect (__main__.Independent.test_I13_m01_extra_sidecar_fails_before_connect) ... ok
+test_I14_db_gate_close_error_preserves_applied_and_root (__main__.Independent.test_I14_db_gate_close_error_preserves_applied_and_root) ... ok
+test_I15_control_failure_after_registration_retains_result (__main__.Independent.test_I15_control_failure_after_registration_retains_result) ... ok
+test_I16_control_failure_after_lost_commit_retains_unknown (__main__.Independent.test_I16_control_failure_after_lost_commit_retains_unknown) ... ok
+test_I17_python_interrupt_after_commit_ack_lost_preserves_unknown (__main__.Independent.test_I17_python_interrupt_after_commit_ack_lost_preserves_unknown) ... ok
+test_I18_python_interrupt_after_confirmed_commit_preserves_applied (__main__.Independent.test_I18_python_interrupt_after_confirmed_commit_preserves_applied) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 2.776s
+
+OK

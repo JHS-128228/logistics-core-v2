@@ -1,0 +1,11 @@
+--- audited/scripts/data02_followup.py
++++ activated/scripts/data02_followup.py
+@@ -12,7 +12,7 @@
+ 
+ import prepare_data02 as d
+ 
+-FOLLOWUP_ENABLED = False
++FOLLOWUP_ENABLED = True
+ LIMIT = 60
+ BUDGETS = {'coupang': {'orders': 9, 'claims': 16, 'products': 35},
+            'naver': {'orders': 9, 'products': 40, 'policy': 11}}

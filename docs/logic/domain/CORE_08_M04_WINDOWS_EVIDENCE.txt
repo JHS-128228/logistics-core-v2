@@ -1,0 +1,15 @@
+2026-11-30 사용자 제출 실행 결과 (Windows 직접 실행은 사용자, 개발 측 출력 검토)
+python scripts\core08_m04_check.py
+{
+  "status": "M04_WINDOWS_PATH_VERIFIED",
+  "source_files_checked": 33,
+  "source_match": true,
+  "backup_copy_verified": true,
+  "manifest_verified": true,
+  "readonly_integrity_verified": true,
+  "cleanup_verified": true,
+  "actual_backup_path_verified": true,
+  "operating_db_access": 0,
+  "existing_backup_access": 0,
+  "api_calls": 0
+}

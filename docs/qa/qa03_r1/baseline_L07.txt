@@ -1,0 +1,26 @@
+test_L07_known_corruption_must_block_new_request_intent (__main__.Independent.test_L07_known_corruption_must_block_new_request_intent) ... FAIL
+
+======================================================================
+FAIL: test_L07_known_corruption_must_block_new_request_intent (__main__.Independent.test_L07_known_corruption_must_block_new_request_intent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/QA03_R1/test_qa03_r1_independent.py", line 76, in test_L07_known_corruption_must_block_new_request_intent
+    self.assertEqual(rows(r,'SELECT count(*) FROM request_attempts'),[(0,)],'new request intent written after known ledger mismatch')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [(1,)] != [(0,)]
+
+First differing element 0:
+(1,)
+(0,)
+
+- [(1,)]
+?   ^
+
++ [(0,)]
+?   ^
+ : new request intent written after known ledger mismatch
+
+----------------------------------------------------------------------
+Ran 1 test in 0.043s
+
+FAILED (failures=1)

@@ -1,0 +1,22 @@
+test_M01_memory_sqlite_read_only_and_fixed_fields (test_mapping_independent.MappingIndependent.test_M01_memory_sqlite_read_only_and_fixed_fields) ... ok
+test_M02_sidecars_links_and_corrupt_db_fail_closed (test_mapping_independent.MappingIndependent.test_M02_sidecars_links_and_corrupt_db_fail_closed) ... ok
+test_M03_csv_exact_codes_bom_cp949_and_malformed (test_mapping_independent.MappingIndependent.test_M03_csv_exact_codes_bom_cp949_and_malformed) ... ok
+test_M04_xlsx_declared_dimension_must_not_silently_drop_rows (test_mapping_independent.MappingIndependent.test_M04_xlsx_declared_dimension_must_not_silently_drop_rows) ... ok
+test_M05_second_header_must_not_be_treated_as_data (test_mapping_independent.MappingIndependent.test_M05_second_header_must_not_be_treated_as_data) ... ok
+test_M06_observed_detail_missing_option_not_uncollected_detail (test_mapping_independent.MappingIndependent.test_M06_observed_detail_missing_option_not_uncollected_detail) ... ok
+test_M07_group_observed_member_or_signature_missing_not_uncollected_group (test_mapping_independent.MappingIndependent.test_M07_group_observed_member_or_signature_missing_not_uncollected_group) ... ok
+test_M08_contextual_option_conflict_and_group_signature_order (test_mapping_independent.MappingIndependent.test_M08_contextual_option_conflict_and_group_signature_order) ... ok
+test_M09_exact_db_codes_and_candidate_not_operational_rule (test_mapping_independent.MappingIndependent.test_M09_exact_db_codes_and_candidate_not_operational_rule) ... ok
+test_M10_full_snapshot_and_cli_aggregate_no_mutation (test_mapping_independent.MappingIndependent.test_M10_full_snapshot_and_cli_aggregate_no_mutation) ... ok
+test_M11_mapping_snapshot_index_interleave_blocked (test_mapping_independent.MappingIndependent.test_M11_mapping_snapshot_index_interleave_blocked) ... ok
+test_M12_cli_lock_and_error_only_fixed_output (test_mapping_independent.MappingIndependent.test_M12_cli_lock_and_error_only_fixed_output) ... ok
+test_M13_shared_sku_multiple_contexts_must_be_observable (test_mapping_independent.MappingIndependent.test_M13_shared_sku_multiple_contexts_must_be_observable) ... ok
+test_M14_code_hash_plan_and_no_runtime_file_access (test_mapping_independent.MappingIndependent.test_M14_code_hash_plan_and_no_runtime_file_access) ... ok
+test_M15_memory_query_only_effective_and_no_database_filename (test_mapping_independent.MappingIndependent.test_M15_memory_query_only_effective_and_no_database_filename) ... ok
+test_M16_workbook_multiple_sheets_formula_and_numeric_precision (test_mapping_independent.MappingIndependent.test_M16_workbook_multiple_sheets_formula_and_numeric_precision) ... ok
+test_M17_channel_detail_requires_unique_list_and_matching_origin (test_mapping_independent.MappingIndependent.test_M17_channel_detail_requires_unique_list_and_matching_origin) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 1.681s
+
+OK

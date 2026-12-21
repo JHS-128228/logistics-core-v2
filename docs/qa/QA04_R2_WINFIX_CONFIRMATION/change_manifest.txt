@@ -1,0 +1,23 @@
+R2 044a72b82e7a51117a5b11276bcb48a462c5ff6c54146510f48a45290356446e 368
+WINFIX a2af0410c1ce90874a9fa1c9f6e11faa99e3e5c3a2caa128929acd61ffe0460b 395
+changes [('docs/PROJECT_STATUS.md', 'ee2ea3a521069a45cc82c0b1dbf5f20cd139891d79b444e2dd787307e72eae82', '7fa800251b427dcc1ca88add8b31d01c9c9d1c1fb569c82c08d60a139f0bbcba'), ('docs/logic/domain/DATA_02_SOURCE_SHA256.json', '2c5fa7089803fc8f621d2f4a3f87d00efd93ab5c3a773afebaff0e27f189af63', '66c4224d3886ff20c319d3b943ed212d5cd6bb5ecfc04f64ced7d51affaff9b6'), ('scripts/prepare_data02.py', 'a1917a5421f688967f0e380d38cb33df627217afbe3bbee1828a22f7683d0374', 'c79944e2f08d6aa502e6e9392d42735c9887e94d8d3920975ea69aff72cc678d')]
+added ['docs/qa/QA04_R2/QA04_R1_replay.txt', 'docs/qa/QA04_R2/QA04_R2_AUDIT_REPORT.md', 'docs/qa/QA04_R2/QA04_R2_FINDINGS.md', 'docs/qa/QA04_R2/QA04_R2_TEST_RESULT.md', 'docs/qa/QA04_R2/QA04_R2_VERDICT.md', 'docs/qa/QA04_R2/QA04_replay.txt', 'docs/qa/QA04_R2/R1_sha256.txt', 'docs/qa/QA04_R2/R2_sha256.txt', 'docs/qa/QA04_R2/baseline_C09.txt', 'docs/qa/QA04_R2/change_manifest.txt', 'docs/qa/QA04_R2/developer_suite.txt', 'docs/qa/QA04_R2/evidence_review.txt', 'docs/qa/QA04_R2/integrity.txt', 'docs/qa/QA04_R2/new_suite.txt', 'docs/qa/QA04_R2/plan.json', 'docs/qa/QA04_R2/test_qa04_r2_independent.py', 'docs/qa/QA04_R2/windows_boundary_diagnostic.py', 'docs/qa/QA04_R2/windows_boundary_probe.py', 'docs/qa/QA04_R2/windows_boundary_winfix_probe.py', 'docs/qa/QA04_R2_DEVELOPMENT_REPLAY.txt', 'docs/qa/QA04_R2_DEVELOPMENT_REVIEW.md', 'docs/qa/QA04_R2_WINDOWS_GUARD_FIX.md', 'docs/qa/QA04_R2_WINDOWS_GUARD_FIX_LINUX.txt', 'docs/qa/QA04_R2_WINFIX.diff', 'docs/qa/QA04_R2_WINFIX_CONFIRMATION_REQUEST.md', 'docs/qa/QA04_R2_WINFIX_WINDOWS_SUMMARY.txt', 'tests/unit/test_data02_windows_guard.py']
+deleted []
+--- R2/scripts/prepare_data02.py
++++ WINFIX/scripts/prepare_data02.py
+@@ -151,7 +151,10 @@
+     handles=[]
+     try:
+         for part in (*reversed(parent.parents),parent):
+-            h=k.CreateFileW(str(part),0x80,3,None,3,0x02200000,None)
++            # Metadata-only access (FILE_READ_ATTRIBUTES) need not participate
++            # in sharing checks. FILE_LIST_DIRECTORY makes no-share-delete
++            # effective for ordinary directory rename/delete requests.
++            h=k.CreateFileW(str(part),0x80 | 0x01,3,None,3,0x02200000,None)
+             if h in (None,c.c_void_p(-1).value): raise Stop('WINDOWS_PATH_HANDLE_UNVERIFIED')
+             handles.append(h)
+             info=(w.DWORD*2)()
+
+diff exact True
+core identical 17
+work /tmp/qa04win_7c2wtvhn

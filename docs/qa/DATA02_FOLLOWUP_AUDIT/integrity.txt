@@ -1,0 +1,39 @@
+scripts/prepare_data02.py True
+tests/unit/test_data02_prepare.py True
+tests/unit/test_data02_qa04_r1.py True
+scripts/generate_synthetic_db.py True
+tests/unit/test_data01_synthetic_db.py True
+docs/qa/QA04/test_qa04_independent.py True
+tests/unit/test_data02_qa04_r2.py True
+docs/qa/QA04_R1/test_qa04_r1_independent.py True
+tests/unit/test_data02_windows_guard.py True
+tests/unit/test_data02_pilot_activation.py True
+scripts/data02_followup.py True
+tests/unit/test_data02_followup.py True
+CORE src/logistics_core/__init__.py True
+CORE src/logistics_core/_db_boundary.py True
+CORE src/logistics_core/_db_windows_boundary.py True
+CORE src/logistics_core/account_gate.py True
+CORE src/logistics_core/backup.py True
+CORE src/logistics_core/database.py True
+CORE src/logistics_core/errors.py True
+CORE src/logistics_core/event_log.py True
+CORE src/logistics_core/identifiers.py True
+CORE src/logistics_core/operation_store.py True
+CORE src/logistics_core/paths.py True
+CORE src/logistics_core/raw_store.py True
+CORE src/logistics_core/retry.py True
+CORE src/logistics_core/workflow_artifacts.py True
+CORE src/logistics_core/workflow_recovery.py True
+CORE src/logistics_core/workflow_runtime.py True
+CORE src/logistics_core/workflow_store.py True
+prior independent test_qa04_independent.py [True]
+prior independent test_qa04_r1_independent.py [True]
+prior independent test_qa04_r2_independent.py [True]
+prior independent test_winfix_independent.py [True]
+diff new file scripts/data02_followup.py True
+diff new file tests/unit/test_data02_followup.py True
+logistics_core_project_QA4_R3.zip a2af0410c1ce90874a9fa1c9f6e11faa99e3e5c3a2caa128929acd61ffe0460b
+logistics_core_project.zip ad20511549d6fc92d5afd3137c40bf5493feea45996919f87f7541d77da4f069
+pre/post hashes 421/421
+zip CRC None

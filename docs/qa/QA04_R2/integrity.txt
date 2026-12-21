@@ -1,0 +1,5 @@
+R2 extracted files 368, exact pre/post match: True
+manifest 8/8 (verified separately)
+CRC OK
+CORE src 17 modules identical to R1
+ROUTES/HOSTS/NOT_ROUTED and both lock constants unchanged

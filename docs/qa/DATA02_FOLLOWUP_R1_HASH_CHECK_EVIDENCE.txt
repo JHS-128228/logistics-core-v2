@@ -1,0 +1,5 @@
+Offline checker validation Linux Python 3.13.5
+{"status": "FOLLOWUP_R1_HASH_OK", "audited_files": 13, "core_files": 17, "core_boundary_imports": 3, "live_calls": 0, "export_created": false}
+{"status": "FOLLOWUP_R1_HASH_BLOCKED", "stage": "AUDITED_FILES", "live_calls": 0}
+
+No actual API/CompanyData/credentials accessed. Windows not run.

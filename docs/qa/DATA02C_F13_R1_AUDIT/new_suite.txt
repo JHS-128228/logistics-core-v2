@@ -1,0 +1,11 @@
+test_R01_exact_verified_rows_all_five_folders (test_f13_r1_independent.F13Independent.test_R01_exact_verified_rows_all_five_folders) ... ok
+test_R02_normal_raw_replaced_after_validation_snapshot_used (test_f13_r1_independent.F13Independent.test_R02_normal_raw_replaced_after_validation_snapshot_used) ... ok
+test_R03_diagnostic_same_class_replacement_both_channels_blocked (test_f13_r1_independent.F13Independent.test_R03_diagnostic_same_class_replacement_both_channels_blocked) ... ok
+test_R04_valid_loader_but_unapproved_index_rejected (test_f13_r1_independent.F13Independent.test_R04_valid_loader_but_unapproved_index_rejected) ... ok
+test_R05_late_index_change_no_partial_cli_output (test_f13_r1_independent.F13Independent.test_R05_late_index_change_no_partial_cli_output) ... ok
+test_R06_cross_folder_change_after_consumption_diagnostic (test_f13_r1_independent.F13Independent.test_R06_cross_folder_change_after_consumption_diagnostic) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 2.554s
+
+OK

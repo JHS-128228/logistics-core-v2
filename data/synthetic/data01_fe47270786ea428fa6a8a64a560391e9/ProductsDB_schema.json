@@ -1,0 +1,145 @@
+{
+  "kind": "SCHEMA_METADATA_REVIEW_REQUIRED",
+  "source": "ProductsDB",
+  "tables": [
+    {
+      "name": "products",
+      "kind": "table",
+      "columns": [
+        {
+          "name": "id",
+          "declared_type": "INTEGER",
+          "not_null": false,
+          "has_default": false,
+          "pk_position": 1,
+          "hidden_or_generated": 0
+        },
+        {
+          "name": "item_code",
+          "declared_type": "TEXT",
+          "not_null": true,
+          "has_default": false,
+          "pk_position": 0,
+          "hidden_or_generated": 0
+        },
+        {
+          "name": "item_name",
+          "declared_type": "TEXT",
+          "not_null": true,
+          "has_default": false,
+          "pk_position": 0,
+          "hidden_or_generated": 0
+        },
+        {
+          "name": "item_alias",
+          "declared_type": "TEXT",
+          "not_null": false,
+          "has_default": false,
+          "pk_position": 0,
+          "hidden_or_generated": 0
+        },
+        {
+          "name": "category",
+          "declared_type": "TEXT",
+          "not_null": false,
+          "has_default": false,
+          "pk_position": 0,
+          "hidden_or_generated": 0
+        },
+        {
+          "name": "manufacturer",
+          "declared_type": "TEXT",
+          "not_null": false,
+          "has_default": false,
+          "pk_position": 0,
+          "hidden_or_generated": 0
+        },
+        {
+          "name": "shipping_type",
+          "declared_type": "TEXT",
+          "not_null": false,
+          "has_default": false,
+          "pk_position": 0,
+          "hidden_or_generated": 0
+        },
+        {
+          "name": "full_box_packs",
+          "declared_type": "INTEGER",
+          "not_null": false,
+          "has_default": false,
+          "pk_position": 0,
+          "hidden_or_generated": 0
+        },
+        {
+          "name": "product_packs",
+          "declared_type": "INTEGER",
+          "not_null": false,
+          "has_default": false,
+          "pk_position": 0,
+          "hidden_or_generated": 0
+        },
+        {
+          "name": "sheets_per_pack",
+          "declared_type": "INTEGER",
+          "not_null": false,
+          "has_default": false,
+          "pk_position": 0,
+          "hidden_or_generated": 0
+        },
+        {
+          "name": "is_active",
+          "declared_type": "INTEGER",
+          "not_null": true,
+          "has_default": true,
+          "pk_position": 0,
+          "hidden_or_generated": 0
+        },
+        {
+          "name": "note",
+          "declared_type": "TEXT",
+          "not_null": false,
+          "has_default": false,
+          "pk_position": 0,
+          "hidden_or_generated": 0
+        },
+        {
+          "name": "packing_group",
+          "declared_type": "TEXT",
+          "not_null": false,
+          "has_default": false,
+          "pk_position": 0,
+          "hidden_or_generated": 0
+        }
+      ],
+      "foreign_keys": [],
+      "indexes": [
+        {
+          "name": "sqlite_autoindex_products_1",
+          "unique": true,
+          "origin": "u",
+          "partial": false,
+          "columns": [
+            {
+              "name": "item_code",
+              "cid": 1,
+              "descending": false,
+              "key": true
+            },
+            {
+              "name": null,
+              "cid": -1,
+              "descending": false,
+              "key": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "sample_limit": 120,
+  "limits": [
+    "No row values, raw DDL, defaults, CHECK expressions, trigger/view bodies or partial-index expressions exported.",
+    "Identifiers are actual schema identifiers; review before sharing. Metadata is not complete DDL."
+  ],
+  "sample_status": "PARTIAL_PRODUCTS_FIXTURE"
+}

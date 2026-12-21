@@ -1,0 +1,8 @@
+# DATA-02C Mapping R4 — 수정본 입력 호환성
+- 사용자 확인에 따라 이전 공유 상품 파일 4개는 식별정보 일부 제거/변경 수정본으로 취급한다. 현재 PC 파일과 공유 파일의 바이트 동일성 미확인. 원본 재업로드 불필요.
+- 기존 활성화 manifest의 26개 소스 SHA256 일치 확인 후 변경. 제품 변경은 scripts/data02_mapping_probe.py 한 파일, 신규 시험 test_data02_mapping_r4.py 7개. 기존 시험 및 CORE 17개 불변. MAPPING_ENABLED=False로 복원. 신규 후보6/의존4/CORE17 해시 기록. 이전 활성화 해시는 역사적 기록이며 R4에 사용하지 않는다.
+- HEADERS에 쿠팡 업체상품 ID/업체상품ID, 네이버 상품번호(스마트스토어) 추가. 쿠팡 상세는 코드 헤더가 없는 지정 구조를 STRUCTURE_HEADER_ONLY로 분류하며 행 매핑 금지. 네이버 일괄수정 Excel은 안내/예시가 있는 수정 양식으로 참고 전용 유지(TEMPLATE_HEADER_ONLY); 전 행이 빈 등록 양식이라는 의미가 아니다.
+- master_code_without_identity / option_code_master_without_identity는 ID 없는 행의 정확 문자열 코드 대조 집계로, 기존 master_code 및 api_context와 분리한다. --modified-tabular-inputs를 사용하면 파싱 가능한 숫자 ID까지 포함하여 표 파일의 모든 ID를 매핑 근거에서 제외한다. 출력 tabular_identity_policy=MODIFIED_INPUTS_CODE_ONLY로 확인. API 문맥 분석은 불변. 수정된 코드값의 원본 진실성이나 상품별 매핑은 증명하지 못한다. 수량/중복 제거된 품목수 아닌 행 기반 집계.
+- 제공된 수정본 4개 직접 파싱: 쿠팡 가격/재고 PARSED 104행(코드 있음, 식별번호 없음), 쿠팡 상세 STRUCTURE_HEADER_ONLY, 네이버 목록 PARSED 60행(59행 ID 미확인, 1행 구문상 ID 존재하나 진실성 미확인), 네이버 Excel TEMPLATE_HEADER_ONLY. 이 결과는 파싱 검증이며 실제 ProductsDB 대조 결과가 아니다. 파일 내용/코드값은 패치에 포함하지 않는다.
+- Linux Python3.13.5/openpyxl3.1.5: 기존37+신규7=44/44 PASS, 이전 독립 매핑 시험38/38 재실행 PASS. --plan enabled=false. Windows 신규 실행 및 독립 재검증 미실시. 전체 CORE/DATA-01/02 회귀 미실시. 사용자 PC Git/파일 반영 미확인. 운영 DB/API 원본/인증 접근·API 호출·운영 DB 쓰기·자료 반출 없음.
+- 다음: Windows 해시 및 매핑44개/plan 확인, 변경 범위 한정 검토 후 사용자 재실행 승인. 실제 재실행은 --modified-tabular-inputs 필수 사용, 기존 고정 입력/ACL/no-link/no-sidecar/쓰기 중지 조건 유지. 추가 API 수집 및 DB 수정 금지. F08/F12 및 기존 반출 제한/전역 동시 변경 한계 유지. 수정본 표의 실제 ID 대조 불가 자체는 결함이 아니다. API 근거와 코드 대조를 바탕으로 DATA-02D 및 신규 ProductsDB 설계 진행; 전수 상품 매핑 증명은 별도 범위.

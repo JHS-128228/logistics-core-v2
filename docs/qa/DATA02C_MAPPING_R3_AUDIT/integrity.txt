@@ -1,0 +1,11 @@
+ZIP SHA256 8531b00b451e9870de31c6477afccbbd0bd3b8af830083cf780f06b445c8cd3d
+CRC OK
+R2 SHA256 b44268c249ae3f57d751ec5dded8e690d1646a1b34cec82cac7a2d0bebc23b6f
+candidate: 5/5
+unchanged_dependencies: 4/4
+core_modules: 17/17
+All 17 core modules identical to R2.
+Product diff exactly equals first submitted diff section.
+Extracted selected files unchanged: 645/645.
+Five original independent test files identical to previous audit artifacts and included copies.
+Git commit and local Windows R3 file hashes not provided.

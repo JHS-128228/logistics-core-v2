@@ -1,0 +1,182 @@
+--- baseline/scripts/data02_followup.py
++++ candidate/scripts/data02_followup.py
+@@ -12,7 +12,10 @@
+ 
+ import prepare_data02 as d
+ 
+-FOLLOWUP_ENABLED = True
++FOLLOWUP_ENABLED = False  # Previous single execution consumed.
++RECOVERY_ENABLED = False  # Separate approval required.
++RECOVERY_LIMIT = 52
++APPROVED_FOLLOWUP = 'c034891ea3ea4404a7b8679444b07b90'
+ LIMIT = 60
+ BUDGETS = {'coupang': {'orders': 9, 'claims': 16, 'products': 35},
+            'naver': {'orders': 9, 'products': 40, 'policy': 11}}
+@@ -105,8 +108,10 @@
+ 
+ 
+ class Followup(d.Collection):
++    call_limit = LIMIT
++
+     def __init__(self,client,folder,rows,old_keys):
+-        if client.call_limit!=LIMIT: raise d.Stop('FOLLOWUP_LIMIT_MISMATCH')
++        if client.call_limit!=self.call_limit: raise d.Stop('FOLLOWUP_LIMIT_MISMATCH')
+         super().__init__(client,folder)
+         self.rows=list(rows); self.old_keys=set(old_keys); self.keys=set(old_keys)
+         self.groups={r:g for g,rs in GROUPS[client.channel].items() for r in rs}
+@@ -283,6 +288,10 @@
+         po=list(dict.fromkeys(po))[:20]
+         if po: self.get('n_details',body={'productOrderIds':po})
+         else: self.reasons['n_details']='MISSING_PREREQUISITE'
++        self.naver_products_and_policy()
++        self.targets('n_order_ids',ids(self.norders(),'orderId'),3)
++
++    def naver_products_and_policy(self):
+         obj=self.get('n_products',body={'page':1,'size':100})
+         self.get('n_carriers')
+         self.nproduct_details(1)
+@@ -297,7 +306,6 @@
+             before=self.client.calls
+             self.nproduct_details(cap); self.npolicy(cap)
+             if self.client.calls==before or self.halted: break
+-        self.targets('n_order_ids',ids(self.norders(),'orderId'),3)
+ 
+     def nproduct_details(self,cap):
+         rows=self.nproducts(); orders=self.norders()
+@@ -383,12 +391,136 @@
+     return {'status':'FOLLOWUP_ENDED_REVIEW_REQUIRED','run':run,'channels':results,'export_created':False}
+ 
+ 
++
++class NaverRecovery(Followup):
++    """Reuse the product/policy sweep, with no order or Coupang route."""
++    call_limit = RECOVERY_LIMIT
++
++    def __init__(self,client,folder,rows,old_keys):
++        if client.channel!='naver': raise d.Stop('RECOVERY_CHANNEL_FORBIDDEN')
++        super().__init__(client,folder,rows,old_keys)
++        self.groups={r:g for r,g in self.groups.items() if g in ('products','policy')}
++
++    def get(self,route,target=None,params=None,body=None):
++        n=len(self.events)
++        obj=super().get(route,target,params,body)
++        # A repeated permission failure after the operator's permission change
++        # is reason to stop this channel, not probe the other endpoints.
++        if len(self.events)>n and self.events[-1].get('error') in ('HTTP_401','HTTP_403'):
++            self.halted=self.events[-1]['error']
++        return obj
++
++    def _collect(self,now):
++        before=self.client.calls
++        try: self.client.authenticate()
++        finally:
++            self.auth_calls=self.client.calls-before
++            self.spent['auth']+=self.auth_calls
++        self.naver_products_and_policy()
++
++
++# The operator's confirmed completed run, not a generic resume facility.
++RECOVERY_PRIOR_COUNTS={
++    'coupang': {'c_shipment':{'RECEIVED':3},'c_order':{'RECEIVED':3},
++        'c_history':{'UNEXPECTED_ENVELOPE':3},'c_returns':{'RECEIVED':4,'EMPTY':1},
++        'c_return':{'RECEIVED':3},'c_withdraw':{'EMPTY':1},'c_withdraw_ids':{'EMPTY':1},
++        'c_exchange':{'RECEIVED':1},'c_products':{'RECEIVED':1},'c_product':{'RECEIVED':12},
++        'c_partial':{'RECEIVED':11},'c_summary':{'RECEIVED':11}},
++    'naver': {'n_order_ids':{'RECEIVED':1},'n_details':{'RECEIVED':1},
++        'n_products':{'FAILED':1},'n_origin':{'FAILED':1},'n_carriers':{'FAILED':1}},
++}
++
++
++def recovery_prior(company):
++    """Verify both immutable runs; only return Naver records for new lookups."""
++    prior=read_pilots(company,APPROVED_PILOT)
++    root=company/'data'/'coupang'/'raw'/'data02'
++    with d.windows_parent_guard(root):
++        d.verify_live_directory(root,private=True)
++        marker=d.strict_json(d.read_safe(root/f'followup-{APPROVED_PILOT}.json'))
++        if marker!={'run':APPROVED_FOLLOWUP,'state':'CLAIMED'}:
++            raise d.Stop('RECOVERY_PRIOR_MISMATCH')
++    rows,keys,_=prior['naver']
++    rows=list(rows); keys=set(keys)
++    for ch in d.HOSTS:
++        folder=company/'data'/ch/'raw'/'data02'/APPROVED_FOLLOWUP
++        with d.windows_parent_guard(folder):
++            d.verify_live_directory(folder,private=True)
++            data,_,_=d.load_collection(folder,ch)
++            index=d.strict_json(d.read_safe(folder/'index.json'))
++            events=index['events']; actual={}
++            for e in events: actual.setdefault(e['route'],Counter())[e['result']]+=1
++            expected=(55,0,55,52,'SWEEP_FINISHED',None) if ch=='coupang' else (6,1,2,2,'STOPPED','CONSECUTIVE_FAILURES')
++            observed=(index['calls'],index['auth_calls'],sum('file' in e for e in events),len(data),index['state'],index['stop_reason'])
++            if (index['format_version']!=2 or index['call_limit']!=LIMIT or observed!=expected
++                or actual!=RECOVERY_PRIOR_COUNTS[ch] or any(not e['attempted'] for e in events)):
++                raise d.Stop('RECOVERY_PRIOR_MISMATCH')
++            prior_keys=[request_key(e['route'],e.get('target'),e['params'],e.get('body')) for e in events]
++            if len(set(prior_keys))!=len(events): raise d.Stop('RECOVERY_PRIOR_MISMATCH')
++            if ch=='naver':
++                if any(e.get('error')!='HTTP_403' or 'file' in e for e in events if e['result']=='FAILED'):
++                    raise d.Stop('RECOVERY_PRIOR_MISMATCH')
++                rows.extend(data)
++                # Only the three observed failed permission requests are eligible
++                # for a new attempt. Successful requests remain excluded.
++                keys.update(k for k,e in zip(prior_keys,events) if e['result']!='FAILED')
++    return rows,keys
++
++
++def run_recovery(project,company,previous):
++    if not RECOVERY_ENABLED: raise d.Stop('RECOVERY_NOT_AUTHORIZED')
++    if previous!=APPROVED_FOLLOWUP: raise d.Stop('RECOVERY_PRIOR_MISMATCH')
++    d.preflight(project,company)
++    rows,keys=recovery_prior(company)
++    creds=d.credentials(company,'naver')
++    root=company/'data'/'naver'/'raw'/'data02'; run=uuid.uuid4().hex
++    with d.windows_parent_guard(root):
++        d.verify_live_directory(root,private=True)
++        d.write_new(root/f'naver-recovery-{previous}.json',d.json_bytes({'run':run,'state':'CLAIMED'}))
++        dest=root/run; dest.mkdir(mode=0o700); d.verify_live_directory(dest,private=True)
++    print(json.dumps({'status':'NAVER_RECOVERY_STARTED','run':run}),flush=True)
++    with d.windows_parent_guard(dest):
++        d.verify_live_directory(dest,private=True)
++        coll=NaverRecovery(d.Client('naver',creds,call_limit=RECOVERY_LIMIT),dest,rows,keys)
++        try: coll.collect(datetime.now(d.KST))
++        except d.Stop as exc:
++            if str(exc) not in ('HTTP_401','HTTP_403','HTTP_429','INVALID_TOKEN','SIGNATURE_INPUT_INVALID','NETWORK_ERROR','BCRYPT_REQUIRED'): raise
++            coll.halted=error_code(str(exc))
++        d.load_collection(dest,'naver')
++        return {'status':'NAVER_RECOVERY_ENDED_REVIEW_REQUIRED','run':run,'channels':{'naver':coll.summary()},'coupang_calls':0,'export_created':False}
++
++
+ def main(argv=None):
+     p=argparse.ArgumentParser(); modes=p.add_mutually_exclusive_group(required=True)
+     modes.add_argument('--plan',action='store_true'); modes.add_argument('--collect-followup',metavar='PILOT_RUN'); modes.add_argument('--inspect-pilot',metavar='PILOT_RUN')
++    modes.add_argument('--naver-recovery',metavar='FOLLOWUP_RUN'); modes.add_argument('--inspect-recovery',metavar='FOLLOWUP_RUN'); modes.add_argument('--recovery-plan',action='store_true')
+     for flag in ('--qa04-reviewed','--allow-live-read','--confirm-private-storage','--confirm-same-account'):
+         p.add_argument(flag,action='store_true')
+     args=p.parse_args(argv)
++    if args.recovery_plan:
++        print(json.dumps({'status':'NAVER_RECOVERY_PLAN_ONLY','enabled':RECOVERY_ENABLED,'routes':{g:rs for g,rs in GROUPS['naver'].items() if g!='orders'},'limits':{'auth':1,'products':40,'policy':11},'calls_per_channel':RECOVERY_LIMIT,'coupang_calls':0,'live_calls':0,'export_enabled':False})); return 0
++    if args.naver_recovery or args.inspect_recovery:
++        if args.naver_recovery and not (RECOVERY_ENABLED and args.qa04_reviewed and args.allow_live_read and args.confirm_private_storage and args.confirm_same_account):
++            print(json.dumps({'status':'BLOCKED','reason':'RECOVERY_NOT_AUTHORIZED','live_calls':0})); return 2
++        try:
++            if (args.naver_recovery or args.inspect_recovery)!=APPROVED_FOLLOWUP: raise d.Stop('RECOVERY_PRIOR_MISMATCH')
++            if not args.confirm_private_storage: raise d.Stop('PRIVATE_STORAGE_CONFIRMATION_REQUIRED')
++            project=Path(os.path.abspath(__file__)).parent.parent; company=project.parent/'CompanyData'
++            if args.inspect_recovery:
++                d.verify_live_directory(company)
++                rows,_=recovery_prior(company)
++                print(json.dumps({'status':'NAVER_RECOVERY_PRIOR_VERIFIED','saved_response_files_verified':75,'naver_usable_responses':len(rows),'live_calls':0,'export_created':False})); return 0
++            print(json.dumps(run_recovery(project,company,args.naver_recovery))); return 0
++        except d.Stop as exc:
++            safe={'RECOVERY_PRIOR_MISMATCH','PRIVATE_STORAGE_CONFIRMATION_REQUIRED','RECOVERY_NOT_AUTHORIZED',
++                  'INVALID_INDEX','RAW_CHANGED','UNEXPECTED_RAW_FILES','RESPONSE_STATE_MISMATCH',
++                  'INVALID_ENVELOPE','INVALID_PILOT_INDEX','PILOT_APPROVED_COUNTS_MISMATCH',
++                  'PILOT_ELIGIBILITY_MISMATCH','PILOT_SCOPE_MISMATCH','PILOT_DUPLICATE_RECORDS',
++                  'WINDOWS_PATH_HANDLE_UNVERIFIED','WINDOWS_ACL_UNVERIFIED','WINDOWS_PRIVATE_ACL_UNVERIFIED',
++                  'LIVE_WINDOWS_ONLY','DEPENDENCY_UNVERIFIED','UNSAFE_PATH'}
++            print(json.dumps({'status':'BLOCKED','reason':str(exc) if str(exc) in safe else 'RECOVERY_LOCAL_OPERATION_FAILED','export_created':False})); return 2
++        except (Exception,KeyboardInterrupt):
++            print(json.dumps({'status':'BLOCKED','reason':'RECOVERY_LOCAL_OPERATION_FAILED','export_created':False})); return 2
+     if args.plan:
+         print(json.dumps({'status':'FOLLOWUP_PLAN_ONLY','enabled':FOLLOWUP_ENABLED,'limits':BUDGETS,'calls_per_channel':LIMIT,'routes':GROUPS,'live_calls':0,'export_enabled':False})); return 0
+     if args.collect_followup and not (FOLLOWUP_ENABLED and args.qa04_reviewed and args.allow_live_read and args.confirm_private_storage and args.confirm_same_account):

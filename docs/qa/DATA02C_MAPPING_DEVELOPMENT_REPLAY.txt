@@ -1,0 +1,93 @@
+Python 3.13.5 (main, Jul 15 2026, 20:25:40) [GCC 14.2.0]
+Audit code matches: 88/88
+Manifest checks: {'scripts/data02_mapping_probe.py': True, 'tests/unit/test_data02_mapping_probe.py': True, 'scripts/prepare_data02.py': True, 'scripts/data02_followup.py': True, 'scripts/data02_structure_probe.py': True, 'scripts/data02_business_probe.py': True}
+Command: python -B audit/test_mapping_independent.py
+Returncode: 1
+Spreadsheet runtime warmup failed during python startup
+Traceback (most recent call last):
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/patches/warm_spreadsheet_runtime_on_startup.py", line 26, in warm_spreadsheet_runtime_on_startup
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/spreadsheet_warmup.py", line 785, in warm_spreadsheet_runtime
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/spreadsheet_warmup.py", line 718, in _warm_feature_flows
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/spreadsheet_warmup.py", line 509, in _warm_drawing_and_image_flows
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/generated/interface/models.py", line 32861, in bring_to_front
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/rpc/remote.py", line 764, in __call__
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/rpc/client.py", line 175, in call
+artifact_tool.rpc.client.RemoteError: Element ordering requires an owning element collection.
+test_M01_memory_sqlite_read_only_and_fixed_fields (__main__.MappingIndependent.test_M01_memory_sqlite_read_only_and_fixed_fields) ... ok
+test_M02_sidecars_links_and_corrupt_db_fail_closed (__main__.MappingIndependent.test_M02_sidecars_links_and_corrupt_db_fail_closed) ... ok
+test_M03_csv_exact_codes_bom_cp949_and_malformed (__main__.MappingIndependent.test_M03_csv_exact_codes_bom_cp949_and_malformed) ... ok
+test_M04_xlsx_declared_dimension_must_not_silently_drop_rows (__main__.MappingIndependent.test_M04_xlsx_declared_dimension_must_not_silently_drop_rows) ... FAIL
+test_M05_second_header_must_not_be_treated_as_data (__main__.MappingIndependent.test_M05_second_header_must_not_be_treated_as_data) ... FAIL
+test_M06_observed_detail_missing_option_not_uncollected_detail (__main__.MappingIndependent.test_M06_observed_detail_missing_option_not_uncollected_detail) ... FAIL
+test_M07_group_observed_member_or_signature_missing_not_uncollected_group (__main__.MappingIndependent.test_M07_group_observed_member_or_signature_missing_not_uncollected_group) ... 
+  test_M07_group_observed_member_or_signature_missing_not_uncollected_group (__main__.MappingIndependent.test_M07_group_observed_member_or_signature_missing_not_uncollected_group) [member] ... FAIL
+  test_M07_group_observed_member_or_signature_missing_not_uncollected_group (__main__.MappingIndependent.test_M07_group_observed_member_or_signature_missing_not_uncollected_group) [signature] ... FAIL
+test_M08_contextual_option_conflict_and_group_signature_order (__main__.MappingIndependent.test_M08_contextual_option_conflict_and_group_signature_order) ... ok
+test_M09_exact_db_codes_and_candidate_not_operational_rule (__main__.MappingIndependent.test_M09_exact_db_codes_and_candidate_not_operational_rule) ... ok
+test_M10_full_snapshot_and_cli_aggregate_no_mutation (__main__.MappingIndependent.test_M10_full_snapshot_and_cli_aggregate_no_mutation) ... ok
+test_M11_mapping_snapshot_index_interleave_blocked (__main__.MappingIndependent.test_M11_mapping_snapshot_index_interleave_blocked) ... ok
+test_M12_cli_lock_and_error_only_fixed_output (__main__.MappingIndependent.test_M12_cli_lock_and_error_only_fixed_output) ... ok
+test_M13_shared_sku_multiple_contexts_must_be_observable (__main__.MappingIndependent.test_M13_shared_sku_multiple_contexts_must_be_observable) ... FAIL
+test_M14_code_hash_plan_and_no_runtime_file_access (__main__.MappingIndependent.test_M14_code_hash_plan_and_no_runtime_file_access) ... ok
+test_M15_memory_query_only_effective_and_no_database_filename (__main__.MappingIndependent.test_M15_memory_query_only_effective_and_no_database_filename) ... ok
+test_M16_workbook_multiple_sheets_formula_and_numeric_precision (__main__.MappingIndependent.test_M16_workbook_multiple_sheets_formula_and_numeric_precision) ... ok
+test_M17_channel_detail_requires_unique_list_and_matching_origin (__main__.MappingIndependent.test_M17_channel_detail_requires_unique_list_and_matching_origin) ... ok
+
+======================================================================
+FAIL: test_M04_xlsx_declared_dimension_must_not_silently_drop_rows (__main__.MappingIndependent.test_M04_xlsx_declared_dimension_must_not_silently_drop_rows)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/mapping_review_cighpd65/audit/test_mapping_independent.py", line 81, in test_M04_xlsx_declared_dimension_must_not_silently_drop_rows
+    self.assertTrue(state!='PARSED' or rows==[('21','22','A',None),('21','23','001',None)],(state,len(rows)))
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : ('PARSED', 1)
+
+======================================================================
+FAIL: test_M05_second_header_must_not_be_treated_as_data (__main__.MappingIndependent.test_M05_second_header_must_not_be_treated_as_data)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/mapping_review_cighpd65/audit/test_mapping_independent.py", line 86, in test_M05_second_header_must_not_be_treated_as_data
+    self.assertNotEqual(state,'PARSED',(state,rows))
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'PARSED' == 'PARSED' : ('PARSED', [('10', None, 'A', None), (None, None, '상품번호', None), ('1', None, '11', None)])
+
+======================================================================
+FAIL: test_M06_observed_detail_missing_option_not_uncollected_detail (__main__.MappingIndependent.test_M06_observed_detail_missing_option_not_uncollected_detail)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/mapping_review_cighpd65/audit/test_mapping_independent.py", line 91, in test_M06_observed_detail_missing_option_not_uncollected_detail
+    self.assertNotEqual(observed,no_detail,'observed product detail with different option must be distinguishable from uncollected detail')
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'DETAIL_NOT_OBSERVED': 1} == {'DETAIL_NOT_OBSERVED': 1} : observed product detail with different option must be distinguishable from uncollected detail
+
+======================================================================
+FAIL: test_M07_group_observed_member_or_signature_missing_not_uncollected_group (__main__.MappingIndependent.test_M07_group_observed_member_or_signature_missing_not_uncollected_group) [member]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/mapping_review_cighpd65/audit/test_mapping_independent.py", line 96, in test_M07_group_observed_member_or_signature_missing_not_uncollected_group
+    with self.subTest('member'):self.assertNotEqual(member['naver_order_group_context'],missing['naver_order_group_context'])
+                                ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'DETAIL_NOT_OBSERVED': 1} == {'DETAIL_NOT_OBSERVED': 1}
+
+======================================================================
+FAIL: test_M07_group_observed_member_or_signature_missing_not_uncollected_group (__main__.MappingIndependent.test_M07_group_observed_member_or_signature_missing_not_uncollected_group) [signature]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/mapping_review_cighpd65/audit/test_mapping_independent.py", line 97, in test_M07_group_observed_member_or_signature_missing_not_uncollected_group
+    with self.subTest('signature'):self.assertNotEqual(wrongsig['naver_order_group_option_context'],missing['naver_order_group_option_context'])
+                                   ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'DETAIL_NOT_OBSERVED': 1} == {'DETAIL_NOT_OBSERVED': 1}
+
+======================================================================
+FAIL: test_M13_shared_sku_multiple_contexts_must_be_observable (__main__.MappingIndependent.test_M13_shared_sku_multiple_contexts_must_be_observable)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/mapping_review_cighpd65/audit/test_mapping_independent.py", line 146, in test_M13_shared_sku_multiple_contexts_must_be_observable
+    self.assertNotEqual(a,z,'shared seller code across two option contexts indistinguishable from distinct codes')
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'status': 'DATA02_MAPPING_PROBE_OK', 'master': {'rows': 4, 'invalid_code_rows': 0, 'duplicate_code_groups': 0, 'inactive_rows': 1, 'invalid_packing_or_status_rows': 1, 'active_full_box_conflict_groups': 0, 'active_shipping_type_conflict_groups': 0}, 'order_context_samples': {'coupang': 2, 'naver': 0}, 'candidate_comparisons': {'coupang_order_master': {'ACTIVE_VALID': 2}, 'coupang_order_product_context': {'EXACT_MATCH': 2}, 'coupang_catalog_master': {'ACTIVE_VALID': 2}, 'naver_order_product_code_master': {}, 'naver_order_option_code_master': {}, 'naver_order_list_context': {}, 'naver_order_origin_context': {}, 'naver_order_option_context': {}, 'naver_order_group_context': {}, 'naver_order_group_option_context': {}, 'naver_list_catalog_master': {}, 'naver_detail_catalog_master': {}, 'naver_option_catalog_master': {}, 'naver_group_catalog_master': {}}, 'detail_context_unverified': {'c_product': 0, 'n_origin': 0, 'n_channel': 0, 'n_group': 0}, 'tabular': {'coupang_price': {'status': 'FILE_MISSING', 'parsed_rows': 0, 'unresolved_multivalue_or_formula_rows': 0, 'unidentified_rows': 0, 'conflicting_identity_groups': 0, 'duplicate_identity_code_rows': 0, 'master_code': {}, 'api_context': {}, 'option_code_master': {}, 'option_id_code_candidate': {}}, 'coupang_detail': {'status': 'FILE_MISSING', 'parsed_rows': 0, 'unresolved_multivalue_or_formula_rows': 0, 'unidentified_rows': 0, 'conflicting_identity_groups': 0, 'duplicate_identity_code_rows': 0, 'master_code': {}, 'api_context': {}, 'option_code_master': {}, 'option_id_code_candidate': {}}, 'naver_list': {'status': 'FILE_MISSING', 'parsed_rows': 0, 'unresolved_multivalue_or_formula_rows': 0, 'unidentified_rows': 0, 'conflicting_identity_groups': 0, 'duplicate_identity_code_rows': 0, 'master_code': {}, 'api_context': {}, 'option_code_master': {}, 'option_id_code_candidate': {}}, 'naver_template': {'status': 'FILE_MISSING', 'parsed_rows': 0, 'unresolved_multivalue_or_formula_rows': 0, 'unidentified_rows': 0, 'conflicting_identity_groups': 0, 'duplicate_identity_code_rows': 0, 'master_code': {}, 'api_context': {}, 'option_code_master': {}, 'option_id_code_candidate': {}}}, 'saved_response_files_verified': 126, 'eligible_api_responses': 118, 'mapping_finalized': False, 'live_calls': 0, 'db_writes': 0, 'export_created': False, 'report_written': False} == {'status': 'DATA02_MAPPING_PROBE_OK', 'master': {'rows': 4, 'invalid_code_rows': 0, 'duplicate_code_groups': 0, 'inactive_rows': 1, 'invalid_packing_or_status_rows': 1, 'active_full_box_conflict_groups': 0, 'active_shipping_type_conflict_groups': 0}, 'order_context_samples': {'coupang': 2, 'naver': 0}, 'candidate_comparisons': {'coupang_order_master': {'ACTIVE_VALID': 2}, 'coupang_order_product_context': {'EXACT_MATCH': 2}, 'coupang_catalog_master': {'ACTIVE_VALID': 2}, 'naver_order_product_code_master': {}, 'naver_order_option_code_master': {}, 'naver_order_list_context': {}, 'naver_order_origin_context': {}, 'naver_order_option_context': {}, 'naver_order_group_context': {}, 'naver_order_group_option_context': {}, 'naver_list_catalog_master': {}, 'naver_detail_catalog_master': {}, 'naver_option_catalog_master': {}, 'naver_group_catalog_master': {}}, 'detail_context_unverified': {'c_product': 0, 'n_origin': 0, 'n_channel': 0, 'n_group': 0}, 'tabular': {'coupang_price': {'status': 'FILE_MISSING', 'parsed_rows': 0, 'unresolved_multivalue_or_formula_rows': 0, 'unidentified_rows': 0, 'conflicting_identity_groups': 0, 'duplicate_identity_code_rows': 0, 'master_code': {}, 'api_context': {}, 'option_code_master': {}, 'option_id_code_candidate': {}}, 'coupang_detail': {'status': 'FILE_MISSING', 'parsed_rows': 0, 'unresolved_multivalue_or_formula_rows': 0, 'unidentified_rows': 0, 'conflicting_identity_groups': 0, 'duplicate_identity_code_rows': 0, 'master_code': {}, 'api_context': {}, 'option_code_master': {}, 'option_id_code_candidate': {}}, 'naver_list': {'status': 'FILE_MISSING', 'parsed_rows': 0, 'unresolved_multivalue_or_formula_rows': 0, 'unidentified_rows': 0, 'conflicting_identity_groups': 0, 'duplicate_identity_code_rows': 0, 'master_code': {}, 'api_context': {}, 'option_code_master': {}, 'option_id_code_candidate': {}}, 'naver_template': {'status': 'FILE_MISSING', 'parsed_rows': 0, 'unresolved_multivalue_or_formula_rows': 0, 'unidentified_rows': 0, 'conflicting_identity_groups': 0, 'duplicate_identity_code_rows': 0, 'master_code': {}, 'api_context': {}, 'option_code_master': {}, 'option_id_code_candidate': {}}}, 'saved_response_files_verified': 126, 'eligible_api_responses': 118, 'mapping_finalized': False, 'live_calls': 0, 'db_writes': 0, 'export_created': False, 'report_written': False} : shared seller code across two option contexts indistinguishable from distinct codes
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.933s
+
+FAILED (failures=6)

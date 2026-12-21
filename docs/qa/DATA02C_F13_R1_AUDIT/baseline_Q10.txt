@@ -1,0 +1,15 @@
+test_Q10_index_changed_between_validation_and_consumption (test_business_independent.BusinessIndependent.test_Q10_index_changed_between_validation_and_consumption) ... FAIL
+
+======================================================================
+FAIL: test_Q10_index_changed_between_validation_and_consumption (test_business_independent.BusinessIndependent.test_Q10_index_changed_between_validation_and_consumption)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/f13/test_business_independent.py", line 130, in test_Q10_index_changed_between_validation_and_consumption
+    with self.assertRaises(d.Stop): b.inspect(company)
+         ~~~~~~~~~~~~~~~~~^^^^^^^^
+AssertionError: Stop not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.443s
+
+FAILED (failures=1)

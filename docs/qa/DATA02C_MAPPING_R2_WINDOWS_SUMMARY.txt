@@ -1,0 +1,14 @@
+# DATA-02C Mapping R2 Windows 자체 검증 기록
+기준일: 2026-12-02. 증거: 사용자 제출 Windows CMD 출력(전체 verbose 로그 및 PC Git 상태 미확인).
+
+해시 검사: python -B -X utf8 docs\qa\data02_mapping_r2_hash_check.py
+{"status": "DATA02_MAPPING_R2_HASH_OK", "candidate_files": 4, "dependency_files": 4, "core_modules": 17, "live_calls": 0, "db_writes": 0, "export_created": false}
+
+매핑 시험: R2 안내의 Windows 매핑 시험 결과(사용자가 명령행 자체는 제출하지 않음).
+Ran 32 tests in 28.834s
+OK
+
+계획: python -B -X utf8 scripts\data02_mapping_probe.py --plan
+{"status": "DATA02_MAPPING_PLAN_ONLY", "enabled": false, "api_responses": 126, "tabular_inputs": 4, "live_calls": 0, "db_writes": 0, "export_created": false, "report_written": false}
+
+개발 측 문서 갱신: 재다운로드 ZIP CRC 및 보유 ZIP들에서 R2 manifest 25개 파일의 일치하는 소스 사본 확인(후보4/의존4/CORE17). 이는 전체 프로젝트 또는 PC Git 상태의 확인이 아니다. 이번 추가 시험, 실제 자료 읽기, API 호출, DB 쓰기 없음. 제품·시험·manifest 변경 없음. F17 독립 재검증 대기. 실제 자료 읽기 잠금 유지. 사용자 PC 문서 반영 미확인.

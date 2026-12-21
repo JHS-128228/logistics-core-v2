@@ -1,0 +1,151 @@
+test_A01_locked_cli_no_credential_access (__main__.Independent.test_A01_locked_cli_no_credential_access) ... ok
+test_A02_route_restrictions (__main__.Independent.test_A02_route_restrictions) ... ok
+test_A03_raw_bytes_reuse_and_zip_entries (__main__.Independent.test_A03_raw_bytes_reuse_and_zip_entries) ... ok
+test_A04_unknown_secret_fields_fail_closed (__main__.Independent.test_A04_unknown_secret_fields_fail_closed) ... ok
+test_A05_known_word_as_dynamic_key_must_not_export (__main__.Independent.test_A05_known_word_as_dynamic_key_must_not_export) ... FAIL
+test_A06_official_claim_object_export (__main__.Independent.test_A06_official_claim_object_export) ... ERROR
+test_A07_wrong_envelope_is_not_success (__main__.Independent.test_A07_wrong_envelope_is_not_success) ... FAIL
+test_A08_replay_checks_envelope_again (__main__.Independent.test_A08_replay_checks_envelope_again) ... FAIL
+test_A09_request_context_for_collection_provenance (__main__.Independent.test_A09_request_context_for_collection_provenance) ... FAIL
+test_A10_rate_limit_stops_channel_sweep (__main__.Independent.test_A10_rate_limit_stops_channel_sweep) ... FAIL
+test_A11_positive_numeric_private_collision (__main__.Independent.test_A11_positive_numeric_private_collision) ... FAIL
+test_A12_raw_nonobject_valid_json_retained_privately (__main__.Independent.test_A12_raw_nonobject_valid_json_retained_privately) ... FAIL
+test_A13_id_relation_for_official_naver_order_fields (__main__.Independent.test_A13_id_relation_for_official_naver_order_fields) ... ok
+test_A14_path_symlink_refused (__main__.Independent.test_A14_path_symlink_refused) ... ok
+test_A15_business_failure_and_http_error_not_success (__main__.Independent.test_A15_business_failure_and_http_error_not_success) ... ok
+test_A16_no_misleading_alias_for_non_order_context (__main__.Independent.test_A16_no_misleading_alias_for_non_order_context) ... FAIL
+test_A17_path_swap_between_check_and_write (__main__.Independent.test_A17_path_swap_between_check_and_write) ... FAIL
+test_A18_index_counter_consistency (__main__.Independent.test_A18_index_counter_consistency) ... FAIL
+test_A19_valid_published_status_retained (__main__.Independent.test_A19_valid_published_status_retained) ... FAIL
+test_A20_no_reacquisition_after_naver_auth_failure (__main__.Independent.test_A20_no_reacquisition_after_naver_auth_failure) ... FAIL
+
+======================================================================
+ERROR: test_A06_official_claim_object_export (__main__.Independent.test_A06_official_claim_object_export)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/QA04/test_qa04_independent.py", line 75, in test_A06_official_claim_object_export
+    out=self.export()
+  File "/mnt/data/QA04/test_qa04_independent.py", line 33, in export
+    result=m.export_run(self.company,self.project,self.run)
+  File "/tmp/qa04_fyuxqigd/scripts/prepare_data02.py", line 634, in export_run
+    raise Stop('UNCLASSIFIED_FIELDS_LOCAL_REVIEW_REQUIRED')
+qa04_candidate.Stop: UNCLASSIFIED_FIELDS_LOCAL_REVIEW_REQUIRED
+
+======================================================================
+FAIL: test_A05_known_word_as_dynamic_key_must_not_export (__main__.Independent.test_A05_known_word_as_dynamic_key_must_not_export)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/QA04/test_qa04_independent.py", line 71, in test_A05_known_word_as_dynamic_key_must_not_export
+    with self.assertRaises(m.Stop): self.export()
+         ~~~~~~~~~~~~~~~~~^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_A07_wrong_envelope_is_not_success (__main__.Independent.test_A07_wrong_envelope_is_not_success)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/QA04/test_qa04_independent.py", line 81, in test_A07_wrong_envelope_is_not_success
+    self.assertEqual(coll.events[0]["result"],"UNEXPECTED_ENVELOPE")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'RECEIVED' != 'UNEXPECTED_ENVELOPE'
+- RECEIVED
++ UNEXPECTED_ENVELOPE
+
+
+======================================================================
+FAIL: test_A08_replay_checks_envelope_again (__main__.Independent.test_A08_replay_checks_envelope_again)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/QA04/test_qa04_independent.py", line 84, in test_A08_replay_checks_envelope_again
+    with self.assertRaises(m.Stop): self.export()
+         ~~~~~~~~~~~~~~~~~^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_A09_request_context_for_collection_provenance (__main__.Independent.test_A09_request_context_for_collection_provenance)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/QA04/test_qa04_independent.py", line 91, in test_A09_request_context_for_collection_provenance
+    self.assertIn(params,coll.events[0].values())
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'createdAtFrom': '2026-11-25+09:00', 'createdAtTo': '2026-12-01+09:00', 'status': 'ACCEPT', 'maxPerPage': 50, 'nextToken': 'SYNTH_CURSOR'} not found in dict_values(['c_daily', 'EMPTY', 'ACCEPT', '001_c_daily.json', 'a00f837c54f848672ec06062b7173ff679699757808894181381b3ae6005685f'])
+
+======================================================================
+FAIL: test_A10_rate_limit_stops_channel_sweep (__main__.Independent.test_A10_rate_limit_stops_channel_sweep)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/QA04/test_qa04_independent.py", line 100, in test_A10_rate_limit_stops_channel_sweep
+    self.assertEqual(len(calls),1,"rate limit should halt or defer this sample sweep")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 20 != 1 : rate limit should halt or defer this sample sweep
+
+======================================================================
+FAIL: test_A11_positive_numeric_private_collision (__main__.Independent.test_A11_positive_numeric_private_collision)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/QA04/test_qa04_independent.py", line 108, in test_A11_positive_numeric_private_collision
+    self.assertNotEqual(out["coupang/c_daily/001.json"]["response"]["data"][0]["quantity"],7)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 7 == 7
+
+======================================================================
+FAIL: test_A12_raw_nonobject_valid_json_retained_privately (__main__.Independent.test_A12_raw_nonobject_valid_json_retained_privately)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/QA04/test_qa04_independent.py", line 113, in test_A12_raw_nonobject_valid_json_retained_privately
+    self.assertTrue(any(p.suffix==".json" for p in self.folders["naver"].iterdir()))
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_A16_no_misleading_alias_for_non_order_context (__main__.Independent.test_A16_no_misleading_alias_for_non_order_context)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/QA04/test_qa04_independent.py", line 137, in test_A16_no_misleading_alias_for_non_order_context
+    with self.assertRaises(m.Stop): self.export()
+         ~~~~~~~~~~~~~~~~~^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_A17_path_swap_between_check_and_write (__main__.Independent.test_A17_path_swap_between_check_and_write)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/QA04/test_qa04_independent.py", line 152, in test_A17_path_swap_between_check_and_write
+    self.assertFalse((outside/"sample.json").exists())
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_A18_index_counter_consistency (__main__.Independent.test_A18_index_counter_consistency)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/QA04/test_qa04_independent.py", line 157, in test_A18_index_counter_consistency
+    with self.assertRaises(m.Stop): self.export()
+         ~~~~~~~~~~~~~~~~~^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_A19_valid_published_status_retained (__main__.Independent.test_A19_valid_published_status_retained)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/QA04/test_qa04_independent.py", line 162, in test_A19_valid_published_status_retained
+    self.assertEqual(transformed["lastChangedType"],"CLAIM_REQUESTED")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'TEST_873721109000' != 'CLAIM_REQUESTED'
+- TEST_873721109000
++ CLAIM_REQUESTED
+
+
+======================================================================
+FAIL: test_A20_no_reacquisition_after_naver_auth_failure (__main__.Independent.test_A20_no_reacquisition_after_naver_auth_failure)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/QA04/test_qa04_independent.py", line 172, in test_A20_no_reacquisition_after_naver_auth_failure
+    self.assertTrue((self.folders["naver"]/"index.json").exists())
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.108s
+
+FAILED (failures=12, errors=1)

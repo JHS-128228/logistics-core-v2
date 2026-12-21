@@ -1,0 +1,10 @@
+2026-12-01 DATA-02 Windows 사용자 제출 발췌 (전체 로그 아님)
+실행 결과:
+Ran 49 tests in 6.331s
+
+OK
+
+python -X utf8 scripts\prepare_data02.py --plan
+{"status": "PLAN_ONLY", "routes": ["c_daily", "c_minute", "c_shipment", "c_order", "c_history", "c_returns", "c_return", "c_withdraw", "c_exchange", "c_products", "c_product", "c_partial", "c_withdraw_ids", "c_summary", "n_conditional", "n_changed", "n_order_ids", "n_details", "n_products", "n_origin", "n_channel", "n_group", "n_bundle", "n_guides", "n_standard", "n_carriers"], "excluded_or_pending": {"c_inventory": "OUT_OF_SCOPE_PRICE_STOCK", "c_product_time_frame": "OUT_OF_SCOPE_DUPLICATE_PRODUCT_LIST", "c_outbound": "PENDING_ADDRESS_SCOPE", "c_return_centers": "PENDING_ADDRESS_SCOPE", "c_return_center": "PENDING_ADDRESS_SCOPE", "n_bundle_list": "SIDE_EFFECT_EXCLUDED", "n_hope_list": "PENDING_SERVICE_SCOPE", "n_hope_detail": "PENDING_SERVICE_SCOPE", "n_seller_logistics": "OUT_OF_SCOPE_SPECIAL_SERVICE"}, "limits": {"calls_per_channel": 600, "product_pages": 20, "product_details_per_type": 100, "order_pages_per_state": 3}, "live_calls": 0}
+
+개발 측 확인: 배포 후보 ZIP 내부 manifest 2/2 해시 일치. 임시 디렉터리에서 후보 스크립트 --plan 직접 실행(실제 API 호출 없음), 종료코드 0, 사용자 제출 plan과 동일. 사용자 PC 파일 해시, Python 버전, 개별 테스트 및 전체 로그, Git, Windows 경로 권한과 실제 API는 미확인. 이번 문서 작업에서 시험 재실행 없음. 사용자 로컬 경로는 제외하고 출력만 보존.

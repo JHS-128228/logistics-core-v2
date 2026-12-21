@@ -1,0 +1,15 @@
+test_C01_rejection_and_budget_coexist (__main__.IndependentR2.test_C01_rejection_and_budget_coexist) ... ok
+test_C02_rejected_intent_mismatch (__main__.IndependentR2.test_C02_rejected_intent_mismatch) ... ok
+test_C03_rejected_orphan_response (__main__.IndependentR2.test_C03_rejected_orphan_response) ... ok
+test_C04_invalid_attempt_counter (__main__.IndependentR2.test_C04_invalid_attempt_counter) ... ok
+test_C05_real_auth_path_and_run_entry_pilot (__main__.IndependentR2.test_C05_real_auth_path_and_run_entry_pilot) ... ok
+test_C06_rate_limit_on_last_budget_slot (__main__.IndependentR2.test_C06_rate_limit_on_last_budget_slot) ... ok
+test_C07_symlink_swap_blocked (__main__.IndependentR2.test_C07_symlink_swap_blocked) ... ok
+test_C08_regular_parent_replacement_read_blocked (__main__.IndependentR2.test_C08_regular_parent_replacement_read_blocked) ... ok
+test_C09_local_review_destination_private_gate (__main__.IndependentR2.test_C09_local_review_destination_private_gate) ... ok
+test_C10_preflight_block_before_credentials (__main__.IndependentR2.test_C10_preflight_block_before_credentials) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.244s
+
+OK

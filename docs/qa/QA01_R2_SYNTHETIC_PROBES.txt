@@ -1,0 +1,31 @@
+{
+  "environment": "synthetic temporary LIVE-shaped tree, Linux; probe functions only",
+  "raw": [
+    {
+      "channel": "naver",
+      "stored": true,
+      "collision_blocked": true,
+      "retry_verified": true,
+      "cleanup": true,
+      "path_utf16_units": 112
+    },
+    {
+      "channel": "coupang",
+      "stored": true,
+      "collision_blocked": true,
+      "retry_verified": true,
+      "cleanup": true,
+      "path_utf16_units": 114
+    }
+  ],
+  "log": {
+    "work_view": true,
+    "raw_reference": true,
+    "collision_blocked": true,
+    "retry_verified": true,
+    "sequence_verified": true,
+    "path_utf16_units": 92,
+    "uncertain_append_blocked": true,
+    "cleanup": true
+  }
+}

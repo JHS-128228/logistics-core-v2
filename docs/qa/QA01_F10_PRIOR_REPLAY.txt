@@ -1,0 +1,66 @@
+.....F.........F..F..................F
+======================================================================
+FAIL: test_F06_different_suffix_concurrent (__main__.FileQA.test_F06_different_suffix_concurrent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qa01f10_C8HILs/test_qa01_independent.py", line 191, in test_F06_different_suffix_concurrent
+    self.assertEqual((sum(r.success for r in results),len(list(self.base.rglob('REQ004-A01.*')))),(1,1))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (2, 2) != (1, 1)
+
+First differing element 0:
+2
+1
+
+- (2, 2)
++ (1, 1)
+
+======================================================================
+FAIL: test_F16_log_duplicate_record (__main__.FileQA.test_F16_log_duplicate_record)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qa01f10_C8HILs/test_qa01_independent.py", line 236, in test_F16_log_duplicate_record
+    log.record_attempt(r.attempts[0]); self.assertEqual(len(self.rows(log)),1)
+                                       ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 1
+
+======================================================================
+FAIL: test_F19_directory_swap_publish (__main__.FileQA.test_F19_directory_swap_publish)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qa01f10_C8HILs/test_qa01_independent.py", line 257, in test_F19_directory_swap_publish
+    self.assertEqual((r.success,list(outside.glob('*.json'))),(False,[]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (True, [PosixPath('/tmp/tmpkob8x8bl/relocated/REQ004-A01.json')]) != (False, [])
+
+First differing element 0:
+True
+False
+
+- (True, [PosixPath('/tmp/tmpkob8x8bl/relocated/REQ004-A01.json')])
++ (False, [])
+
+======================================================================
+FAIL: test_R14_cross_thread_nested_retry (__main__.RetryQA.test_R14_cross_thread_nested_retry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qa01f10_C8HILs/test_qa01_independent.py", line 113, in test_R14_cross_thread_nested_retry
+    self.assertEqual((r.status,seen),(S.SUCCEEDED,[S.BLOCKED]))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (<Status.SUCCEEDED: 'SUCCEEDED'>, [1, <Status.SUCCEEDED: 'SUCCEEDED'>]) != (<Status.SUCCEEDED: 'SUCCEEDED'>, [<Status.BLOCKED: 'BLOCKED'>])
+
+First differing element 1:
+[1, <Status.SUCCEEDED: 'SUCCEEDED'>]
+[<Status.BLOCKED: 'BLOCKED'>]
+
+- (<Status.SUCCEEDED: 'SUCCEEDED'>, [1, <Status.SUCCEEDED: 'SUCCEEDED'>])
+?                                    ---        ^^ ^^^^     ^^ ^^^^
+
++ (<Status.SUCCEEDED: 'SUCCEEDED'>, [<Status.BLOCKED: 'BLOCKED'>])
+?                                            ^^^ ^     ^^^ ^
+
+
+----------------------------------------------------------------------
+Ran 38 tests in 0.078s
+
+FAILED (failures=4)

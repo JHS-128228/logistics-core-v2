@@ -1,0 +1,24 @@
+test_atomic_changes_and_noop (test_core_backup.BackupTests.test_atomic_changes_and_noop) ... ok
+test_backup_unchanged_after_later_source_commit (test_core_backup.BackupTests.test_backup_unchanged_after_later_source_commit) ... ok
+test_concurrent_reader_snapshot (test_core_backup.BackupTests.test_concurrent_reader_snapshot) ... ok
+test_corrupt_file_blocks_restore_and_delete (test_core_backup.BackupTests.test_corrupt_file_blocks_restore_and_delete) ... ok
+test_destination_open_failure_preserves_copy_only (test_core_backup.BackupTests.test_destination_open_failure_preserves_copy_only) ... ok
+test_empty_initialized_db (test_core_backup.BackupTests.test_empty_initialized_db) ... ok
+test_failed_restore_generation_update_preserves_backup (test_core_backup.BackupTests.test_failed_restore_generation_update_preserves_backup) ... ok
+test_manifest_mutation_blocks_restore_and_delete (test_core_backup.BackupTests.test_manifest_mutation_blocks_restore_and_delete) ... ok
+test_manifest_write_failure_preserves_copy_source_unchanged (test_core_backup.BackupTests.test_manifest_write_failure_preserves_copy_source_unchanged) ... ok
+test_other_thread_blocked (test_core_backup.BackupTests.test_other_thread_blocked) ... ok
+test_pending_and_unknown_source_refused_before_destination_creation (test_core_backup.BackupTests.test_pending_and_unknown_source_refused_before_destination_creation) ... ok
+test_real_snapshot_connections_closed_and_delete (test_core_backup.BackupTests.test_real_snapshot_connections_closed_and_delete) ... ok
+test_repeat_restore_new_identity (test_core_backup.BackupTests.test_repeat_restore_new_identity) ... ok
+test_restore_candidate_contains_exact_old_rows (test_core_backup.BackupTests.test_restore_candidate_contains_exact_old_rows) ... ok
+test_source_close_failure_preserves_both (test_core_backup.BackupTests.test_source_close_failure_preserves_both) ... ok
+test_target_close_failure_preserves_both (test_core_backup.BackupTests.test_target_close_failure_preserves_both) ... ok
+test_unexpected_sidecar_blocks_backup_access (test_core_backup.BackupTests.test_unexpected_sidecar_blocks_backup_access) ... ok
+test_writer_lock_safe_failure_no_partial_publication (test_core_backup.BackupTests.test_writer_lock_safe_failure_no_partial_publication) ... ok
+test_wrong_source_type_and_uninitialized (test_core_backup.BackupTests.test_wrong_source_type_and_uninitialized) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.389s
+
+OK

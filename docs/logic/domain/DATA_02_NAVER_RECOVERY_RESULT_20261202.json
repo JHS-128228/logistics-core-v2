@@ -1,0 +1,64 @@
+{
+  "source": "user_reported_terminal_output_and_prior_confirmed_counts",
+  "date": "2026-12-02",
+  "run": "a9eb933f4dfa499bb8f378782b1125e4",
+  "recovery": {
+    "calls": 52,
+    "auth_calls": 1,
+    "coupang_calls": 0,
+    "saved_response_files": 51,
+    "received": 46,
+    "unexpected_envelope": 5,
+    "stop_reason": "BUDGET_EXHAUSTED",
+    "routes": {
+      "n_products": {
+        "RECEIVED": 1
+      },
+      "n_origin": {
+        "RECEIVED": 16,
+        "LIMIT_REACHED": 1
+      },
+      "n_channel": {
+        "RECEIVED": 15,
+        "LIMIT_REACHED": 1
+      },
+      "n_group": {
+        "RECEIVED": 8,
+        "LIMIT_REACHED": 1
+      },
+      "n_bundle": {
+        "CHANNEL_STOPPED": 1
+      },
+      "n_guides": {
+        "RECEIVED": 5,
+        "LIMIT_REACHED": 1
+      },
+      "n_standard": {
+        "UNEXPECTED_ENVELOPE": 5,
+        "LIMIT_REACHED": 1
+      },
+      "n_carriers": {
+        "RECEIVED": 1
+      }
+    }
+  },
+  "cumulative": {
+    "calls": 133,
+    "auth_calls": 2,
+    "saved_response_files": 126,
+    "coupang_files": 64,
+    "naver_files": 62,
+    "normal_or_empty": 118,
+    "unexpected_envelope": 8,
+    "normal_or_empty_api_types": 23,
+    "raw_api_types": 25,
+    "scope_api_types": 26,
+    "missing_api_types": [
+      "n_bundle"
+    ]
+  },
+  "activation_check_output_submitted": false,
+  "direct_raw_verification_performed": false,
+  "additional_live_calls_authorized": false,
+  "export_created": false
+}

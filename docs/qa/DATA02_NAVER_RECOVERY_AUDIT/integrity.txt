@@ -1,0 +1,12 @@
+changed ['docs/PROJECT_STATUS.md', 'scripts/data02_followup.py']
+added 37 deleted set()
+CORE 17
+manifest 14 True
+previous activation unchanged 12 13
+old lock line [b'FOLLOWUP_ENABLED = False']
+reconstructed activated f086985bd1ce7be8912b6bd7cd533da39938e3e26896d4a5ea3558834d0f98d6 manifest match True
+diff match True
+all tests previously unchanged True
+zip CRC None
+zip sha d5db89c34b10d930401fb2d95e9ff7c46cbdf5f1fca7f0aac4c0451f7be34bab
+post-test unchanged 484 / 484 bad []

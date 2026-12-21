@@ -1,0 +1,36 @@
+test_B01_zero_budget_no_io (test_qa01_r2_independent.IndependentR2.test_B01_zero_budget_no_io) ... ok
+test_B02_clock_invalid_before_io (test_qa01_r2_independent.IndependentR2.test_B02_clock_invalid_before_io) ... ok
+test_B03_different_failures_after_retry (test_qa01_r2_independent.IndependentR2.test_B03_different_failures_after_retry) ... ok
+test_B04_cancel_after_two_failures (test_qa01_r2_independent.IndependentR2.test_B04_cancel_after_two_failures) ... ok
+test_B05_recovered_then_record_failure (test_qa01_r2_independent.IndependentR2.test_B05_recovered_then_record_failure) ... ok
+test_B06_uncertain_after_transient_and_record_failure (test_qa01_r2_independent.IndependentR2.test_B06_uncertain_after_transient_and_record_failure) ... ok
+test_B07_uncertain_with_cleanup_failure (test_qa01_r2_independent.IndependentR2.test_B07_uncertain_with_cleanup_failure) ... ok
+test_B08_success_cleanup_warning_separate (test_qa01_r2_independent.IndependentR2.test_B08_success_cleanup_warning_separate) ... ok
+test_B09_legacy_projection_no_fabricated_reason (test_qa01_r2_independent.IndependentR2.test_B09_legacy_projection_no_fabricated_reason) ... ok
+test_B10_unknown_codes_no_write (test_qa01_r2_independent.IndependentR2.test_B10_unknown_codes_no_write) ... ok
+test_B11_log_failure_preserves_published_raw (test_qa01_r2_independent.IndependentR2.test_B11_log_failure_preserves_published_raw) ... ok
+test_B12_known_missing_path_work_cause (test_qa01_r2_independent.IndependentR2.test_B12_known_missing_path_work_cause) ... FAIL
+test_B13_known_wrong_path_type_work_cause (test_qa01_r2_independent.IndependentR2.test_B13_known_wrong_path_type_work_cause) ... FAIL
+
+======================================================================
+FAIL: test_B12_known_missing_path_work_cause (test_qa01_r2_independent.IndependentR2.test_B12_known_missing_path_work_cause)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qa01r2_review_nb4nuo3f/test_qa01_r2_independent.py", line 108, in test_B12_known_missing_path_work_cause
+    self.assertNotIn('미확인',work_view(row)['cause'])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '미확인' unexpectedly found in '저장 오류 원인 미확인'
+
+======================================================================
+FAIL: test_B13_known_wrong_path_type_work_cause (test_qa01_r2_independent.IndependentR2.test_B13_known_wrong_path_type_work_cause)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/qa01r2_review_nb4nuo3f/test_qa01_r2_independent.py", line 112, in test_B13_known_wrong_path_type_work_cause
+    self.assertNotIn('미확인',work_view(row)['cause'])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '미확인' unexpectedly found in '저장 오류 원인 미확인'
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.060s
+
+FAILED (failures=2)

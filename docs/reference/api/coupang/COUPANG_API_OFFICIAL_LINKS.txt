@@ -1,0 +1,47 @@
+﻿COUPANG 공식 API 본문 링크
+기준: 2026-12-01 기존 API_REFERENCE 문서에서 추출. 링크 접속 상태는 이번에 재검증하지 않음.
+
+1. 전체 API 목록
+https://developers.coupang.com/ko/api
+
+2. 인증 HMAC
+https://developers.coupang.com/ko/getting-started/creating-hmac-signature
+
+3. 식별자 및 OPEN API 안내
+https://developers.coupang.com/ko/getting-started/coupang-open-api
+
+4. 발주서 목록 일단위
+https://developers.coupang.com/ko/api/shipments/po-list-query-paging-by-day
+
+5. 발주서 목록 분단위
+https://developers.coupang.com/ko/api/shipments/po-list-query-by-minute
+
+6. 배송번호 단건
+https://developers.coupang.com/ko/api/shipments/single-po-query-using-shipmentboxid?market=KR
+
+7. 주문번호 단건
+https://developers.coupang.com/ko/api/shipments/single-po-query-using-orderid
+
+8. 반품/취소 요청 목록
+https://developers.coupang.com/ko/api/returns/return-cancellation-request-list-query
+
+9. 상품준비중 처리
+https://developers.coupang.com/ko/api/shipments/changing-the-status-to-product-in-preparation
+
+10. 송장업로드
+https://developers.coupang.com/ko/api/shipments/uploading-waybills
+
+11. 배송 업무 흐름
+https://developers.coupang.com/ko/workflows/shipmentrefund-api-workflow
+
+12. 반품 단건 (미구현)
+https://developers.coupang.com/ko/api/returns/query-one-return-request
+
+13. 상품 목록 페이징 (미구현)
+https://developers.coupang.com/ko/api/products/product-list-paging-query
+
+14. 상품 상세 (미구현)
+https://developers.coupang.com/ko/api/products/querying-product
+
+15. 옵션 수량/가격/상태 조회 (미구현)
+https://developers.coupang.com/ko/api/products/query-quantitypricestatus-by-product-items

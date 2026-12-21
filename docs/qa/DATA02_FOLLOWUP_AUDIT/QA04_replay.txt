@@ -1,0 +1,25 @@
+test_A01_locked_cli_no_credential_access (__main__.Independent.test_A01_locked_cli_no_credential_access) ... ok
+test_A02_route_restrictions (__main__.Independent.test_A02_route_restrictions) ... ok
+test_A03_raw_bytes_reuse_and_zip_entries (__main__.Independent.test_A03_raw_bytes_reuse_and_zip_entries) ... ok
+test_A04_unknown_secret_fields_fail_closed (__main__.Independent.test_A04_unknown_secret_fields_fail_closed) ... ok
+test_A05_known_word_as_dynamic_key_must_not_export (__main__.Independent.test_A05_known_word_as_dynamic_key_must_not_export) ... ok
+test_A06_official_claim_object_export (__main__.Independent.test_A06_official_claim_object_export) ... ok
+test_A07_wrong_envelope_is_not_success (__main__.Independent.test_A07_wrong_envelope_is_not_success) ... ok
+test_A08_replay_checks_envelope_again (__main__.Independent.test_A08_replay_checks_envelope_again) ... ok
+test_A09_request_context_for_collection_provenance (__main__.Independent.test_A09_request_context_for_collection_provenance) ... ok
+test_A10_rate_limit_stops_channel_sweep (__main__.Independent.test_A10_rate_limit_stops_channel_sweep) ... ok
+test_A11_positive_numeric_private_collision (__main__.Independent.test_A11_positive_numeric_private_collision) ... ok
+test_A12_raw_nonobject_valid_json_retained_privately (__main__.Independent.test_A12_raw_nonobject_valid_json_retained_privately) ... ok
+test_A13_id_relation_for_official_naver_order_fields (__main__.Independent.test_A13_id_relation_for_official_naver_order_fields) ... ok
+test_A14_path_symlink_refused (__main__.Independent.test_A14_path_symlink_refused) ... ok
+test_A15_business_failure_and_http_error_not_success (__main__.Independent.test_A15_business_failure_and_http_error_not_success) ... ok
+test_A16_no_misleading_alias_for_non_order_context (__main__.Independent.test_A16_no_misleading_alias_for_non_order_context) ... ok
+test_A17_path_swap_between_check_and_write (__main__.Independent.test_A17_path_swap_between_check_and_write) ... ok
+test_A18_index_counter_consistency (__main__.Independent.test_A18_index_counter_consistency) ... ok
+test_A19_valid_published_status_retained (__main__.Independent.test_A19_valid_published_status_retained) ... ok
+test_A20_no_reacquisition_after_naver_auth_failure (__main__.Independent.test_A20_no_reacquisition_after_naver_auth_failure) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.119s
+
+OK

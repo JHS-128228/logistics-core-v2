@@ -1,0 +1,9 @@
+DATA-02C F13 R1 Windows 대상 시험 사용자 제출 요약 / 2026-12-02
+명령 1 (직전 안내 대상): python -B -X utf8 -m unittest discover -s tests\unit -p "test_data02_business*.py" -v
+사용자 출력: Ran 15 tests in 155.028s / OK
+명령 자체 및 개별 로그는 미제출; 직전 요청에 대한 결과로 기록.
+명령 2 (사용자 출력에 포함): python -B -X utf8 -m unittest discover -s tests\unit -p "test_data02_structure_probe.py" -v
+사용자 출력: Ran 5 tests in 64.166s / OK
+개별 5개 시험 모두 ok. 합계 20/20, 전체 Windows 회귀 아님.
+후보 해시 명령 data02c_r1_hash_check.py 출력 미제출. PC Git 및 전체 소스 미확인.
+개발 측 이번 작업에서 시험 재실행 없음. 문서만 변경.

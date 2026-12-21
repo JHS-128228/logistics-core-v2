@@ -1,0 +1,52 @@
+test_J01_full_budget_actual_auth_and_route_whitelist (__main__.RecoveryAudit.test_J01_full_budget_actual_auth_and_route_whitelist) ... ok
+test_J02_permission_failure_after_success (__main__.RecoveryAudit.test_J02_permission_failure_after_success) ... ok
+test_J03_auth_failure_no_data_calls (__main__.RecoveryAudit.test_J03_auth_failure_no_data_calls) ... ok
+test_J04_missing_prereqs_no_guessed_ids (__main__.RecoveryAudit.test_J04_missing_prereqs_no_guessed_ids) ... ok
+test_J05_duplicate_failed_call_not_repeated (__main__.RecoveryAudit.test_J05_duplicate_failed_call_not_repeated) ... ok
+test_J06_prior_wrong_permission_code_rejected (__main__.RecoveryAudit.test_J06_prior_wrong_permission_code_rejected) ... ok
+test_J07_prior_coupang_tamper_blocks (__main__.RecoveryAudit.test_J07_prior_coupang_tamper_blocks) ... ok
+test_J08_prior_reuse_and_concurrent_marker (__main__.RecoveryAudit.test_J08_prior_reuse_and_concurrent_marker) ... ok
+test_J09_locks_and_nonapproved_run_no_sensitive_access (__main__.RecoveryAudit.test_J09_locks_and_nonapproved_run_no_sensitive_access) ... ok
+test_J10_interrupted_run_consumes_marker_and_preserves_prior (__main__.RecoveryAudit.test_J10_interrupted_run_consumes_marker_and_preserves_prior) ... ok
+test_J11_mismatched_prior_marker_blocks (__main__.RecoveryAudit.test_J11_mismatched_prior_marker_blocks) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 1.842s
+
+OK
+
+test_I01_context_conflict_and_missing_type (__main__.Independent.test_I01_context_conflict_and_missing_type) ... ok
+test_I02_late_conflict_not_reused (__main__.Independent.test_I02_late_conflict_not_reused) ... ok
+test_I03_approved_error_code_and_stop_reason (__main__.Independent.test_I03_approved_error_code_and_stop_reason) ... ok
+test_I04_repeated_cursor_then_rate_limit (__main__.Independent.test_I04_repeated_cursor_then_rate_limit) ... ok
+test_I05_two_token_cycle (__main__.Independent.test_I05_two_token_cycle) ... ok
+test_I06_cli_nonapproved_never_touches_storage (__main__.Independent.test_I06_cli_nonapproved_never_touches_storage) ... ok
+test_I07_known_withdrawn_receipt_not_detail (__main__.Independent.test_I07_known_withdrawn_receipt_not_detail) ... FAIL
+
+======================================================================
+FAIL: test_I07_known_withdrawn_receipt_not_detail (__main__.Independent.test_I07_known_withdrawn_receipt_not_detail)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/naver_review_wxs4bjwk/test_followup_r1_independent.py", line 107, in test_I07_known_withdrawn_receipt_not_detail
+    self.assertEqual(targets,['72'])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['71', '72'] != ['72']
+
+First differing element 0:
+'71'
+'72'
+
+First list contains 1 additional elements.
+First extra element 1:
+'72'
+
+- ['71', '72']
++ ['72']
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.245s
+
+FAILED (failures=1)
+I07 synthetic detail targets: ['71', '72']
+
+Hash check normal and tamper rejection verified.

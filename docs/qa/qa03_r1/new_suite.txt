@@ -1,0 +1,33 @@
+test_L01_corrupt_unobserved_ledger_preserves_all_files (__main__.Independent.test_L01_corrupt_unobserved_ledger_preserves_all_files) ... ok
+test_L02_normal_incomplete_cleanup_does_not_freeze (__main__.Independent.test_L02_normal_incomplete_cleanup_does_not_freeze) ... ok
+test_L03_late_response_with_unresolved_command (__main__.Independent.test_L03_late_response_with_unresolved_command) ... ok
+test_L04_failed_restart_save_immutable_and_resume (__main__.Independent.test_L04_failed_restart_save_immutable_and_resume) ... ok
+test_L05_new_request_log_requires_exact_attempt (__main__.Independent.test_L05_new_request_log_requires_exact_attempt) ... ok
+test_L06_existing_log_missing_reservation_not_recoverable (__main__.Independent.test_L06_existing_log_missing_reservation_not_recoverable) ... ok
+test_L07_known_corruption_must_block_new_request_intent (__main__.Independent.test_L07_known_corruption_must_block_new_request_intent) ... FAIL
+test_L08_missing_response_not_inferred_nonapplication (__main__.Independent.test_L08_missing_response_not_inferred_nonapplication) ... ok
+
+======================================================================
+FAIL: test_L07_known_corruption_must_block_new_request_intent (__main__.Independent.test_L07_known_corruption_must_block_new_request_intent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/data/QA03_R1/test_qa03_r1_independent.py", line 76, in test_L07_known_corruption_must_block_new_request_intent
+    self.assertEqual(rows(r,'SELECT count(*) FROM request_attempts'),[(0,)],'new request intent written after known ledger mismatch')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [(1,)] != [(0,)]
+
+First differing element 0:
+(1,)
+(0,)
+
+- [(1,)]
+?   ^
+
++ [(0,)]
+?   ^
+ : new request intent written after known ledger mismatch
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.479s
+
+FAILED (failures=1)

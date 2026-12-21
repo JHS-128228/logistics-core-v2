@@ -1,0 +1,12 @@
+DATA-02C Mapping R1 Windows 사용자 제출 요약 — 2026-12-02
+출처: 사용자 제출 CMD 결과(전체 개별 시험 로그 미제출).
+대상: 직전 안내의 매핑 대상 시험(명령 자체는 이번 제출에 포함되지 않음).
+Ran 26 tests in 25.635s
+
+OK
+
+python -B -X utf8 scripts\data02_mapping_probe.py --plan
+{"status": "DATA02_MAPPING_PLAN_ONLY", "enabled": false, "api_responses": 126, "tabular_inputs": 4, "live_calls": 0, "db_writes": 0, "export_created": false, "report_written": false}
+
+개발 측 보유 manifest 후보3/의존4 해시 7/7 일치. 사용자 PC 해시/Git/실제 입력 호환성 미확인.
+이번 문서 갱신에서 추가 시험/실제 자료 접근/소스 변경 없음.

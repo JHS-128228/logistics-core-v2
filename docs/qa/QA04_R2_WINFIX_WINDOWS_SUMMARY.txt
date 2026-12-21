@@ -1,0 +1,9 @@
+QA-04-R2 WINFIX Windows 사용자 제출 요약 (2026-12-01)
+개발 측 직접 Windows 실행 아님. 사용자 제출 전체 로그가 아닌 요약.
+python -X utf8 -m unittest discover -s tests\unit -p "test_data0*.py" -v
+Ran 78 tests in 25.573s
+OK
+python -X utf8 docs\qa\QA04_R2\windows_boundary_winfix_probe.py
+{"status": "WINDOWS_WINFIX_PROBE_OK", "baseline_files_checked": 8, "unchanged_audited_files": 7, "candidate_sha256": "c79944e2f08d6aa502e6e9392d42735c9887e94d8d3920975ea69aff72cc678d", "core_boundary_files": 3, "python": "3.12.10", "synthetic_read_write": true, "parent_rename_blocked": true, "file_replacement_blocked": true, "file_write_blocked": true, "live_calls": 0, "export_created": false}
+
+개발 측: 배포 후보 ZIP CRC 및 소스 SHA256 확인, 제출 SHA 일치. 원 R2와 비교하여 windows_parent_guard 한 인자 및 주석 변경만 확인. 이번 시험 재실행 없음. 원본 독립 probe 변경 없음. 실제 PC Git 상태, 전체 로그, 실제 저장소의 비공유·비동기화 및 신뢰 경계는 미확인. 임시 합성 파일 경계 증거이며 운영 경로 및 모든 경쟁 조건에 대한 일반 보증 아님. 수집·반출 잠금 유지.
