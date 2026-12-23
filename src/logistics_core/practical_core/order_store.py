@@ -131,6 +131,62 @@ def _detect_array_key(items: list[Any], candidate_keys: Sequence[str]) -> Option
     return None
 
 
+def _normalize_legacy_st_item_keys(doc: dict[str, Any]) -> dict[str, Any]:
+    """N-01: Canonicalize legacy ST `orderItems` sequenceNo (`{ordPrdSeq}:0` / `{ordPrdSeq}:{addPrdNo}`)
+    to `{ordPrdSeq}:{prdNo}` before merging so upgrading from Round 1/v15.32 docs NEVER duplicates items.
+    """
+    ships = doc.get("shipments")
+    if not isinstance(ships, list):
+        return doc
+    changed_any = False
+    new_ships: list[Any] = []
+    for sh in ships:
+        if not isinstance(sh, dict) or not isinstance(sh.get("orderItems"), list):
+            new_ships.append(sh)
+            continue
+        items = sh["orderItems"]
+        new_items: list[Any] = []
+        seen_seq: dict[str, int] = {}
+        sh_changed = False
+        for it in items:
+            if not isinstance(it, dict):
+                new_items.append(it)
+                continue
+            oseq = str(it.get("ordPrdSeq") or "").strip()
+            prd_no = str(it.get("prdNo") or "").strip()
+            if oseq and prd_no:
+                canon_seq = f"{oseq}:{prd_no}"
+                if str(it.get("sequenceNo") or "") != canon_seq:
+                    it = dict(it)
+                    it["sequenceNo"] = canon_seq
+                    sh_changed = True
+                if canon_seq in seen_seq:
+                    # Deduplicate if an earlier write had already created both legacy and canonical entries
+                    prev_idx = seen_seq[canon_seq]
+                    merged_it, _ = merge_order_documents(
+                        new_items[prev_idx],
+                        it,
+                        incoming_is_newer=True,
+                    )
+                    new_items[prev_idx] = merged_it
+                    sh_changed = True
+                    continue
+                seen_seq[canon_seq] = len(new_items)
+            new_items.append(it)
+        if sh_changed:
+            sh_copy = dict(sh)
+            sh_copy["orderItems"] = new_items
+            new_ships.append(sh_copy)
+            changed_any = True
+        else:
+            new_ships.append(sh)
+    if not changed_any:
+        return doc
+    out = dict(doc)
+    out["shipments"] = new_ships
+    return out
+
+
 def merge_order_documents(
     existing: dict[str, Any],
     incoming: dict[str, Any],
@@ -388,13 +444,14 @@ class OrderDocumentStore:
                     event_recorded=True,
                 )
 
-            existing_doc = json.loads(row["latest_doc_json"])
+            existing_doc = _normalize_legacy_st_item_keys(json.loads(row["latest_doc_json"]))
+            incoming_doc = _normalize_legacy_st_item_keys(payload)
             incoming_is_newer = _is_newer_or_equal(
                 source_observed_at_utc, row["source_observed_at_utc"]
             )
             merged_doc, diff = merge_order_documents(
                 existing_doc,
-                payload,
+                incoming_doc,
                 incoming_is_newer=incoming_is_newer,
             )
             new_hash = sha256_canonical(merged_doc)

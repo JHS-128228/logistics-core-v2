@@ -97,27 +97,44 @@ def build_operational_report(
             ).fetchone()[0]
         )
 
-        sh_rows = conn.execute(
-            f"SELECT shipment_id, box_count, actual_handover_at_utc FROM shipment_history {where_acc}",
+        sh_summary = conn.execute(
+            f"""
+            SELECT COUNT(*) AS sh_cnt,
+                   COALESCE(SUM(box_count), 0) AS box_cnt,
+                   SUM(CASE WHEN actual_handover_at_utc IS NULL OR actual_handover_at_utc = '' THEN 1 ELSE 0 END) AS unknown_ho
+            FROM shipment_history
+            {where_acc}
+            """,
             params,
-        ).fetchall()
-        sh_ids = [int(r["shipment_id"]) for r in sh_rows]
-        shipped_boxes = sum(int(r["box_count"]) for r in sh_rows)
-        unknown_handover = sum(1 for r in sh_rows if not r["actual_handover_at_utc"])
+        ).fetchone()
+        shipped_deliveries = int(sh_summary["sh_cnt"] or 0) if sh_summary else 0
+        shipped_boxes = int(sh_summary["box_cnt"] or 0) if sh_summary else 0
+        unknown_handover = int(sh_summary["unknown_ho"] or 0) if sh_summary else 0
 
         item_qtys: dict[int, int] = {}
         post_events = 0
-        if sh_ids:
-            ph = ",".join("?" for _ in sh_ids)
+        if shipped_deliveries > 0:
+            sh_join_where = "WHERE sh.account_id = ?" if account_id is not None else ""
             for lr in conn.execute(
-                f"SELECT item_id, SUM(shipped_qty) AS qty FROM shipment_item_lines WHERE shipment_id IN ({ph}) GROUP BY item_id",
-                sh_ids,
+                f"""
+                SELECT sil.item_id, SUM(sil.shipped_qty) AS qty
+                FROM shipment_item_lines sil
+                JOIN shipment_history sh ON sil.shipment_id = sh.shipment_id
+                {sh_join_where}
+                GROUP BY sil.item_id
+                """,
+                params,
             ).fetchall():
                 item_qtys[int(lr["item_id"])] = int(lr["qty"])
             post_events = int(
                 conn.execute(
-                    f"SELECT COUNT(*) FROM post_dispatch_events WHERE shipment_id IN ({ph})",
-                    sh_ids,
+                    f"""
+                    SELECT COUNT(*)
+                    FROM post_dispatch_events pde
+                    JOIN shipment_history sh ON pde.shipment_id = sh.shipment_id
+                    {sh_join_where}
+                    """,
+                    params,
                 ).fetchone()[0]
             )
 
@@ -135,7 +152,7 @@ def build_operational_report(
             closed_sessions=closed_sess,
             total_runs=total_runs,
             pre_dispatch_cancelled_deliveries=pre_cancel,
-            shipped_deliveries=len(sh_ids),
+            shipped_deliveries=shipped_deliveries,
             shipped_box_count=shipped_boxes,
             shipped_item_quantities=item_qtys,
             post_dispatch_return_events=post_events,

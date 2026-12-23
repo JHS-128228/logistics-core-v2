@@ -32,7 +32,7 @@ from urllib.parse import parse_qs, urlparse
 from logistics_core.identifiers import WorkKind
 
 from .allocator import IdentifierAllocator, WorkAllocation
-from .channel_adapters import KST, CoupangChannelAdapter, NaverChannelAdapter, compute_kst_cutoff
+from .channel_adapters import KST, CoupangChannelAdapter, ElevenStChannelAdapter, NaverChannelAdapter, compute_kst_cutoff
 from .checklist import (
     ChecklistDocument,
     ChecklistRoundDelta,
@@ -50,7 +50,7 @@ from .close_service import CloseService
 from .db import OperationsDB
 from .hanjin_export import export_combined_hanjin_xlsx, export_hanjin_csv, export_hanjin_xlsx
 from .invoice_service import InvoiceService, parse_hanjin_result_file_bytes
-from .ops_safety import backup_operations_db
+from .ops_safety import RuntimeOwnerLock, backup_operations_db
 from .order_store import OrderDocumentStore
 from .packing_service import EXCLUDED_STATUSES, _extract_deliveries_from_order_doc, plan_deliveries_for_orders
 from .reporting import build_operational_report, extract_orders_rows
@@ -61,7 +61,7 @@ from .sync_service import (
 )
 from .work_log import WorkLogger, explain_error_ko, status_label_ko
 
-ChannelAdapter = Union[CoupangChannelAdapter, NaverChannelAdapter]
+ChannelAdapter = Union[CoupangChannelAdapter, NaverChannelAdapter, ElevenStChannelAdapter]
 
 
 class StaffWorkflowController:
@@ -94,6 +94,171 @@ class StaffWorkflowController:
         self.sync_service = ChannelSyncService(db, self.allocator, self.order_store, logger=logger)
         self.close_service = CloseService(db, self.allocator, logger=logger)
         self.invoice_service = InvoiceService(db, self.allocator, logger=logger)
+
+    def _lookup_st_delivery_context(
+        self,
+        account_code: str,
+        delivery_key: str,
+        *,
+        run_id: Optional[int] = None,
+    ) -> Optional[dict[str, Any]]:
+        """Resolve 11st orderIds + orderItems for a `dlvNo`, enforcing freeze snapshot completeness (F-01 / R3-01)."""
+        dk = str(delivery_key or "").strip()
+        if not dk:
+            return None
+        snap_row = None
+        with self.db.read_connection() as conn:
+            arow = conn.execute(
+                "SELECT account_id FROM accounts WHERE account_code = ?",
+                (account_code,),
+            ).fetchone()
+            if arow is None:
+                return None
+            aid = int(arow["account_id"])
+            if run_id is not None:
+                snap_row = conn.execute(
+                    """
+                    SELECT external_order_id, plan_snapshot_json
+                    FROM run_deliveries
+                    WHERE run_id = ? AND account_id = ? AND delivery_key = ?
+                    ORDER BY run_delivery_id DESC LIMIT 1
+                    """,
+                    (run_id, aid, dk),
+                ).fetchone()
+            else:
+                snap_row = conn.execute(
+                    """
+                    SELECT external_order_id, plan_snapshot_json
+                    FROM run_deliveries
+                    WHERE account_id = ? AND delivery_key = ? AND current_status != 'REVISED_CANCELLED'
+                    ORDER BY run_delivery_id DESC LIMIT 1
+                    """,
+                    (aid, dk),
+                ).fetchone()
+
+            # F-01: Collect ALL orders sharing this dlvNo (11st allows multiple ordNos in one bundle dlvNo)
+            candidate_rows = conn.execute(
+                """
+                SELECT external_order_id, latest_doc_json
+                FROM orders
+                WHERE account_id = ? AND latest_doc_json LIKE ?
+                ORDER BY order_pk ASC
+                """,
+                (aid, f"%{dk}%"),
+            ).fetchall()
+            if not candidate_rows:
+                rd_rows = conn.execute(
+                    """
+                    SELECT DISTINCT external_order_id FROM run_deliveries
+                    WHERE account_id = ? AND delivery_key = ?
+                    """,
+                    (aid, dk),
+                ).fetchall()
+                if rd_rows:
+                    ph = ",".join("?" for _ in rd_rows)
+                    candidate_rows = conn.execute(
+                        f"SELECT external_order_id, latest_doc_json FROM orders WHERE account_id = ? AND external_order_id IN ({ph}) ORDER BY order_pk ASC",
+                        (aid, *[str(r["external_order_id"]) for r in rd_rows]),
+                    ).fetchall()
+        order_ids: list[str] = []
+        all_items: list[dict[str, Any]] = []
+        corrupt_oids: set[str] = set()
+        for orow in candidate_rows:
+            ext_oid = str(orow["external_order_id"])
+            try:
+                doc = json.loads(orow["latest_doc_json"] or "{}")
+            except Exception:
+                corrupt_oids.add(ext_oid)
+                continue
+            if not isinstance(doc, dict):
+                corrupt_oids.add(ext_oid)
+                continue
+            matched_oid: Optional[str] = None
+            matched_items: list[dict[str, Any]] = []
+            ships = doc.get("shipments")
+            if isinstance(ships, list):
+                for sh in ships:
+                    if isinstance(sh, dict) and str(sh.get("shipmentBoxId") or sh.get("dlvNo") or "").strip() == dk:
+                        matched_oid = str(sh.get("orderId") or ext_oid).strip()
+                        matched_items = [dict(it) for it in (sh.get("orderItems") or []) if isinstance(it, dict)]
+                        break
+            if matched_oid is None and str(doc.get("shipmentBoxId") or doc.get("dlvNo") or "").strip() == dk:
+                matched_oid = str(doc.get("orderId") or ext_oid).strip()
+                matched_items = [dict(it) for it in (doc.get("orderItems") or []) if isinstance(it, dict)]
+            if matched_oid:
+                if matched_oid not in order_ids:
+                    order_ids.append(matched_oid)
+                for it in matched_items:
+                    it.setdefault("ordNo", matched_oid)
+                    all_items.append(it)
+
+        # R3-01: Cross-check DB-recovered context against frozen Run snapshot (bundled_order_ids & frozen_line_qtys).
+        # If ANY frozen order doc is missing or corrupt after restart, fail closed with bundle_mismatch=True!
+        if snap_row is not None:
+            raw_snap = str(snap_row["plan_snapshot_json"] or "").strip()
+            expected_frozen_oids: list[str] = []
+            expected_frozen_lines: set[tuple[str, str]] = set()
+            if raw_snap:
+                try:
+                    snap_obj = json.loads(raw_snap)
+                except Exception:
+                    return {"bundle_mismatch": True, "dlvNo": dk}
+                if not isinstance(snap_obj, dict):
+                    return {"bundle_mismatch": True, "dlvNo": dk}
+                if isinstance(snap_obj.get("bundled_order_ids"), list):
+                    expected_frozen_oids = [str(x).strip() for x in snap_obj["bundled_order_ids"] if str(x).strip()]
+                if isinstance(snap_obj.get("frozen_line_qtys"), list):
+                    for pair in snap_obj["frozen_line_qtys"]:
+                        if isinstance(pair, (list, tuple)) and len(pair) == 2:
+                            parts = str(pair[0]).split(":")
+                            if len(parts) >= 2 and parts[0].strip() and parts[1].strip():
+                                expected_frozen_lines.add((parts[0].strip(), parts[1].strip()))
+            if not expected_frozen_oids and snap_row["external_order_id"]:
+                expected_frozen_oids = [str(snap_row["external_order_id"]).strip()]
+            if expected_frozen_oids:
+                if any(foid in corrupt_oids or foid not in order_ids for foid in expected_frozen_oids):
+                    return {"bundle_mismatch": True, "dlvNo": dk}
+            if expected_frozen_lines:
+                present_lines = {
+                    (str(it.get("ordNo") or (order_ids[0] if order_ids else "")).strip(), str(it.get("ordPrdSeq") or "").strip())
+                    for it in all_items
+                }
+                if not expected_frozen_lines.issubset(present_lines):
+                    return {"bundle_mismatch": True, "dlvNo": dk}
+
+        if not order_ids:
+            return None
+        return {
+            "orderId": order_ids[0],
+            "orderIds": order_ids,
+            "dlvNo": dk,
+            "orderItems": all_items,
+        }
+
+    def _make_confirm_fn_for(self, account_code: str, adapter: ChannelAdapter) -> Any:
+        if isinstance(adapter, ElevenStChannelAdapter):
+            return adapter.make_confirm_fn(
+                order_lookup_fn=lambda dk, ac=account_code: self._lookup_st_delivery_context(ac, dk)
+            )
+        return adapter.make_confirm_fn()
+
+    def _make_confirm_reconcile_fn_for(
+        self, account_code: str, adapter: ChannelAdapter, *, run_id: Optional[int] = None
+    ) -> Any:
+        if isinstance(adapter, ElevenStChannelAdapter):
+            return adapter.make_confirm_reconcile_fn(
+                order_lookup_fn=lambda dk, ac=account_code, rid=run_id: self._lookup_st_delivery_context(ac, dk, run_id=rid)
+            )
+        return adapter.make_confirm_reconcile_fn()
+
+    def _make_invoice_reconcile_fn_for(
+        self, account_code: str, adapter: ChannelAdapter, *, run_id: Optional[int] = None
+    ) -> Any:
+        if isinstance(adapter, ElevenStChannelAdapter):
+            return adapter.make_invoice_reconcile_fn(
+                order_lookup_fn=lambda dk, ac=account_code, rid=run_id: self._lookup_st_delivery_context(ac, dk, run_id=rid)
+            )
+        return adapter.make_invoice_reconcile_fn()
 
     def _require_adapter(self, account_code: str) -> ChannelAdapter:
         adapter = self.adapters.get(account_code)
@@ -205,7 +370,11 @@ class StaffWorkflowController:
         return best_dt.replace(microsecond=0).isoformat() if best_dt is not None else None
 
     def _primary_checkpoint_stream(self, channel_prefix: str) -> str:
-        return "CP_LIST_ACCEPT" if channel_prefix == "CP" else "NV_CHANGED"
+        if channel_prefix == "CP":
+            return "CP_LIST_ACCEPT"
+        if channel_prefix == "ST":
+            return "ST_COMPLETE"
+        return "NV_CHANGED"
 
     def run_day_start_or_sync(
         self,
@@ -233,7 +402,27 @@ class StaffWorkflowController:
 
         # F13: Resolve KST fixed cutoff, independent per-stream checkpoints, and unrecovered failed ranges
         cutoff = cutoff_kst or compute_kst_cutoff(work_date, now_kst=datetime.now(KST))
-        account_id, ch_prefix, _ = self._load_account_orders(account_code)
+        account_id, ch_prefix, existing_orders = self._load_account_orders(account_code)
+        open_st_ord_nos: list[str] = []
+        if isinstance(adapter, ElevenStChannelAdapter) and resolved_scope in ("FULL", "INCREMENTAL"):
+            for eo in existing_orders:
+                e_oid = str(eo.get("external_order_id") or "").strip()
+                if not e_oid:
+                    continue
+                doc = eo.get("doc")
+                if not isinstance(doc, dict):
+                    continue
+                e_st = str(doc.get("status") or "").strip().upper()
+                ships = doc.get("shipments")
+                has_open = e_st in ("", "PAYED", "PREPARING", "ACCEPT")
+                if isinstance(ships, list) and ships:
+                    has_open = any(
+                        isinstance(sh, dict)
+                        and str(sh.get("status") or "").strip().upper() in ("", "PAYED", "PREPARING", "ACCEPT")
+                        for sh in ships
+                    )
+                if has_open and e_oid not in open_st_ord_nos:
+                    open_st_ord_nos.append(e_oid)
         cp_details = self.order_store.get_checkpoint_details(account_id)
         stream_checkpoints: dict[str, Optional[str]] = {}
         corrupt_unrecoverable_streams: set[str] = set()
@@ -306,14 +495,25 @@ class StaffWorkflowController:
 
         if resolved_scope in ("FULL", "INCREMENTAL", "PRE_CLOSE"):
             if resolved_scope == "FULL":
-                streams = adapter.fetch_full_orders(
-                    work_date,
-                    checkpoint_iso=checkpoint_iso,
-                    stream_checkpoints=stream_checkpoints,
-                    pending_failed_ranges=pending_failed_ranges,
-                    pending_discovery_ids=pending_discovery_ids,
-                    cutoff_kst=cutoff,
-                )
+                if isinstance(adapter, ElevenStChannelAdapter):
+                    streams = adapter.fetch_full_orders(
+                        work_date,
+                        checkpoint_iso=checkpoint_iso,
+                        stream_checkpoints=stream_checkpoints,
+                        pending_failed_ranges=pending_failed_ranges,
+                        pending_discovery_ids=pending_discovery_ids,
+                        cutoff_kst=cutoff,
+                        open_order_ids=open_st_ord_nos,
+                    )
+                else:
+                    streams = adapter.fetch_full_orders(
+                        work_date,
+                        checkpoint_iso=checkpoint_iso,
+                        stream_checkpoints=stream_checkpoints,
+                        pending_failed_ranges=pending_failed_ranges,
+                        pending_discovery_ids=pending_discovery_ids,
+                        cutoff_kst=cutoff,
+                    )
             elif resolved_scope == "PRE_CLOSE":
                 streams = adapter.fetch_pre_close_orders(
                     work_date,
@@ -324,14 +524,25 @@ class StaffWorkflowController:
                     cutoff_kst=cutoff,
                 )
             else:
-                streams = adapter.fetch_incremental_q_orders(
-                    work_date,
-                    checkpoint_iso=checkpoint_iso,
-                    stream_checkpoints=stream_checkpoints,
-                    pending_failed_ranges=pending_failed_ranges,
-                    pending_discovery_ids=pending_discovery_ids,
-                    cutoff_kst=cutoff,
-                )
+                if isinstance(adapter, ElevenStChannelAdapter):
+                    streams = adapter.fetch_incremental_q_orders(
+                        work_date,
+                        checkpoint_iso=checkpoint_iso,
+                        stream_checkpoints=stream_checkpoints,
+                        pending_failed_ranges=pending_failed_ranges,
+                        pending_discovery_ids=pending_discovery_ids,
+                        cutoff_kst=cutoff,
+                        open_order_ids=open_st_ord_nos,
+                    )
+                else:
+                    streams = adapter.fetch_incremental_q_orders(
+                        work_date,
+                        checkpoint_iso=checkpoint_iso,
+                        stream_checkpoints=stream_checkpoints,
+                        pending_failed_ranges=pending_failed_ranges,
+                        pending_discovery_ids=pending_discovery_ids,
+                        cutoff_kst=cutoff,
+                    )
             out = self.sync_service.run_multi_stream_sync(
                 account_code,
                 work_date,
@@ -398,6 +609,7 @@ class StaffWorkflowController:
                 "observed_order_ids": list(out.observed_order_ids),
                 "observed_delivery_keys": list(out.observed_delivery_keys),
                 "verified_delivery_keys": list(out.verified_delivery_keys),
+                "verified_order_delivery_pairs": [list(p) for p in out.verified_order_delivery_pairs],
                 "cutoff_kst": cutoff.isoformat(),
             }
 
@@ -433,6 +645,178 @@ class StaffWorkflowController:
             "observed_order_ids": list(out.observed_order_ids),
             "observed_delivery_keys": list(out.observed_delivery_keys),
             "verified_delivery_keys": list(out.verified_delivery_keys),
+            "verified_order_delivery_pairs": [list(p) for p in out.verified_order_delivery_pairs],
+            "cutoff_kst": cutoff.isoformat(),
+        }
+
+    def run_pending_recovery(
+        self,
+        account_code: str,
+        work_date: date,
+        *,
+        cutoff_kst: Optional[datetime] = None,
+        existing_work: Optional[WorkAllocation] = None,
+        finish_work: bool = True,
+    ) -> dict[str, Any]:
+        """Execute recovery-only sync for unrecovered failed ranges and pending discoveries (no regular polling)."""
+        adapter = self._require_adapter(account_code)
+        cutoff = cutoff_kst or compute_kst_cutoff(work_date, now_kst=datetime.now(KST))
+        account_id, ch_prefix, _ = self._load_account_orders(account_code)
+        cp_details = self.order_store.get_checkpoint_details(account_id)
+        pending_failed_ranges = {
+            s: d["pending_failed_ranges"]
+            for s, d in cp_details.items()
+            if d.get("pending_failed_ranges")
+        }
+        pending_discovery_ids = [
+            str(d["external_key"]) for d in self.order_store.list_pending_discoveries(account_id)
+        ]
+        failed_range_cnt = sum(len(v) for v in pending_failed_ranges.values())
+        disc_cnt = len(pending_discovery_ids)
+
+        if failed_range_cnt == 0 and disc_cnt == 0:
+            self.logger.emit(
+                level="INFO",
+                category="GENERAL",
+                phase="QUERY",
+                account_code=account_code,
+                work_code=existing_work.work_code if existing_work else None,
+                execution_code=existing_work.execution_code if existing_work else None,
+                message_ko=f"[{account_code}] 자동 복구 대상 없음 (미완료 실패 구간 0건, 미반영 발견 0건)",
+            )
+            return {
+                "status": "NOOP",
+                "account_code": account_code,
+                "scope": "RECOVERY_ONLY",
+                "streams_executed": [],
+                "pending_failed_ranges_before": 0,
+                "remaining_failed_ranges": 0,
+                "prior_pending_discoveries": 0,
+                "remaining_pending_discoveries": 0,
+                "scope_complete": True,
+                "cutoff_kst": cutoff.isoformat(),
+                "summary_ko": "복구할 미완료 실패 구간이나 미반영 발견 건이 없습니다.",
+            }
+
+        self.logger.emit(
+            level="INFO",
+            category="GENERAL",
+            phase="QUERY",
+            account_code=account_code,
+            work_code=existing_work.work_code if existing_work else None,
+            execution_code=existing_work.execution_code if existing_work else None,
+            message_ko=(
+                f"[{account_code}] 자동 복구 전용 실행 시작 "
+                f"(실패구간 {failed_range_cnt}건, 미반영발견 {disc_cnt}건, 기준시각 {cutoff.strftime('%H:%M:%S')})"
+            ),
+        )
+
+        fetch_fn = getattr(adapter, "fetch_pending_recovery_orders", None)
+        if fetch_fn is None:
+            raise RuntimeError(f"Adapter for {account_code} does not support recovery-only sync")
+
+        streams = fetch_fn(
+            work_date,
+            pending_failed_ranges=pending_failed_ranges,
+            pending_discovery_ids=pending_discovery_ids,
+            cutoff_kst=cutoff,
+        )
+        if not streams:
+            self.logger.emit(
+                level="INFO",
+                category="GENERAL",
+                phase="QUERY",
+                account_code=account_code,
+                work_code=existing_work.work_code if existing_work else None,
+                execution_code=existing_work.execution_code if existing_work else None,
+                message_ko=f"[{account_code}] 실행 가능한 자동 복구 대상 구간이 없습니다.",
+            )
+            return {
+                "status": "NOOP",
+                "account_code": account_code,
+                "scope": "RECOVERY_ONLY",
+                "streams_executed": [],
+                "pending_failed_ranges_before": failed_range_cnt,
+                "remaining_failed_ranges": failed_range_cnt,
+                "prior_pending_discoveries": disc_cnt,
+                "remaining_pending_discoveries": disc_cnt,
+                "scope_complete": False,
+                "cutoff_kst": cutoff.isoformat(),
+                "summary_ko": "실행 가능한 자동 복구 대상 구간이 없습니다.",
+            }
+
+        out = self.sync_service.run_multi_stream_sync(
+            account_code,
+            work_date,
+            streams=[(st_name, (lambda r=rr: r)) for st_name, rr in streams],
+            mark_day_start_sync=False,
+            existing_work=existing_work,
+            finish_work=finish_work,
+            checkpoint_cursor=cutoff.isoformat(),
+            trace_consumer=adapter.consume_http_traces,
+        )
+        checklist_snapshot_saved = True
+        checklist_snapshot_error: Optional[str] = None
+        if self.master_repo is not None and out.work.work_kind == WorkKind.Q:
+            try:
+                self._capture_q_checklist_snapshot(
+                    account_id=account_id,
+                    account_code=account_code,
+                    channel_prefix=ch_prefix,
+                    work_date_iso=work_date.isoformat(),
+                    work_id=out.work.work_id,
+                )
+            except Exception as exc:
+                checklist_snapshot_saved = False
+                checklist_snapshot_error = f"{type(exc).__name__}: {exc}"
+                self.logger.emit(
+                    level="WARNING",
+                    category="IMPORTANT_NOTICE",
+                    phase="PACKING",
+                    account_code=account_code,
+                    work_code=out.work.work_code,
+                    message_ko=(
+                        f"[{account_code}] 자동 복구 및 DB 반영은 완료되었으나 "
+                        f"{out.work.work_code} 회차 체크리스트 계산 결과 저장에 실패했습니다 ({checklist_snapshot_error})."
+                    ),
+                    next_action_ko=(
+                        "외부 API를 다시 호출할 필요는 없습니다. "
+                        "해당 회차 증감 체크리스트 대신 '당일 누적' 또는 '미마감 잔여' 체크리스트로 현재 작업량을 확인하세요."
+                    ),
+                    details={"work_id": out.work.work_id, "error": checklist_snapshot_error},
+                )
+        after_cp_details = self.order_store.get_checkpoint_details(account_id)
+        remaining_failed_ranges = sum(
+            len(d.get("pending_failed_ranges") or []) for d in after_cp_details.values()
+        )
+        final_status = (
+            "PARTIAL"
+            if (not checklist_snapshot_saved and out.status == "SUCCESS")
+            else out.status
+        )
+        return {
+            "status": final_status,
+            "orders_sync_status": out.status,
+            "checklist_snapshot_saved": checklist_snapshot_saved,
+            "checklist_snapshot_error": checklist_snapshot_error,
+            "account_code": account_code,
+            "scope": "RECOVERY_ONLY",
+            "work_id": out.work.work_id,
+            "work_code": out.work.work_code,
+            "streams_executed": [st for st, _ in streams],
+            "orders_inserted": out.orders_inserted,
+            "orders_updated": out.orders_updated,
+            "orders_unchanged": out.orders_unchanged,
+            "failed_attempts": out.failed_attempts,
+            "pending_failed_ranges_before": failed_range_cnt,
+            "remaining_failed_ranges": remaining_failed_ranges,
+            "prior_pending_discoveries": out.prior_pending_count,
+            "remaining_pending_discoveries": out.remaining_pending_discoveries,
+            "scope_complete": out.scope_complete,
+            "observed_order_ids": list(out.observed_order_ids),
+            "observed_delivery_keys": list(out.observed_delivery_keys),
+            "verified_delivery_keys": list(out.verified_delivery_keys),
+            "verified_order_delivery_pairs": [list(p) for p in out.verified_order_delivery_pairs],
             "cutoff_kst": cutoff.isoformat(),
         }
 
@@ -1545,11 +1929,19 @@ class StaffWorkflowController:
                     "held_unverified_orders": len(orders),
                 }
 
-            # F09: Require close-sufficient fresh delivery details (status + complete item composition),
-            # NOT mere presence of delivery_key in an incomplete/PARTIAL response.
+            # F09 / F-01: Require close-sufficient fresh delivery details per `(ordNo, dlvNo)` pair
+            # so a multi-ordNo ST bundle NEVER passes when only one constituent order was freshly verified.
             verified_dkeys = set(pre_refresh.get("verified_delivery_keys") or ())
+            raw_pairs = pre_refresh.get("verified_order_delivery_pairs")
+            verified_pairs: set[tuple[str, str]] = (
+                {(str(p[0]), str(p[1])) for p in raw_pairs if isinstance(p, (list, tuple)) and len(p) == 2}
+                if raw_pairs is not None
+                else set()
+            )
+            use_pair_verification = raw_pairs is not None
 
             unverified_dkeys: list[str] = []
+            unverified_pairs: list[tuple[str, str]] = []
             for o in orders:
                 ext_oid = str(o["external_order_id"])
                 doc = o.get("doc")
@@ -1558,8 +1950,10 @@ class StaffWorkflowController:
                 for dkey, st, _clm, _items in _extract_deliveries_from_order_doc(ch_prefix, ext_oid, doc):
                     if dkey in frozen_keys or st in EXCLUDED_STATUSES:
                         continue
-                    if dkey not in verified_dkeys:
+                    is_ver = ((ext_oid, dkey) in verified_pairs) if use_pair_verification else (dkey in verified_dkeys)
+                    if not is_ver:
                         unverified_dkeys.append(dkey)
+                        unverified_pairs.append((ext_oid, dkey))
 
             if unverified_dkeys:
                 detail_streams: list[tuple[str, Callable[[], Any]]] = []
@@ -1573,6 +1967,41 @@ class StaffWorkflowController:
                     detail_streams.append(
                         ("NV_PRE_CLOSE_DETAIL", (lambda dks=dkeys_unique: adapter.fetch_details(dks)))
                     )
+                elif isinstance(adapter, ElevenStChannelAdapter):
+                    dkey_to_oids: dict[str, list[str]] = {}
+                    for o in orders:
+                        ext_oid = str(o["external_order_id"])
+                        doc = o.get("doc")
+                        if not isinstance(doc, dict):
+                            continue
+                        for dk, _st, _clm, _its in _extract_deliveries_from_order_doc(ch_prefix, ext_oid, doc):
+                            dkey_to_oids.setdefault(dk, [])
+                            if ext_oid not in dkey_to_oids[dk]:
+                                dkey_to_oids[dk].append(ext_oid)
+                    target_oids = list(
+                        dict.fromkeys(
+                            [
+                                *(oid for oid, _dk in unverified_pairs),
+                                *(oid for dk in unverified_dkeys for oid in dkey_to_oids.get(dk, ())),
+                            ]
+                        )
+                    )
+                    for oid in target_oids:
+                        detail_streams.append(
+                            (
+                                "ST_PRE_CLOSE_DETAIL",
+                                (lambda _oid=oid: adapter.fetch_order_complete_by_ord_no(_oid, stream_name="ST_PRE_CLOSE_DETAIL")),
+                            )
+                        )
+                    if target_oids:
+                        for i in range(0, len(target_oids), 100):
+                            chunk_oids = target_oids[i : i + 100]
+                            detail_streams.append(
+                                (
+                                    "ST_ORDER_STATUS",
+                                    (lambda _c=chunk_oids: adapter.fetch_order_status_by_ord_nos(_c, stream_name="ST_ORDER_STATUS")),
+                                )
+                            )
                 if detail_streams:
                     self.logger.emit(
                         level="INFO",
@@ -1593,11 +2022,18 @@ class StaffWorkflowController:
                         trace_consumer=adapter.consume_http_traces,
                     )
                     verified_dkeys.update(detail_out.verified_delivery_keys)
+                    verified_pairs.update(detail_out.verified_order_delivery_pairs)
                     account_id, ch_prefix, orders = self._load_account_orders(account_code)
 
-            still_unverified_dkeys = [
-                dk for dk in dict.fromkeys(unverified_dkeys) if dk not in verified_dkeys
-            ]
+            if use_pair_verification:
+                still_unverified_dkeys = list(
+                    dict.fromkeys(dk for oid, dk in unverified_pairs if (oid, dk) not in verified_pairs)
+                )
+            else:
+                still_unverified_dkeys = [
+                    dk for dk in dict.fromkeys(unverified_dkeys) if dk not in verified_dkeys
+                ]
+            still_unverified_set = set(still_unverified_dkeys)
             held_unverified_orders = len(still_unverified_dkeys)
 
             # V15-F04 & V15-F05: Capture PRE_CLOSE checklist snapshot ONLY after all pre-close
@@ -1644,7 +2080,15 @@ class StaffWorkflowController:
             already_frozen_delivery_keys=frozen_keys,
         )
         if pre_refresh is not None:
-            planned = [d for d in planned if d.delivery_key in verified_dkeys]
+            if use_pair_verification:
+                planned = [
+                    d
+                    for d in planned
+                    if d.delivery_key not in still_unverified_set
+                    and all((oid, d.delivery_key) in verified_pairs for oid in (d.bundled_order_ids or (d.external_order_id,)))
+                ]
+            else:
+                planned = [d for d in planned if d.delivery_key in verified_dkeys]
             if held_unverified_orders > 0:
                 self.logger.emit(
                     level="WARNING",
@@ -1683,7 +2127,7 @@ class StaffWorkflowController:
             work_date,
             kind,
             planned,
-            confirm_fn=adapter.make_confirm_fn(),
+            confirm_fn=self._make_confirm_fn_for(account_code, adapter),
             existing_work=close_work,
         )
         return {
@@ -2081,14 +2525,33 @@ class StaffWorkflowController:
         )
         reconciled = self.close_service.reconcile_unknown_confirmations(
             run_id,
-            adapter.make_confirm_reconcile_fn(),
+            self._make_confirm_reconcile_fn_for(account_code, adapter, run_id=run_id),
             expected_account_code=account_code,
             expected_work_date=work_date,
         )
         resumed = self.close_service.resume_close_run(
-            account_code, work_date, run_id, confirm_fn=adapter.make_confirm_fn()
+            account_code, work_date, run_id, confirm_fn=self._make_confirm_fn_for(account_code, adapter)
         )
-        has_issue = resumed.failed_confirm_count > 0 or resumed.unknown_confirm_count > 0
+        # F-17: Report true Run-wide remaining failed/unknown counts from DB so UI & logs stay consistent
+        with self.db.read_connection() as conn:
+            rem_row = conn.execute(
+                """
+                SELECT
+                    SUM(CASE WHEN ea.status = 'FAILED' THEN 1 ELSE 0 END) AS rem_failed,
+                    SUM(CASE WHEN ea.status IN ('UNKNOWN_PENDING_RECONCILE', 'INTENT_SAVED') THEN 1 ELSE 0 END) AS rem_unknown
+                FROM external_actions ea
+                LEFT JOIN run_deliveries rd ON rd.run_id = ea.run_id AND rd.delivery_key = ea.delivery_key
+                WHERE ea.run_id = ? AND ea.action_type = 'ORDER_CONFIRM'
+                  AND COALESCE(rd.current_status, '') != 'REVISED_CANCELLED'
+                """,
+                (run_id,),
+            ).fetchone()
+        rem_failed = int((rem_row["rem_failed"] if rem_row else 0) or 0)
+        rem_unknown = int((rem_row["rem_unknown"] if rem_row else 0) or 0)
+        eff_failed = max(resumed.failed_confirm_count, rem_failed)
+        eff_unknown = max(resumed.unknown_confirm_count, rem_unknown)
+        eff_status = "PARTIAL" if (eff_unknown > 0 or eff_failed > 0) and resumed.status in ("NOOP", "SUCCESS", "COMPLETED") else resumed.status
+        has_issue = eff_failed > 0 or eff_unknown > 0
         self.logger.emit(
             level="WARNING" if has_issue else "INFO",
             category="IMPORTANT_NOTICE" if has_issue else "GENERAL",
@@ -2097,23 +2560,23 @@ class StaffWorkflowController:
             message_ko=(
                 f"[{account_code}] 마감 복구·재개 완료 (Run #{run_id} — "
                 f"재확인 {reconciled}건, 확정 {resumed.confirmed_count}건, "
-                f"실패 {resumed.failed_confirm_count}건, 미확정 {resumed.unknown_confirm_count}건)"
+                f"실패 {eff_failed}건, 미확정 {eff_unknown}건)"
             ),
             next_action_ko=(
                 "남은 실패·미확정 건은 쇼핑몰 통신 상태를 확인한 뒤 마감 복구·재개를 다시 실행하세요."
                 if has_issue
                 else None
             ),
-            details={"run_id": run_id, "failed": resumed.failed_confirm_count, "unknown": resumed.unknown_confirm_count},
+            details={"run_id": run_id, "failed": eff_failed, "unknown": eff_unknown},
         )
         return {
-            "status": resumed.status,
+            "status": eff_status,
             "account_code": resumed.account_code,
             "run_id": run_id,
             "reconciled_unknown_count": reconciled,
             "confirmed_count": resumed.confirmed_count,
-            "failed_confirm_count": resumed.failed_confirm_count,
-            "unknown_confirm_count": resumed.unknown_confirm_count,
+            "failed_confirm_count": eff_failed,
+            "unknown_confirm_count": eff_unknown,
         }
 
     def reconcile_and_resume_invoices(self, account_code: str, run_id: int) -> dict[str, Any]:
@@ -2127,20 +2590,44 @@ class StaffWorkflowController:
         )
         reconciled = self.invoice_service.reconcile_unknown_invoices(
             run_id,
-            adapter.make_invoice_reconcile_fn(),
+            self._make_invoice_reconcile_fn_for(account_code, adapter, run_id=run_id),
             expected_account_code=account_code,
         )
         resumed = self.invoice_service.resume_invoice_registration(
             account_code, run_id, register_fn=adapter.make_invoice_register_fn()
         )
+        # F-17: Report true Run-wide remaining failed/unknown counts from DB alongside reconciled summary
+        with self.db.read_connection() as conn:
+            rem_row = conn.execute(
+                """
+                SELECT
+                    SUM(CASE WHEN ea.status = 'FAILED' THEN 1 ELSE 0 END) AS rem_failed,
+                    SUM(CASE WHEN ea.status IN ('UNKNOWN_PENDING_RECONCILE', 'INTENT_SAVED') THEN 1 ELSE 0 END) AS rem_unknown
+                FROM external_actions ea
+                LEFT JOIN run_deliveries rd ON rd.run_id = ea.run_id AND rd.delivery_key = ea.delivery_key
+                WHERE ea.run_id = ? AND ea.action_type = 'INVOICE_REGISTER'
+                  AND COALESCE(rd.current_status, '') != 'REVISED_CANCELLED'
+                """,
+                (run_id,),
+            ).fetchone()
+        rem_failed = int((rem_row["rem_failed"] if rem_row else 0) or 0)
+        rem_unknown = int((rem_row["rem_unknown"] if rem_row else 0) or 0)
+        eff_failed = max(resumed.failed_count, rem_failed)
+        eff_unknown = max(resumed.unknown_count, rem_unknown, int(reconciled.get("unverifiable", 0)))
+        eff_status = (
+            "PARTIAL"
+            if (eff_unknown > 0 or eff_failed > 0) and resumed.status in ("NOOP", "SUCCESS", "COMPLETED")
+            else resumed.status
+        )
         return {
-            "status": resumed.status,
+            "status": eff_status,
             "account_code": resumed.account_code,
             "run_id": run_id,
             "reconciled": reconciled,
             "registered_count": resumed.registered_count,
-            "failed_count": resumed.failed_count,
-            "unknown_count": resumed.unknown_count,
+            "failed_count": eff_failed,
+            "unknown_count": eff_unknown,
+            "skipped_incomplete": list(resumed.skipped_incomplete),
         }
 
     def run_backup(self) -> dict[str, Any]:
@@ -2185,7 +2672,7 @@ class StaffWorkflowController:
         if not qid:
             raise ValueError("MISSING_ORDER_OR_DELIVERY_ID")
         adapter = self._require_adapter(acc)
-        _ = work_date or datetime.now(KST).date()
+        wd = work_date or datetime.now(KST).date()
 
         # Resolve account_id, channel_prefix, and optional local_doc
         local_doc: Optional[dict[str, Any]] = None
@@ -2258,6 +2745,30 @@ class StaffWorkflowController:
                 target_keys = [qid]
             target_keys = list(dict.fromkeys(target_keys))
             streams.append(("NV_SINGLE_DETAIL", (lambda _dks=list(target_keys): adapter.fetch_details(_dks))))
+        elif isinstance(adapter, ElevenStChannelAdapter):
+            ord_targets: list[str] = []
+            if resolved_oid:
+                ord_targets.append(resolved_oid)
+            elif qid:
+                dlv_ctx = self._lookup_st_delivery_context(acc, qid)
+                if dlv_ctx and dlv_ctx.get("orderIds"):
+                    ord_targets.extend(str(oid) for oid in dlv_ctx["orderIds"] if str(oid).strip())
+                elif dlv_ctx and dlv_ctx.get("orderId"):
+                    ord_targets.append(str(dlv_ctx["orderId"]))
+                else:
+                    ord_targets.append(qid)
+            target_keys = list(dict.fromkeys(ord_targets))
+            if target_keys:
+                for oid in target_keys:
+                    streams.append(
+                        ("ST_SINGLE_DETAIL", (lambda _oid=oid: adapter.fetch_order_complete_by_ord_no(_oid, stream_name="ST_SINGLE_DETAIL")))
+                    )
+                streams.append(
+                    ("ST_ORDER_STATUS", (lambda _oids=list(target_keys): adapter.fetch_order_status_by_ord_nos(_oids, stream_name="ST_ORDER_STATUS")))
+                )
+            else:
+                for st_sname, st_rr in adapter.fetch_recent_orders_for_single_detail(wd):
+                    streams.append((st_sname, (lambda _rr=st_rr: _rr)))
         else:
             raise ValueError(f"UNSUPPORTED_ADAPTER_FOR_SINGLE_DETAIL:{acc}")
 
@@ -2583,7 +3094,7 @@ def _summarize_order_doc(doc: dict[str, Any]) -> dict[str, Any]:
             opt = str(it.get("sellerProductItemName") or it.get("vendorItemName") or "").strip()
             if opt == name:
                 opt = ""
-            sku = str(it.get("externalVendorSkuCode") or it.get("vendorItemId") or "").strip()
+            sku = str(it.get("externalVendorSkuCode") or it.get("sellerStockCd") or it.get("sellerPrdCd") or it.get("vendorItemId") or "").strip()
             qty = int(it.get("shippingCount") or it.get("quantity") or 0)
             items.append({"name": name, "option": opt, "sku": sku, "qty": qty})
     elif po_list:
@@ -2645,7 +3156,7 @@ def _summarize_order_doc(doc: dict[str, Any]) -> dict[str, Any]:
 
 _ORDER_STATUS_GROUPS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("PAYED", "결제완료", ("ACCEPT", "PAYED")),
-    ("CONFIRMED", "발주확정", ("CONFIRMED", "INSTRUCT")),
+    ("CONFIRMED", "발주확정", ("CONFIRMED", "INSTRUCT", "PREPARING")),
     ("PARTIAL_SHIPPED", "부분 등록 완료", ("PARTIAL_SHIPPED",)),
     ("SHIPPED", "송장등록 완료", ("INVOICE_REGISTERED", "EXTERNAL_MANUAL_DISPATCH", "DISPATCHED", "DEPARTURE", "NONE_TRACKING")),
     ("DELIVERING", "배송중", ("DELIVERING",)),
@@ -2729,7 +3240,7 @@ def list_stored_orders_payload(
                 1 for k in all_keys if rd_map.get(k) in ("INVOICE_REGISTERED", "EXTERNAL_MANUAL_DISPATCH")
             )
             confirmed_cnt = sum(1 for k in all_keys if rd_map.get(k) == "CONFIRMED")
-            if total_cnt > 0 and ru in ("", "ACCEPT", "PAYED", "INSTRUCT", "CONFIRMED"):
+            if total_cnt > 0 and ru in ("", "ACCEPT", "PAYED", "INSTRUCT", "CONFIRMED", "PREPARING"):
                 if shipped_cnt == total_cnt:
                     return ("INVOICE_REGISTERED", "송장등록 완료", shipped_cnt, total_cnt)
                 if shipped_cnt > 0:
@@ -3095,6 +3606,26 @@ _TODAY_SUMMARY_CACHE: dict[str, tuple[tuple[Any, ...], dict[str, Any]]] = {}
 _TODAY_SUMMARY_LOCK = threading.Lock()
 
 
+def _master_repo_fingerprint(workflow: Optional[StaffWorkflowController]) -> tuple[Any, ...]:
+    if workflow is None or workflow.master_repo is None:
+        return (False, None, None, None, None, None)
+    cid = getattr(workflow, "contract_id", None)
+    mpath = getattr(workflow.master_repo, "db_path", None)
+    if mpath is not None:
+        base = Path(mpath)
+        parts: list[Any] = [True, str(base.resolve()) if base.exists() else str(base), cid]
+        # F-15: Track main DB + SQLite WAL/SHM siblings so uncommitted/uncheckpointed WAL writes invalidate cache
+        for suffix in ("", "-wal", "-shm"):
+            p = Path(f"{base}{suffix}")
+            try:
+                st = p.stat()
+                parts.append((int(st.st_mtime_ns), int(st.st_size)))
+            except OSError:
+                parts.append(None)
+        return tuple(parts)
+    return (True, id(workflow.master_repo), cid, None, None, None)
+
+
 def _compute_today_summary(
     db: OperationsDB,
     *,
@@ -3103,6 +3634,7 @@ def _compute_today_summary(
 ) -> dict[str, Any]:
     """Fast, read-only today operational summary with DB-fingerprint RAM cache."""
     wd = (work_date_iso or "").strip() or datetime.now(KST).date().isoformat()
+    master_fp = _master_repo_fingerprint(workflow)
     with db.read_connection() as conn:
         fp_row = conn.execute(
             """
@@ -3125,7 +3657,7 @@ def _compute_today_summary(
             str(fp_row["rd_max_ts"]),
             int(fp_row["done_rd"]),
             int(fp_row["shipped_rd"]),
-            bool(workflow is not None and workflow.master_repo is not None),
+            master_fp,
         )
 
     cache_key = str(db.db_path.resolve())
@@ -3200,6 +3732,8 @@ def _compute_today_summary(
     open_boxes = 0
     open_units = 0
     held_deliveries = 0
+    summary_incomplete = False
+    summary_error: Optional[str] = None
     open_by_channel: dict[str, dict[str, int]] = {
         "CP": {"deliveries": 0, "boxes": 0},
         "NV": {"deliveries": 0, "boxes": 0},
@@ -3232,8 +3766,9 @@ def _compute_today_summary(
                         ch_bucket["boxes"] += b_cnt
                     elif pd.status == "HELD":
                         held_deliveries += 1
-        except Exception:
-            pass
+        except Exception as exc:
+            summary_incomplete = True
+            summary_error = f"{type(exc).__name__}: {exc}"
 
     unshipped_run_deliveries = int(closed_row["unshipped_cnt"] or 0) if closed_row else 0
     unshipped_run_boxes = int(closed_boxes_row["unshipped_b_cnt"] or 0) if closed_boxes_row else 0
@@ -3270,9 +3805,12 @@ def _compute_today_summary(
         "closed_runs_count": int(closed_row["r_cnt"]) if closed_row else 0,
         "pending_invoice_deliveries": int(pending_inv_row["p_cnt"]) if pending_inv_row else 0,
         "held_deliveries": held_deliveries,
+        "summary_incomplete": summary_incomplete,
+        "summary_error": summary_error,
     }
-    with _TODAY_SUMMARY_LOCK:
-        _TODAY_SUMMARY_CACHE[cache_key] = (fingerprint, copy.deepcopy(summary))
+    if not summary_incomplete:
+        with _TODAY_SUMMARY_LOCK:
+            _TODAY_SUMMARY_CACHE[cache_key] = (fingerprint, copy.deepcopy(summary))
     return summary
 
 
@@ -3465,14 +4003,52 @@ def build_overview_payload(
 
     today_summary = _compute_today_summary(db, work_date_iso=work_date, workflow=workflow)
 
+    order_store_ro = OrderDocumentStore(db)
+    pending_by_acc: dict[str, dict[str, int]] = {}
+    total_failed_ranges = 0
+    total_pending_discoveries = 0
+    with db.read_connection() as conn:
+        acc_id_rows = conn.execute("SELECT account_id, account_code FROM accounts ORDER BY account_id").fetchall()
+    for ar in acc_id_rows:
+        aid = int(ar["account_id"])
+        acode = str(ar["account_code"])
+        cp_det = order_store_ro.get_checkpoint_details(aid)
+        fr_cnt = sum(len(d.get("pending_failed_ranges") or []) for d in cp_det.values())
+        pd_cnt = len(order_store_ro.list_pending_discoveries(aid))
+        pending_by_acc[acode] = {
+            "failed_ranges": fr_cnt,
+            "pending_discoveries": pd_cnt,
+            "total": fr_cnt + pd_cnt,
+        }
+        total_failed_ranges += fr_cnt
+        total_pending_discoveries += pd_cnt
+    pending_recovery = {
+        "total_failed_ranges": total_failed_ranges,
+        "total_pending_discoveries": total_pending_discoveries,
+        "total_count": total_failed_ranges + total_pending_discoveries,
+        "by_account": pending_by_acc,
+    }
+
+    live_write_accounts = (
+        sorted(
+            code
+            for code, adp in workflow.adapters.items()
+            if bool(getattr(adp, "allow_live_writes", False))
+        )
+        if workflow is not None
+        else []
+    )
     return {
         "report": asdict(report),
         "today_summary": today_summary,
+        "pending_recovery": pending_recovery,
         "view_range": {"date_from": range_from, "date_to": range_to},
         "accounts": accounts,
         "recent_runs": recent_runs,
         "workflow_enabled": workflow is not None,
         "configured_adapters": sorted(workflow.adapters.keys()) if workflow is not None else [],
+        "live_writes_enabled": bool(live_write_accounts),
+        "live_write_accounts": live_write_accounts,
         "logs": {
             "general": general_logs[-100:],
             "important_notices": important_notices[-50:],
@@ -3491,6 +4067,8 @@ DASHBOARD_HTML = """<!DOCTYPE html>
   header { background: #111827; color: #fff; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
   header h1 { margin: 0; font-size: 17px; }
   .badge { background: #10b981; color: #052e16; font-weight: 700; padding: 3px 10px; border-radius: 999px; font-size: 12px; }
+  .badge-live { background: #dc2626; color: #fff; font-weight: 700; padding: 3px 10px; border-radius: 999px; font-size: 12px; }
+  .badge-ro { background: #0ea5e9; color: #082f49; font-weight: 700; padding: 3px 10px; border-radius: 999px; font-size: 12px; }
   main { max-width: 1480px; width: 100%; box-sizing: border-box; margin: 16px auto; padding: 0 16px 32px; display: grid; gap: 14px; }
   main > * { min-width: 0; }
   .grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
@@ -3544,8 +4122,9 @@ DASHBOARD_HTML = """<!DOCTYPE html>
 <body>
 <header>
   <h1>Logistics Core Practical — 직원 운영 대시보드 · 워크스테이션</h1>
-  <div style="display:flex;align-items:center;gap:8px;">
+  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
     <button class="sec" id="manualRefreshBtn" onclick="manualRefresh()" title="KPI 카드 · 마감 Run 표 수동 새로고침 (브라우저 리로드 없음)" style="padding:5px 10px;font-size:12px;">↻ 새로고침</button>
+    <span class="badge-ro" id="writeModeBadge" title="외부 쇼핑몰 쓰기(발주확인·송장등록) 허용 여부">모드 확인 중...</span>
     <span class="badge">LOCAL ONLY (127.0.0.1)</span>
   </div>
 </header>
@@ -3556,7 +4135,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
     <h2 style="margin-top:0;font-size:15px;">오늘의 업무 실행 (조회 → 체크리스트 · 엑셀 → 마감 → 한진/송장)</h2>
     <div id="actionToolbar" style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px;">
       <div class="toolbar" style="margin:0;">
-        <select id="accountSelect"></select>
+        <select id="accountSelect" onchange="updateRecoverPendingBtn()"></select>
         <span style="font-size:12px;color:#475569;font-weight:600;">작업일</span>
         <input id="workDate" type="date" onchange="onWorkDateChange()" title="업무 실행(조회·마감·체크리스트) 기준 작업일">
         <span style="font-size:12px;color:#475569;font-weight:600;margin-left:4px;">조회기간</span>
@@ -3566,6 +4145,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         <button class="sec" onclick="resetViewRangeToday()" style="padding:5px 8px;font-size:12px;" title="조회기간을 오늘 하루로 되돌리기">오늘</button>
         <button onclick="runAction('/api/actions/day_start', {mode:'DAY_START', scope:'AUTO'})">① 당일 첫 조회</button>
         <button class="sec" onclick="runAction('/api/actions/day_start', {mode:'Q', scope:'AUTO'})">추가 조회(Q)</button>
+        <button class="sec" id="recoverPendingBtn" onclick="runAction('/api/actions/recover_pending', {})" title="신규 주문 조회 없이 미완료 실패 구간 및 미반영 발견 건만 자동 복구 실행">자동 복구만 실행</button>
         <select id="checklistScope" title="체크리스트 범위">
           <option value="ALL">전체 계정 통합</option>
           <option value="SELECTED">선택 계정만</option>
@@ -3777,11 +4357,16 @@ async function refresh(mode) {
     return;
   }
   const r = data.report || {};
+  if (data.pending_recovery) {
+    lastPendingRecovery = data.pending_recovery;
+  }
   const ts = data.today_summary || {};
   const ch = ts.open_by_channel || {};
   const wch = ts.waiting_by_channel || ch;
   const cpWait = (wch.CP && wch.CP.deliveries) || 0;
   const nvWait = (wch.NV && wch.NV.deliveries) || 0;
+  const stWait = (wch.ST && wch.ST.deliveries) || 0;
+  const hasStAccount = (data.accounts || []).some(a => String(a.account_code || '').toUpperCase().startsWith('ST'));
   const waitDel = ts.waiting_deliveries != null ? ts.waiting_deliveries : (ts.open_deliveries || 0);
   const waitBox = ts.waiting_boxes != null ? ts.waiting_boxes : (ts.open_boxes || 0);
   const waitUnits = ts.waiting_units != null ? ts.waiting_units : (ts.open_units || 0);
@@ -3827,12 +4412,29 @@ async function refresh(mode) {
     }
     renderOrderAccountTabs();
   }
+  updateRecoverPendingBtn();
+  const modeBadge = document.getElementById('writeModeBadge');
+  if (modeBadge) {
+    if (data.live_writes_enabled) {
+      const liveAccs = (data.live_write_accounts || []).join(', ');
+      modeBadge.className = 'badge-live';
+      modeBadge.textContent = '실운영 모드 (외부 쓰기 허용)';
+      modeBadge.title = liveAccs ? `실제 쇼핑몰 발주확인·송장등록 허용 계정: ${liveAccs}` : '실제 쇼핑몰 발주확인·송장등록 허용';
+    } else {
+      modeBadge.className = 'badge-ro';
+      modeBadge.textContent = '읽기 전용 모드 (외부 쓰기 차단)';
+      modeBadge.title = '조회·체크리스트·한진 엑셀 출력 가능 / 실제 쇼핑몰 쓰기 차단';
+    }
+  }
+  const summaryInc = Boolean(ts.summary_incomplete);
   document.getElementById('kpis').innerHTML = [
     {
-      cls: 'kpi-card',
+      cls: summaryInc ? 'kpi-card kpi-alert' : 'kpi-card',
       label: '오늘 출고 대기',
-      val: `${waitDel}건 / ${waitBox}박스`,
-      sub: `쿠팡 ${cpWait}건 · 네이버 ${nvWait}건 (마감 전 ${openDel}건)<div style="margin-top:3px;font-weight:700;color:#1e3a8a;">총 포장 수량: ${Number(waitUnits || 0).toLocaleString()}개</div>`
+      val: summaryInc ? '계산 오류 (확인 필요)' : `${waitDel}건 / ${waitBox}박스`,
+      sub: summaryInc
+        ? `상품마스터/DB 계산 중 오류 발생 (${escHtml(ts.summary_error || '상세 미상')}) — 상품마스터 연결을 확인하세요.`
+        : `쿠팡 ${cpWait}건 · 네이버 ${nvWait}건${(hasStAccount || stWait > 0) ? ` · 11번가 ${stWait}건` : ''} (마감 전 ${openDel}건)<div style="margin-top:3px;font-weight:700;color:#1e3a8a;">총 포장 수량: ${Number(waitUnits || 0).toLocaleString()}개</div>`
     },
     {
       cls: shippedDel > 0 ? 'kpi-card kpi-ok' : 'kpi-card',
@@ -3951,6 +4553,9 @@ async function refresh(mode) {
     if (atBottom) histEl.scrollTop = histEl.scrollHeight;
   }
 
+  if (!isFull) {
+    updateRecoverPendingBtn();
+  }
   if (isFull) {
   const tb = document.querySelector('#runsTable tbody');
   if (!data.recent_runs || !data.recent_runs.length) {
@@ -3966,11 +4571,11 @@ async function refresh(mode) {
       `<td><div style="display:flex;gap:4px;flex-wrap:wrap;"><button class="ok" onclick="window.location.href='/api/actions/hanjin_xlsx?run_id=${run.run_id}'">한진 업로드 엑셀</button><button class="sec" onclick="window.location.href='/api/actions/hanjin_csv?run_id=${run.run_id}'">CSV</button><button class="sec" onclick="runChecklist('FROZEN_CLOSE', ${run.run_id}, '${escHtml(run.account_code)}', '${escHtml(run.work_date)}')">확정 체크리스트</button></div></td>` +
       `<td><div style="display:flex;gap:4px;flex-wrap:wrap;">` +
         `<button class="sec" onclick="pickHanjinFile(${run.run_id}, '${escHtml(run.account_code)}', '${escHtml(run.work_date)}')">결과 엑셀 불러오기</button>` +
-        `<button class="ok" onclick="runAction('/api/actions/register_invoices', {run_id:${run.run_id}, account_code:'${escHtml(run.account_code)}', work_date:'${escHtml(run.work_date)}'})">송장등록</button>` +
+        `<button class="ok" onclick="runSingleInvoiceRegister(${run.run_id}, '${escHtml(run.account_code)}', '${escHtml(run.work_date)}')">송장등록</button>` +
       `</div></td>` +
       `<td><div style="display:flex;gap:4px;flex-wrap:wrap;">` +
-        `<button class="warn" onclick="runAction('/api/actions/reconcile_close', {run_id:${run.run_id}, account_code:'${escHtml(run.account_code)}', work_date:'${escHtml(run.work_date)}'})">마감 재확인·재개</button>` +
-        `<button class="sec" onclick="runAction('/api/actions/reconcile_invoices', {run_id:${run.run_id}, account_code:'${escHtml(run.account_code)}', work_date:'${escHtml(run.work_date)}'})">송장 재확인·재개</button>` +
+        `<button class="warn" onclick="runReconcileAction('close', ${run.run_id}, '${escHtml(run.account_code)}', '${escHtml(run.work_date)}')">마감 재확인·재개</button>` +
+        `<button class="sec" onclick="runReconcileAction('invoices', ${run.run_id}, '${escHtml(run.account_code)}', '${escHtml(run.work_date)}')">송장 재확인·재개</button>` +
       `</div></td></tr>`;
     }).join('');
   }
@@ -3979,7 +4584,38 @@ async function refresh(mode) {
   syncActionBusyUi(data.active_action || null);
 }
 let knownAccounts = [];
+let lastPendingRecovery = null;
 let activeActions = 0;
+function updateRecoverPendingBtn() {
+  const btn = document.getElementById('recoverPendingBtn');
+  if (!btn) return;
+  const pr = lastPendingRecovery;
+  if (!pr) {
+    btn.textContent = '자동 복구만 실행';
+    btn.className = 'sec';
+    return;
+  }
+  const selAcc = document.getElementById('accountSelect')?.value || 'ALL';
+  let fr = 0, pd = 0;
+  if (selAcc === 'ALL' || !selAcc) {
+    fr = Number(pr.total_failed_ranges || 0);
+    pd = Number(pr.total_pending_discoveries || 0);
+  } else {
+    const info = (pr.by_account && pr.by_account[selAcc]) || {};
+    fr = Number(info.failed_ranges || 0);
+    pd = Number(info.pending_discoveries || 0);
+  }
+  const tot = fr + pd;
+  if (tot > 0) {
+    btn.textContent = `자동 복구만 실행 (${tot})`;
+    btn.className = 'warn';
+    btn.title = `미완료 실패 구간 ${fr}건 · 미반영 발견 ${pd}건만 자동 복구 (신규 주문 조회 없음)`;
+  } else {
+    btn.textContent = '자동 복구만 실행';
+    btn.className = 'sec';
+    btn.title = '신규 주문 조회 없이 미완료 실패 구간 및 미반영 발견 건만 자동 복구 실행';
+  }
+}
 let serverActiveAction = null;
 let noticesClearedByUser = false;
 let latestHistAlertTs = '';
@@ -3993,6 +4629,18 @@ function runCloseAction(kind) {
     return;
   }
   runAction('/api/actions/close', {kind});
+}
+function runReconcileAction(kind, runId, accCode, workDate) {
+  if (activeActions > 0 || serverActiveAction) return;
+  const label = kind === 'close' ? '마감 재확인·재개' : '송장 재확인·재개';
+  const extraWarn = kind === 'close'
+    ? '원격 상태를 먼저 GET 조회로 확인한 뒤, 미적용이 확인된 실패 건에 한해 실제 쇼핑몰 발주확인을 재개할 수 있습니다.'
+    : '원격 상태를 먼저 GET 조회로 확인한 뒤, 미등록이 확인된 실패 건에 한해 실제 쇼핑몰 송장등록을 재개할 수 있습니다.';
+  if (!window.confirm(`[${accCode} / Run #${runId}] ${label}를 실행할까요?\n${extraWarn}`)) {
+    return;
+  }
+  const url = kind === 'close' ? '/api/actions/reconcile_close' : '/api/actions/reconcile_invoices';
+  runAction(url, {run_id: runId, account_code: accCode, work_date: workDate});
 }
 function syncActionBusyUi(srvAct) {
   if (srvAct !== undefined) serverActiveAction = srvAct;
@@ -4015,7 +4663,7 @@ async function runAction(url, extra) {
   }
   const selAcc = document.getElementById('accountSelect').value;
   const wdVal = document.getElementById('workDate').value;
-  const multiAccUrls = ['/api/actions/day_start', '/api/actions/query', '/api/actions/close'];
+  const multiAccUrls = ['/api/actions/day_start', '/api/actions/query', '/api/actions/close', '/api/actions/recover_pending'];
   if (selAcc === 'ALL' && multiAccUrls.includes(url) && !(extra && extra.account_code)) {
     const targets = knownAccounts.map(a => a.account_code);
     if (!targets.length) return;
@@ -4033,7 +4681,7 @@ async function runAction(url, extra) {
         const ac = targets[i];
         document.getElementById('actionStatus').innerHTML = `<div class="status-banner st-warn"><strong>전체 쇼핑몰 순차 실행 중 (${i + 1}/${targets.length}: ${esc(ac)})...</strong> 실시간 진행 로그를 확인하세요.</div>`;
         const body = Object.assign({account_code: ac, work_date: wdVal}, extra);
-        const res = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+        const res = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json', 'X-LCP-Local':'1'}, body: JSON.stringify(body)});
         const data = await res.json();
         const st = String(data.status || (res.ok ? 'SUCCESS' : 'FAILED')).toUpperCase();
         const stLabel = ({SUCCESS:'완료', PARTIAL:'부분 완료', FAILED:'실패', REJECTED:'반려', HELD:'보류', BLOCKED:'보류', UNKNOWN:'미확인', BUSY:'실행 중 차단', NOOP:'처리 대상 없음'})[st] || st;
@@ -4043,6 +4691,8 @@ async function runAction(url, extra) {
         if (data.work_code) parts.push(data.work_code);
         if (data.orders_inserted != null) parts.push(`신규 ${data.orders_inserted} · 갱신 ${data.orders_updated} · 변동없음 ${data.orders_unchanged}`);
         if (data.confirmed_count != null) parts.push(`발주확인 ${data.confirmed_count} · 실패 ${data.failed_confirm_count || 0}`);
+        if (data.scope === 'RECOVERY_ONLY' && data.remaining_failed_ranges != null) parts.push(`잔여 실패구간 ${data.remaining_failed_ranges} · 미반영 ${data.remaining_pending_discoveries || 0}`);
+        if (data.summary_ko) parts.push(data.summary_ko);
         if (data.error_ko) parts.push(data.error_ko);
         lines.push(parts.join(' — '));
       }
@@ -4090,18 +4740,26 @@ async function runAction(url, extra) {
   document.getElementById('actionStatus').innerHTML = '<div class="status-banner st-warn"><strong>작업 실행 중...</strong> 완료될 때까지 다른 실행 버튼이 잠시 잠깁니다. 실시간 진행 로그를 확인하세요.</div>';
   const esc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   try {
-    const res = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    const res = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json', 'X-LCP-Local':'1'}, body: JSON.stringify(body)});
     const data = await res.json();
     const st = String(data.status || (res.ok ? 'SUCCESS' : 'FAILED')).toUpperCase();
+    const recUnverifiable = Number((data.reconciled && data.reconciled.unverifiable) || 0);
     const isBusyResp = res.status === 409 || st === 'BUSY';
     const isErr = !isBusyResp && (!res.ok || st === 'FAILED' || st === 'REJECTED' || st === 'ERROR' || Boolean(data.error));
-    const isWarn = isBusyResp || (!isErr && (st === 'PARTIAL' || st === 'HELD' || st === 'BLOCKED' || st === 'UNKNOWN'));
+    const isWarn = isBusyResp || (!isErr && (st === 'PARTIAL' || st === 'HELD' || st === 'BLOCKED' || st === 'UNKNOWN' || recUnverifiable > 0));
     const cls = isErr ? 'st-err' : (isWarn ? 'st-warn' : 'st-ok');
-    const stLabel = ({SUCCESS:'완료', PARTIAL:'부분 완료', FAILED:'실패', REJECTED:'반려', HELD:'보류', BLOCKED:'보류', UNKNOWN:'미확인', BUSY:'실행 중 차단', NOOP:'처리 대상 없음', IMPORTED:'가져오기 완료', VALID_BACKUP:'정상 완료'})[st] || st;
+    const stLabel = (recUnverifiable > 0 && st === 'NOOP')
+      ? '미확인 잔존'
+      : (({SUCCESS:'완료', PARTIAL:'부분 완료', FAILED:'실패', REJECTED:'반려', HELD:'보류', BLOCKED:'보류', UNKNOWN:'미확인', BUSY:'실행 중 차단', NOOP:'처리 대상 없음', IMPORTED:'가져오기 완료', VALID_BACKUP:'정상 완료'})[st] || st);
     const summaryParts = [];
     if (data.account_code) summaryParts.push('계정 ' + data.account_code);
     if (data.work_code) summaryParts.push('업무 ' + data.work_code);
     if (data.orders_inserted != null) summaryParts.push(`신규 ${data.orders_inserted}건 · 갱신 ${data.orders_updated}건 · 변동없음 ${data.orders_unchanged}건`);
+    if (data.reconciled_unknown_count != null) summaryParts.push(`재확인 확정 ${data.reconciled_unknown_count}건`);
+    if (data.reconciled && typeof data.reconciled === 'object') {
+      const rc = data.reconciled;
+      summaryParts.push(`재확인 당사송장 ${rc.confirmed_our_invoice || 0}건 · 수기출고 ${rc.external_manual_dispatch || 0}건 · 미등록 ${rc.not_registered || 0}건 · 미확인유지 ${rc.unverifiable || 0}건`);
+    }
     if (data.confirmed_count != null) summaryParts.push(`발주확인 ${data.confirmed_count}건 · 실패 ${data.failed_confirm_count || 0}건 · 미확정 ${data.unknown_confirm_count || 0}건`);
     if (data.registered_count != null) summaryParts.push(`송장등록 ${data.registered_count}건 · 실패 ${data.failed_count || 0}건 · 미확정 ${data.unknown_count || 0}건`);
     if (data.matched_boxes != null) {
@@ -4114,6 +4772,8 @@ async function runAction(url, extra) {
     }
     if (data.backup_file) summaryParts.push('파일 ' + data.backup_file);
     if (data.held_unverified_orders > 0) summaryParts.push(`최신 상태 미확인 보류 ${data.held_unverified_orders}건`);
+    if (data.scope === 'RECOVERY_ONLY' && data.remaining_failed_ranges != null) summaryParts.push(`잔여 실패구간 ${data.remaining_failed_ranges}건 · 미반영 ${data.remaining_pending_discoveries || 0}건`);
+    if (data.summary_ko) summaryParts.push(data.summary_ko);
     if (data.error_ko) summaryParts.push(data.error_ko);
     const headline = `${stLabel}` + (summaryParts.length ? ' — ' + summaryParts.join(' · ') : '');
     const hint = data.next_action_ko
@@ -4149,7 +4809,7 @@ async function runChecklist(overrideMode, overrideRunId, overrideAccount, overri
   schedulePoll();
   document.getElementById('actionStatus').innerHTML = '<div class="status-banner st-warn"><strong>체크리스트 생성 중...</strong></div>';
   try {
-    const res = await fetch('/api/actions/checklist', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    const res = await fetch('/api/actions/checklist', {method:'POST', headers:{'Content-Type':'application/json', 'X-LCP-Local':'1'}, body: JSON.stringify(body)});
     const data = await res.json();
     document.getElementById('checklistCard').style.display = 'block';
     document.getElementById('checklistBox').textContent = data.checklist_text || '';
@@ -4235,11 +4895,26 @@ function pickCombinedHanjinFile() {
   };
   inp.click();
 }
+function runSingleInvoiceRegister(runId, accountCode, workDate) {
+  if (activeActions > 0 || serverActiveAction) return;
+  if (!window.confirm(`[${accountCode} / Run #${runId} / ${workDate}] 송장등록을 실행할까요?\n한진 결과 파일과 매칭된 대표 송장번호가 실제 쇼핑몰에 발송처리됩니다.`)) {
+    return;
+  }
+  runAction('/api/actions/register_invoices', {
+    run_id: runId,
+    account_code: accountCode,
+    work_date: workDate
+  });
+}
 function registerCombinedInvoices() {
   if (activeActions > 0 || serverActiveAction) return;
   const wdEl = document.getElementById('workDate');
   const wd = wdEl ? (wdEl.value || '') : '';
   const ids = Array.from(selectedRunIds).sort((a, b) => a - b);
+  const scopeLabel = ids.length ? `선택한 ${ids.length}개 Run (${ids.join(', ')})` : `${wd || '오늘'} 미등록 전체 Run`;
+  if (!window.confirm(`[${scopeLabel}] 통합 송장등록을 실행할까요?\n매칭 완료된 대표 송장번호가 실제 쇼핑몰에 일괄 발송처리됩니다.`)) {
+    return;
+  }
   runAction('/api/actions/register_invoices_combined', {
     run_ids: ids,
     work_date: wd || null
@@ -4279,7 +4954,7 @@ async function clearNotices() {
     localStorage.setItem('lcp_notices_cleared_ts', ts);
   } catch (_) {}
   try {
-    await fetch('/api/notices/clear', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
+    await fetch('/api/notices/clear', {method:'POST', headers:{'Content-Type':'application/json', 'X-LCP-Local':'1'}, body:'{}'});
     await refresh('logs');
   } catch (_) {}
 }
@@ -4302,7 +4977,7 @@ const ordersLimit = 50;
 function orderStatusKo(st) {
   const m = {
     PAYED: '결제완료', ACCEPT: '결제완료',
-    CONFIRMED: '발주확정', INSTRUCT: '발주확정',
+    CONFIRMED: '발주확정', INSTRUCT: '발주확정', PREPARING: '발주확정',
     PARTIAL_SHIPPED: '부분 등록 완료',
     SHIPPED: '송장등록 완료', INVOICE_REGISTERED: '송장등록 완료', EXTERNAL_MANUAL_DISPATCH: '송장등록 완료',
     DISPATCHED: '송장등록 완료', DEPARTURE: '송장등록 완료', NONE_TRACKING: '송장등록 완료',
@@ -4321,7 +4996,7 @@ function orderStatusKo(st) {
 function orderStatusClass(st) {
   const u = String(st || '').toUpperCase();
   if (u === 'ACCEPT' || u === 'PAYED') return 'pill pill-pay';
-  if (u === 'CONFIRMED' || u === 'INSTRUCT' || u === 'PARTIAL_SHIPPED') return 'pill pill-prep';
+  if (u === 'CONFIRMED' || u === 'INSTRUCT' || u === 'PREPARING' || u === 'PARTIAL_SHIPPED') return 'pill pill-prep';
   if (u === 'SHIPPED' || u === 'INVOICE_REGISTERED' || u === 'EXTERNAL_MANUAL_DISPATCH' || u === 'DISPATCHED' || u === 'DEPARTURE' || u === 'NONE_TRACKING') return 'pill pill-ship';
   if (u === 'DELIVERING') return 'pill pill-deliv';
   if (u === 'FINAL_DELIVERY' || u === 'DELIVERED' || u === 'PURCHASE_DECIDED') return 'pill pill-done';
@@ -4483,7 +5158,7 @@ async function runSingleOrderDetail() {
   try {
     const res = await fetch('/api/actions/single_order_detail', {
       method: 'POST',
-      headers: {'Content-Type': 'application/json'},
+      headers: {'Content-Type': 'application/json', 'X-LCP-Local': '1'},
       body: JSON.stringify({account_code: acc, query_id: qid, work_date: wd || null})
     });
     const data = await res.json();
@@ -4521,6 +5196,19 @@ loadOrders(0);
 </html>
 """
 
+MAX_POST_BODY_BYTES = 25 * 1024 * 1024  # 25 MB safety cap for local POST JSON/base64 uploads
+
+
+class _HttpRequestRejectedError(Exception):
+    """Structured HTTP rejection raised before action execution (e.g. 403/413/415)."""
+
+    def __init__(self, status: int, error_code: str, error_ko: str) -> None:
+        super().__init__(error_code)
+        self.status = status
+        self.error_code = error_code
+        self.error_ko = error_ko
+
+
 class StaffAppServer:
     """Local-only (127.0.0.1) threaded HTTP server for staff operations workstation."""
 
@@ -4532,14 +5220,20 @@ class StaffAppServer:
         host: str = "127.0.0.1",
         port: int = 0,
         workflow: Optional[StaffWorkflowController] = None,
+        owner_lock: Optional[RuntimeOwnerLock] = None,
     ) -> None:
         if host not in ("127.0.0.1", "localhost"):
             raise ValueError("STAFF_UI_MUST_BIND_LOCALHOST_ONLY")
         self.db = db
         self.logger = logger
         self.workflow = workflow
+        self._owner_lock = owner_lock
+        self.loaded_env_path: Optional[Path] = None
         self._action_lock = threading.Lock()
         self._active_action: Optional[dict[str, Any]] = None
+        self._req_cond = threading.Condition()
+        self._active_requests = 0
+        self._shutting_down = False
         self._server = ThreadingHTTPServer((host, port), self._make_handler())
         self._thread: Optional[threading.Thread] = None
 
@@ -4555,6 +5249,7 @@ class StaffAppServer:
         server_self = self
         _LOCKED_ACTION_LABELS: dict[str, str] = {
             "/api/actions/day_start": "주문조회 / Day Start",
+            "/api/actions/recover_pending": "자동 복구 전용 실행",
             "/api/actions/close": "마감 처리",
             "/api/actions/reconcile_close": "마감 재확인·재개",
             "/api/actions/reconcile_invoices": "송장 재확인·재개",
@@ -4589,12 +5284,145 @@ class StaffAppServer:
                 body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
                 self._send_bytes(status, "application/json; charset=utf-8", body)
 
+            def _enter_request(self) -> bool:
+                with server_self._req_cond:
+                    if server_self._shutting_down:
+                        self._send_json(
+                            HTTPStatus.SERVICE_UNAVAILABLE,
+                            {
+                                "status": "SHUTTING_DOWN",
+                                "error": "SERVER_SHUTTING_DOWN",
+                                "error_ko": "서버가 종료 중이므로 새 요청을 처리할 수 없습니다.",
+                            },
+                        )
+                        return False
+                    server_self._active_requests += 1
+                    return True
+
+            def _leave_request(self) -> None:
+                with server_self._req_cond:
+                    server_self._active_requests = max(0, server_self._active_requests - 1)
+                    if server_self._active_requests == 0:
+                        server_self._req_cond.notify_all()
+
+            def _validate_local_host_header(self) -> None:
+                """F-10: Enforce strict local Host + exact bound port on BOTH GET and POST."""
+                bound_port = int(server_self._server.server_address[1])
+                host_hdr = (self.headers.get("Host") or "").strip()
+                if not host_hdr:
+                    raise _HttpRequestRejectedError(
+                        HTTPStatus.FORBIDDEN,
+                        "MISSING_HOST_HEADER",
+                        "Host 헤더가 없는 요청이 차단되었습니다.",
+                    )
+                try:
+                    parsed_host = urlparse(f"http://{host_hdr}")
+                    h_name = (parsed_host.hostname or "").lower()
+                    h_port = parsed_host.port or 80
+                except ValueError as exc:
+                    raise _HttpRequestRejectedError(
+                        HTTPStatus.FORBIDDEN,
+                        "INVALID_HOST_HEADER",
+                        "올바르지 않은 Host 헤더 요청이 차단되었습니다.",
+                    ) from exc
+                if h_name not in ("127.0.0.1", "localhost") or h_port != bound_port:
+                    raise _HttpRequestRejectedError(
+                        HTTPStatus.FORBIDDEN,
+                        "INVALID_HOST_HEADER",
+                        "로컬 호스트(127.0.0.1 / localhost) 및 바인딩 포트 외의 요청이 차단되었습니다.",
+                    )
+
+            def _validate_local_post_security(self) -> None:
+                """Block cross-origin browser CSRF and DNS rebinding on local POST actions."""
+                bound_port = int(server_self._server.server_address[1])
+                self._validate_local_host_header()
+
+                sec_fetch_site = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()
+                if sec_fetch_site and sec_fetch_site not in ("same-origin", "none"):
+                    raise _HttpRequestRejectedError(
+                        HTTPStatus.FORBIDDEN,
+                        "CSRF_FETCH_SITE_BLOCKED",
+                        "외부 웹페이지에서 발생한 교차 출처(CSRF) 요청이 차단되었습니다.",
+                    )
+
+                origin = (self.headers.get("Origin") or "").strip()
+                if origin:
+                    if origin.lower() == "null":
+                        raise _HttpRequestRejectedError(
+                            HTTPStatus.FORBIDDEN,
+                            "CSRF_ORIGIN_BLOCKED",
+                            "허용되지 않은 Origin 요청이 차단되었습니다.",
+                        )
+                    po = urlparse(origin)
+                    o_host = (po.hostname or "").lower()
+                    o_port = po.port or (80 if po.scheme == "http" else 443)
+                    if po.scheme != "http" or o_host not in ("127.0.0.1", "localhost") or o_port != bound_port:
+                        raise _HttpRequestRejectedError(
+                            HTTPStatus.FORBIDDEN,
+                            "CSRF_ORIGIN_BLOCKED",
+                            "외부 Origin에서 발생한 요청이 차단되었습니다.",
+                        )
+
+                ctype = (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+                if ctype != "application/json":
+                    raise _HttpRequestRejectedError(
+                        HTTPStatus.UNSUPPORTED_MEDIA_TYPE,
+                        "CONTENT_TYPE_MUST_BE_JSON",
+                        "JSON 요청(Content-Type: application/json)만 허용됩니다.",
+                    )
+
             def _read_json_body(self) -> dict[str, Any]:
-                length = int(self.headers.get("Content-Length", "0") or "0")
-                raw = self.rfile.read(length) if length > 0 else b"{}"
+                raw_len = (self.headers.get("Content-Length") or "0").strip()
+                try:
+                    length = int(raw_len)
+                except ValueError as exc:
+                    raise _HttpRequestRejectedError(
+                        HTTPStatus.BAD_REQUEST,
+                        "INVALID_CONTENT_LENGTH",
+                        "요청 크기(Content-Length) 헤더가 올바르지 않습니다.",
+                    ) from exc
+                if length < 0:
+                    raise _HttpRequestRejectedError(
+                        HTTPStatus.BAD_REQUEST,
+                        "INVALID_CONTENT_LENGTH",
+                        "요청 크기(Content-Length)는 0 이상이어야 합니다.",
+                    )
+                if length > MAX_POST_BODY_BYTES:
+                    raise _HttpRequestRejectedError(
+                        HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
+                        "PAYLOAD_TOO_LARGE",
+                        f"요청 크기가 허용 한도({MAX_POST_BODY_BYTES // (1024 * 1024)}MB)를 초과했습니다.",
+                    )
+                if length == 0:
+                    return {}
+                raw = self.rfile.read(length)
+                if len(raw) < length:
+                    raise _HttpRequestRejectedError(
+                        HTTPStatus.BAD_REQUEST,
+                        "INCOMPLETE_REQUEST_BODY",
+                        "요청 본문이 불완전하게 수신되었습니다.",
+                    )
                 return json.loads(raw.decode("utf-8") or "{}")
 
             def do_GET(self) -> None:  # noqa: N802
+                if not self._enter_request():
+                    return
+                try:
+                    self._validate_local_host_header()
+                    self._handle_get()
+                except _HttpRequestRejectedError as rej:
+                    self._send_json(
+                        rej.status,
+                        {
+                            "status": "REJECTED",
+                            "error": rej.error_code,
+                            "error_ko": rej.error_ko,
+                        },
+                    )
+                finally:
+                    self._leave_request()
+
+            def _handle_get(self) -> None:
                 parsed = urlparse(self.path)
                 qs = parse_qs(parsed.query)
 
@@ -4797,6 +5625,14 @@ class StaffAppServer:
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": "NOT_FOUND"})
 
             def do_POST(self) -> None:  # noqa: N802
+                if not self._enter_request():
+                    return
+                try:
+                    self._handle_post()
+                finally:
+                    self._leave_request()
+
+            def _handle_post(self) -> None:
                 parsed = urlparse(self.path)
                 if workflow is None:
                     self._send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "WORKFLOW_NOT_ATTACHED"})
@@ -4804,6 +5640,7 @@ class StaffAppServer:
                 data: dict[str, Any] = {}
                 lock_acquired = False
                 try:
+                    self._validate_local_post_security()
                     data = self._read_json_body()
                     if parsed.path == "/api/notices/clear":
                         cleared = logger.clear_notices()
@@ -4841,6 +5678,13 @@ class StaffAppServer:
                             date.fromisoformat(str(data["work_date"])),
                             mode=str(data.get("mode", "DAY_START")),
                             scope=str(data.get("scope", "AUTO")),
+                        )
+                        self._send_json(HTTPStatus.OK, res)
+                        return
+                    if parsed.path == "/api/actions/recover_pending":
+                        res = workflow.run_pending_recovery(
+                            str(data["account_code"]),
+                            date.fromisoformat(str(data["work_date"])),
                         )
                         self._send_json(HTTPStatus.OK, res)
                         return
@@ -4933,6 +5777,42 @@ class StaffAppServer:
                         self._send_json(HTTPStatus.OK, res)
                         return
                     self._send_json(HTTPStatus.NOT_FOUND, {"error": "NOT_FOUND"})
+                except _HttpRequestRejectedError as rej:
+                    # Drain small unread POST bodies with a bounded timeout so Windows TCP does not
+                    # RST before client reads 403/415, without ever blocking indefinitely on slow bodies.
+                    try:
+                        rem_len = int((self.headers.get("Content-Length") or "0").strip())
+                    except ValueError:
+                        rem_len = 0
+                    if 0 < rem_len <= 65536 and rej.status not in (
+                        HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
+                        HTTPStatus.BAD_REQUEST,
+                    ):
+                        prev_to = None
+                        try:
+                            prev_to = self.connection.gettimeout()
+                            self.connection.settimeout(1.0)
+                            left = rem_len
+                            while left > 0:
+                                chunk = self.rfile.read(min(left, 8192))
+                                if not chunk:
+                                    break
+                                left -= len(chunk)
+                        except Exception:
+                            pass
+                        finally:
+                            try:
+                                self.connection.settimeout(prev_to)
+                            except Exception:
+                                pass
+                    self._send_json(
+                        rej.status,
+                        {
+                            "status": "REJECTED",
+                            "error": rej.error_code,
+                            "error_ko": rej.error_ko,
+                        },
+                    )
                 except Exception as exc:
                     cause_ko, next_ko, auto_rec = explain_error_ko(str(exc))
                     acc_code = str(data["account_code"]) if isinstance(data, dict) and data.get("account_code") else None
@@ -4968,9 +5848,34 @@ class StaffAppServer:
         self._thread.start()
         return self.base_url
 
-    def stop(self) -> None:
-        if self._thread is not None:
-            self._server.shutdown()
-            self._thread.join(timeout=3.0)
-            self._thread = None
-        self._server.server_close()
+    def stop(self, *, drain_timeout_s: float = 15.0) -> None:
+        """F-09: Block new requests, wait for in-flight handlers to finish, then release DB owner lock."""
+        with self._req_cond:
+            self._shutting_down = True
+        drained = False
+        try:
+            if self._thread is not None:
+                self._server.shutdown()
+                self._thread.join(timeout=3.0)
+                self._thread = None
+            deadline = time.monotonic() + max(0.0, float(drain_timeout_s))
+            with self._req_cond:
+                while self._active_requests > 0:
+                    rem = deadline - time.monotonic()
+                    if rem <= 0:
+                        break
+                    self._req_cond.wait(timeout=rem)
+                drained = self._active_requests == 0
+            self._server.server_close()
+        finally:
+            if self._owner_lock is not None:
+                if drained:
+                    self._owner_lock.release()
+                    self._owner_lock = None
+                else:
+                    self.logger.emit(
+                        level="WARNING",
+                        category="IMPORTANT_NOTICE",
+                        phase="SYSTEM",
+                        message_ko="서버 종료 대기 시간 초과 — 진행 중인 요청이 남아 DB 소유권 잠금을 유지했습니다.",
+                    )

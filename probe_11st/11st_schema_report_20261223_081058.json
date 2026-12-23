@@ -1,0 +1,2802 @@
+{
+  "probed_at_kst": "2026-12-23T08:10:58+09:00",
+  "order_window_days": 7,
+  "claim_window_days": 30,
+  "targeted_ord_count": 5,
+  "endpoints": {
+    "complete": {
+      "url_pattern": "https://api.11st.co.kr/rest/ordservices/complete/<START>/<END>",
+      "http_status": 200,
+      "redirect_location": null,
+      "content_type": "application/xml;charset=euc-kr",
+      "decoded_encoding": "cp949",
+      "raw_byte_len": 8669,
+      "first_open_tag": "<ns2:orders xmlns:ns2=\"http://skt.tmall.business.openapi.spring.service.client.domain/\">",
+      "root_tag_local": "orders",
+      "unbound_prefix_fallback": false,
+      "parse_error": null,
+      "error": null,
+      "meta": {},
+      "row_count": 3,
+      "distinct_dlv_count": 3,
+      "multi_line_dlv_count": 0,
+      "multi_ordno_shared_dlv_count": 0,
+      "fields": {
+        "addPrdNo": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "addPrdYn": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "N"
+          ]
+        },
+        "appmtDdDlvDy": {
+          "present": 3,
+          "empty": 3,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "appmtEltRefuseYn": {
+          "present": 3,
+          "empty": 3,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "appmtselStockCd": {
+          "present": 3,
+          "empty": 3,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "basicDscSellerDfrmAmt": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "bmDlvCst": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "bmDlvCstType": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "bndlDlvSeq": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "bndlDlvYN": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "N"
+          ]
+        },
+        "clmReqRsnNm": {
+          "present": 3,
+          "empty": 3,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "cscOtpNo": {
+          "present": 3,
+          "empty": 3,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "custGrdNm": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "deferRefsRsnCdNm": {
+          "present": 3,
+          "empty": 3,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "delaySendDt": {
+          "present": 3,
+          "empty": 3,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "dispCtgr1Nm": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "dispCtgr2Nm": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "dispCtgr3Nm": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "dlvCst": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "dlvCstType": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "dlvEtprsCd": {
+          "present": 3,
+          "empty": 3,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "dlvMthdCd": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 3,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "dlvNo": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "dlvSndDue": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "engNm": {
+          "present": 3,
+          "empty": 3,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "freeGiftNo": {
+          "present": 3,
+          "empty": 3,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "freeGiftQty": {
+          "present": 3,
+          "empty": 3,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "gblDlvYn": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "N"
+          ]
+        },
+        "gifeser": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "giftCd": {
+          "present": 3,
+          "empty": 3,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "invcNo": {
+          "present": 3,
+          "empty": 3,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "lstDlvCst": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "lstSellerDscPrc": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "lstTmallDscPrc": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "memID": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "memNo": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "moCpnDscSellerDfrmAmt": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordAmt": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordBaseAddr": {
+          "present": 3,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 2,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordDlvReqCont": {
+          "present": 3,
+          "empty": 3,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordDt": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordDtlsAddr": {
+          "present": 3,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 2,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordMailNo": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 1,
+          "populated": 2,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordNm": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordNo": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordOptWonStl": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordPayAmt": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordPayAmtPerSeq": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordPrdSeq": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordPrdStat": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "202"
+          ]
+        },
+        "ordPrtblTel": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordQty": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "1"
+          ]
+        },
+        "ordStlEndDt": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordTlphnNo": {
+          "present": 3,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 2,
+          "has_leading_or_trailing_space": 0
+        },
+        "plcodrCnfDt": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 3,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "prdNm": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "prdNo": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "prdStckNo": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "prdUrl": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "psnCscUniqNo": {
+          "present": 3,
+          "empty": 3,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "rcvrBaseAddr": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "rcvrDtlsAddr": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "rcvrMailNo": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "rcvrMailNoSeq": {
+          "present": 3,
+          "empty": 3,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "rcvrNm": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "rcvrPrtblNo": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "rcvrTlphn": {
+          "present": 3,
+          "empty": 3,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "realStockYn": {
+          "present": 3,
+          "empty": 3,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "referSeq": {
+          "present": 3,
+          "empty": 3,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "refsRsn": {
+          "present": 3,
+          "empty": 3,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "refsRsnCdNm": {
+          "present": 3,
+          "empty": 3,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "selPrc": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "sellerDscPrc": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "sellerDscPrcPerSeq": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "sellerPrdCd": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "sellerStockCd": {
+          "present": 3,
+          "empty": 3,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "sendClfCd": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "sendGiftYn": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "shopNo": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "slctPrdOptNm": {
+          "present": 3,
+          "empty": 3,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "sndEndDt": {
+          "present": 3,
+          "empty": 3,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "stlPlnAmt": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "tmallApplyDscAmt": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "tmallDscPrc": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "tmallDscPrcPerSeq": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "totSelFee": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "typeAdd": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "02"
+          ]
+        },
+        "typeBilNo": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "use11stRetailYn": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        },
+        "visitDlvYn": {
+          "present": 3,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 3,
+          "has_leading_or_trailing_space": 0
+        }
+      }
+    },
+    "packaging": {
+      "url_pattern": "https://api.11st.co.kr/rest/ordservices/packaging/<START>/<END>",
+      "http_status": 200,
+      "redirect_location": null,
+      "content_type": "application/xml;charset=euc-kr",
+      "decoded_encoding": "cp949",
+      "raw_byte_len": 251,
+      "first_open_tag": "<ns2:orders xmlns:ns2=\"http://skt.tmall.business.openapi.spring.service.client.domain/\">",
+      "root_tag_local": "orders",
+      "unbound_prefix_fallback": false,
+      "parse_error": null,
+      "error": null,
+      "meta": {
+        "result_code": "0",
+        "result_text": "조회된 결과가 없습니다."
+      },
+      "row_count": 0,
+      "distinct_dlv_count": 0,
+      "multi_line_dlv_count": 0,
+      "multi_ordno_shared_dlv_count": 0,
+      "fields": {}
+    },
+    "dlvcompleted": {
+      "url_pattern": "https://api.11st.co.kr/rest/ordservices/dlvcompleted/<START>/<END>",
+      "http_status": 200,
+      "redirect_location": null,
+      "content_type": "application/xml;charset=euc-kr",
+      "decoded_encoding": "cp949",
+      "raw_byte_len": 29614,
+      "first_open_tag": "<ns2:orders xmlns:ns2=\"http://skt.tmall.business.openapi.spring.service.client.domain/\">",
+      "root_tag_local": "orders",
+      "unbound_prefix_fallback": false,
+      "parse_error": null,
+      "error": null,
+      "meta": {},
+      "row_count": 18,
+      "distinct_dlv_count": 18,
+      "multi_line_dlv_count": 0,
+      "multi_ordno_shared_dlv_count": 0,
+      "fields": {
+        "bmDlvCst": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "bmDlvCstType": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "clmReqRsnNm": {
+          "present": 18,
+          "empty": 18,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "deferRefsRsnCdNm": {
+          "present": 18,
+          "empty": 18,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "dlvCst": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "dlvCstType": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "dlvEndDt": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "dlvEtprsCd": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "00011"
+          ]
+        },
+        "dlvMthd": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "dlvMthdCd": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "01"
+          ]
+        },
+        "dlvNo": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "gblDlvYn": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "N"
+          ]
+        },
+        "invcNo": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "memID": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "memNo": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordAmt": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordBaseAddr": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordDlvReqCont": {
+          "present": 18,
+          "empty": 11,
+          "literal_null": 0,
+          "populated": 7,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordDt": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordDtlsAddr": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordId": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordMailNo": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 1,
+          "populated": 17,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordNm": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordNo": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordPrdSeq": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordPrdStat": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "501"
+          ]
+        },
+        "ordPrtblTel": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordQty": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "1",
+            "3",
+            "2"
+          ]
+        },
+        "ordStlEndDt": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "prdNm": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "prdNo": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "prdStckNo": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "prdUrl": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "rcvrBaseAddr": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "rcvrDtlsAddr": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "rcvrMailNo": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "rcvrMailNoSeq": {
+          "present": 18,
+          "empty": 18,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "rcvrNm": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "rcvrPrtblNo": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "rcvrTlphn": {
+          "present": 18,
+          "empty": 14,
+          "literal_null": 0,
+          "populated": 4,
+          "has_leading_or_trailing_space": 0
+        },
+        "referSeq": {
+          "present": 18,
+          "empty": 18,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "refsRsn": {
+          "present": 18,
+          "empty": 18,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "refsRsnCdNm": {
+          "present": 18,
+          "empty": 18,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "selPrc": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "sellerPrdCd": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "sellerStockCd": {
+          "present": 18,
+          "empty": 18,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "slctPrdOptNm": {
+          "present": 18,
+          "empty": 18,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "sndEndDt": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        },
+        "typeBilNo": {
+          "present": 18,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 18,
+          "has_leading_or_trailing_space": 0
+        }
+      }
+    },
+    "cancelorders": {
+      "url_pattern": "https://api.11st.co.kr/rest/claimservice/cancelorders/<CSTART>/<END>",
+      "http_status": 200,
+      "redirect_location": null,
+      "content_type": "application/xml;charset=euc-kr",
+      "decoded_encoding": "cp949",
+      "raw_byte_len": 248,
+      "first_open_tag": "<ns2:orders xmlns:ns2=\"http://skt.tmall.business.openapi.spring.service.client.domain/\">",
+      "root_tag_local": "orders",
+      "unbound_prefix_fallback": false,
+      "parse_error": null,
+      "error": null,
+      "meta": {
+        "result_code": "-1",
+        "result_text": "해당 건이 없습니다."
+      },
+      "row_count": 0,
+      "distinct_dlv_count": 0,
+      "multi_line_dlv_count": 0,
+      "multi_ordno_shared_dlv_count": 0,
+      "fields": {}
+    },
+    "canceledorders": {
+      "url_pattern": "https://api.11st.co.kr/rest/claimservice/canceledorders/<CSTART>/<END>",
+      "http_status": 200,
+      "redirect_location": null,
+      "content_type": "application/xml;charset=euc-kr",
+      "decoded_encoding": "cp949",
+      "raw_byte_len": 6460,
+      "first_open_tag": "<ns2:orders xmlns:ns2=\"http://skt.tmall.business.openapi.spring.service.client.domain/\">",
+      "root_tag_local": "orders",
+      "unbound_prefix_fallback": false,
+      "parse_error": null,
+      "error": null,
+      "meta": {},
+      "row_count": 8,
+      "distinct_dlv_count": 8,
+      "multi_line_dlv_count": 0,
+      "multi_ordno_shared_dlv_count": 0,
+      "fields": {
+        "addDlvCst": {
+          "present": 8,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 8,
+          "has_leading_or_trailing_space": 0
+        },
+        "clmReqRsnNm": {
+          "present": 8,
+          "empty": 8,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "cnTrtEndDt": {
+          "present": 8,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 8,
+          "has_leading_or_trailing_space": 0
+        },
+        "createDt": {
+          "present": 8,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 8,
+          "has_leading_or_trailing_space": 0
+        },
+        "deferRefsRsnCdNm": {
+          "present": 8,
+          "empty": 8,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "dlvCstRespnClf": {
+          "present": 8,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 8,
+          "has_leading_or_trailing_space": 0
+        },
+        "dlvNo": {
+          "present": 8,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 8,
+          "has_leading_or_trailing_space": 0
+        },
+        "freeGiftNo": {
+          "present": 8,
+          "empty": 8,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "freeGiftQty": {
+          "present": 8,
+          "empty": 8,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordCnDtlsRsn": {
+          "present": 8,
+          "empty": 4,
+          "literal_null": 0,
+          "populated": 4,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordCnMnbdCd": {
+          "present": 8,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 8,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "01"
+          ]
+        },
+        "ordCnQty": {
+          "present": 8,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 8,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "1",
+            "2"
+          ]
+        },
+        "ordCnReqDt": {
+          "present": 8,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 8,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordCnRsnCd": {
+          "present": 8,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 8,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordCnStatCd": {
+          "present": 8,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 8,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "02"
+          ]
+        },
+        "ordCnTypCd": {
+          "present": 8,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 8,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordNo": {
+          "present": 8,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 8,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordPrdCnSeq": {
+          "present": 8,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 8,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordPrdSeq": {
+          "present": 8,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 8,
+          "has_leading_or_trailing_space": 0
+        },
+        "orgOrdPrdStat": {
+          "present": 8,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 8,
+          "has_leading_or_trailing_space": 0
+        },
+        "prdNo": {
+          "present": 8,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 8,
+          "has_leading_or_trailing_space": 0
+        },
+        "referSeq": {
+          "present": 8,
+          "empty": 8,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "refsRsn": {
+          "present": 8,
+          "empty": 8,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "refsRsnCdNm": {
+          "present": 8,
+          "empty": 8,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "shopNo": {
+          "present": 8,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 8,
+          "has_leading_or_trailing_space": 0
+        },
+        "slctPrdOptNm": {
+          "present": 8,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 8,
+          "has_leading_or_trailing_space": 0
+        }
+      }
+    },
+    "withdrawcanceledorders": {
+      "url_pattern": "https://api.11st.co.kr/rest/claimservice/withdrawcanceledorders/<CSTART>/<END>",
+      "http_status": 200,
+      "redirect_location": null,
+      "content_type": "application/xml;charset=euc-kr",
+      "decoded_encoding": "cp949",
+      "raw_byte_len": 248,
+      "first_open_tag": "<ns2:orders xmlns:ns2=\"http://skt.tmall.business.openapi.spring.service.client.domain/\">",
+      "root_tag_local": "orders",
+      "unbound_prefix_fallback": false,
+      "parse_error": null,
+      "error": null,
+      "meta": {
+        "result_code": "-1",
+        "result_text": "해당 건이 없습니다."
+      },
+      "row_count": 0,
+      "distinct_dlv_count": 0,
+      "multi_line_dlv_count": 0,
+      "multi_ordno_shared_dlv_count": 0,
+      "fields": {}
+    },
+    "returnorders": {
+      "url_pattern": "https://api.11st.co.kr/rest/claimservice/returnorders/<CSTART>/<END>",
+      "http_status": 200,
+      "redirect_location": null,
+      "content_type": "application/xml;charset=euc-kr",
+      "decoded_encoding": "cp949",
+      "raw_byte_len": 248,
+      "first_open_tag": "<ns2:orders xmlns:ns2=\"http://skt.tmall.business.openapi.spring.service.client.domain/\">",
+      "root_tag_local": "orders",
+      "unbound_prefix_fallback": false,
+      "parse_error": null,
+      "error": null,
+      "meta": {
+        "result_code": "-1",
+        "result_text": "해당 건이 없습니다."
+      },
+      "row_count": 0,
+      "distinct_dlv_count": 0,
+      "multi_line_dlv_count": 0,
+      "multi_ordno_shared_dlv_count": 0,
+      "fields": {}
+    },
+    "returnedorders": {
+      "url_pattern": "https://api.11st.co.kr/rest/claimservice/returnedorders/<CSTART>/<END>",
+      "http_status": 200,
+      "redirect_location": null,
+      "content_type": "application/xml;charset=euc-kr",
+      "decoded_encoding": "cp949",
+      "raw_byte_len": 962,
+      "first_open_tag": "<ns2:orders xmlns:ns2=\"http://skt.tmall.business.openapi.spring.service.client.domain/\">",
+      "root_tag_local": "orders",
+      "unbound_prefix_fallback": false,
+      "parse_error": null,
+      "error": null,
+      "meta": {},
+      "row_count": 1,
+      "distinct_dlv_count": 1,
+      "multi_line_dlv_count": 0,
+      "multi_ordno_shared_dlv_count": 0,
+      "fields": {
+        "addDlvCst": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "affliateBndlDlvSeq": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "clmBndlDlvSeq": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "clmReqCont": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "clmReqQty": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "1"
+          ]
+        },
+        "clmReqRsn": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "clmReqRsnNm": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "clmReqSeq": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "clmStat": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "106"
+          ]
+        },
+        "deferRefsRsnCdNm": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "dlvCstRespnClf": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "dlvNo": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "elpdRfndAprvStatCd": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "freeGiftNo": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "freeGiftQty": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "optName": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordNo": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordPrdSeq": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "prdNo": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "refsRsn": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "refsRsnCdNm": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "reqDt": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "shopNo": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "stlDlvCst": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "trtEndDt": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "twMthd": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        }
+      }
+    },
+    "retractretorders": {
+      "url_pattern": "https://api.11st.co.kr/rest/claimservice/retractretorders/<CSTART>/<END>",
+      "http_status": 200,
+      "redirect_location": null,
+      "content_type": "application/xml;charset=euc-kr",
+      "decoded_encoding": "cp949",
+      "raw_byte_len": 248,
+      "first_open_tag": "<ns2:orders xmlns:ns2=\"http://skt.tmall.business.openapi.spring.service.client.domain/\">",
+      "root_tag_local": "orders",
+      "unbound_prefix_fallback": false,
+      "parse_error": null,
+      "error": null,
+      "meta": {
+        "result_code": "-1",
+        "result_text": "해당 건이 없습니다."
+      },
+      "row_count": 0,
+      "distinct_dlv_count": 0,
+      "multi_line_dlv_count": 0,
+      "multi_ordno_shared_dlv_count": 0,
+      "fields": {}
+    },
+    "exchangeorders": {
+      "url_pattern": "https://api.11st.co.kr/rest/claimservice/exchangeorders/<CSTART>/<END>",
+      "http_status": 200,
+      "redirect_location": null,
+      "content_type": "application/xml;charset=euc-kr",
+      "decoded_encoding": "cp949",
+      "raw_byte_len": 248,
+      "first_open_tag": "<ns2:orders xmlns:ns2=\"http://skt.tmall.business.openapi.spring.service.client.domain/\">",
+      "root_tag_local": "orders",
+      "unbound_prefix_fallback": false,
+      "parse_error": null,
+      "error": null,
+      "meta": {
+        "result_code": "-1",
+        "result_text": "해당 건이 없습니다."
+      },
+      "row_count": 0,
+      "distinct_dlv_count": 0,
+      "multi_line_dlv_count": 0,
+      "multi_ordno_shared_dlv_count": 0,
+      "fields": {}
+    },
+    "exchangedorders": {
+      "url_pattern": "https://api.11st.co.kr/rest/claimservice/exchangedorders/<CSTART>/<END>",
+      "http_status": 200,
+      "redirect_location": null,
+      "content_type": "application/xml;charset=euc-kr",
+      "decoded_encoding": "cp949",
+      "raw_byte_len": 248,
+      "first_open_tag": "<ns2:orders xmlns:ns2=\"http://skt.tmall.business.openapi.spring.service.client.domain/\">",
+      "root_tag_local": "orders",
+      "unbound_prefix_fallback": false,
+      "parse_error": null,
+      "error": null,
+      "meta": {
+        "result_code": "-1",
+        "result_text": "해당 건이 없습니다."
+      },
+      "row_count": 0,
+      "distinct_dlv_count": 0,
+      "multi_line_dlv_count": 0,
+      "multi_ordno_shared_dlv_count": 0,
+      "fields": {}
+    },
+    "retractexcorders": {
+      "url_pattern": "https://api.11st.co.kr/rest/claimservice/retractexcorders/<CSTART>/<END>",
+      "http_status": 200,
+      "redirect_location": null,
+      "content_type": "application/xml;charset=euc-kr",
+      "decoded_encoding": "cp949",
+      "raw_byte_len": 248,
+      "first_open_tag": "<ns2:orders xmlns:ns2=\"http://skt.tmall.business.openapi.spring.service.client.domain/\">",
+      "root_tag_local": "orders",
+      "unbound_prefix_fallback": false,
+      "parse_error": null,
+      "error": null,
+      "meta": {
+        "result_code": "-1",
+        "result_text": "해당 건이 없습니다."
+      },
+      "row_count": 0,
+      "distinct_dlv_count": 0,
+      "multi_line_dlv_count": 0,
+      "multi_ordno_shared_dlv_count": 0,
+      "fields": {}
+    },
+    "complete_by_ordno": {
+      "url_pattern": "https://api.11st.co.kr/rest/ordservices/complete/<ORD_NO:1>",
+      "http_status": 200,
+      "redirect_location": null,
+      "content_type": "application/xml;charset=euc-kr",
+      "decoded_encoding": "cp949",
+      "raw_byte_len": 2979,
+      "first_open_tag": "<ns2:orders xmlns:ns2=\"http://skt.tmall.business.openapi.spring.service.client.domain/\">",
+      "root_tag_local": "orders",
+      "unbound_prefix_fallback": false,
+      "parse_error": null,
+      "error": null,
+      "meta": {},
+      "row_count": 1,
+      "distinct_dlv_count": 1,
+      "multi_line_dlv_count": 0,
+      "multi_ordno_shared_dlv_count": 0,
+      "fields": {
+        "addPrdNo": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "addPrdYn": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "N"
+          ]
+        },
+        "appmtDdDlvDy": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "appmtEltRefuseYn": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "appmtselStockCd": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "basicDscSellerDfrmAmt": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "bmDlvCst": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "bmDlvCstType": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "bndlDlvSeq": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "bndlDlvYN": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "N"
+          ]
+        },
+        "clmReqRsnNm": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "cscOtpNo": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "custGrdNm": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "deferRefsRsnCdNm": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "delaySendDt": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "dispCtgr1Nm": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "dispCtgr2Nm": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "dispCtgr3Nm": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "dlvCst": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "dlvCstType": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "dlvEtprsCd": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "dlvMthdCd": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 1,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "dlvNo": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "dlvSndDue": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "engNm": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "freeGiftNo": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "freeGiftQty": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "gblDlvYn": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "N"
+          ]
+        },
+        "gifeser": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "giftCd": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "invcNo": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "lstDlvCst": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "lstSellerDscPrc": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "lstTmallDscPrc": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "memID": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "memNo": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "moCpnDscSellerDfrmAmt": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordAmt": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordBaseAddr": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordCnQty": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "0"
+          ]
+        },
+        "ordDlvReqCont": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordDt": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordDtlsAddr": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordMailNo": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 1,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordNm": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordNo": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordOptWonStl": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordPayAmt": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordPayAmtPerSeq": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordPrdSeq": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordPrdStat": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "202"
+          ]
+        },
+        "ordPrtblTel": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordQty": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "1"
+          ]
+        },
+        "ordStlEndDt": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordTlphnNo": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "plcodrCnfDt": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 1,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "prdNm": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "prdNo": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "prdStckNo": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "prdUrl": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "psnCscUniqNo": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "rcvrBaseAddr": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "rcvrDtlsAddr": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "rcvrMailNo": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "rcvrMailNoSeq": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "rcvrNm": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "rcvrPrtblNo": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "rcvrTlphn": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "realStockYn": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "referSeq": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "refsRsn": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "refsRsnCdNm": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "selPrc": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "sellerDscPrc": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "sellerDscPrcPerSeq": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "sellerPrdCd": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "sellerStockCd": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "sendClfCd": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "sendGiftYn": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "shopNo": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "slctPrdOptNm": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "sndEndDt": {
+          "present": 1,
+          "empty": 1,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "stlPlnAmt": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "tmallApplyDscAmt": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "tmallDscPrc": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "tmallDscPrcPerSeq": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "totSelFee": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "typeAdd": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "02"
+          ]
+        },
+        "typeBilNo": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "use11stRetailYn": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "visitDlvYn": {
+          "present": 1,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        }
+      }
+    },
+    "orderlistalladdr": {
+      "url_pattern": "https://api.11st.co.kr/rest/claimservice/orderlistalladdr/<ORD_NOS:5>",
+      "http_status": 200,
+      "redirect_location": null,
+      "content_type": "application/xml;charset=euc-kr",
+      "decoded_encoding": "cp949",
+      "raw_byte_len": 4832,
+      "first_open_tag": "<ns2:orders xmlns:ns2=\"http://skt.tmall.business.openapi.spring.service.client.domain/\">",
+      "root_tag_local": "orders",
+      "unbound_prefix_fallback": false,
+      "parse_error": null,
+      "error": null,
+      "meta": {},
+      "row_count": 5,
+      "distinct_dlv_count": 5,
+      "multi_line_dlv_count": 0,
+      "multi_ordno_shared_dlv_count": 0,
+      "fields": {
+        "clmReqRsnNm": {
+          "present": 5,
+          "empty": 5,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "deferRefsRsnCdNm": {
+          "present": 5,
+          "empty": 5,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "dlvEtprsCd": {
+          "present": 5,
+          "empty": 4,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "00011"
+          ]
+        },
+        "dlvMthdCd": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 4,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "01"
+          ]
+        },
+        "dlvNo": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0
+        },
+        "invcNo": {
+          "present": 5,
+          "empty": 4,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordCnQty": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "1",
+            "0"
+          ]
+        },
+        "ordNo": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordPrdSeq": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordPrdStat": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "B01",
+            "501",
+            "202"
+          ]
+        },
+        "ordPrdStatNm": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "취소완료",
+            "배송완료",
+            "결제완료"
+          ]
+        },
+        "ordQty": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "1"
+          ]
+        },
+        "partDlvNo": {
+          "present": 5,
+          "empty": 5,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "prdNm": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0
+        },
+        "prdNo": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0
+        },
+        "rcvrBaseAddr": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0
+        },
+        "rcvrDtlsAddr": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0
+        },
+        "rcvrMailNo": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0
+        },
+        "rcvrMailNoSeq": {
+          "present": 5,
+          "empty": 5,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "rcvrNm": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0
+        },
+        "rcvrPrtblNo": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0
+        },
+        "rcvrTlphn": {
+          "present": 5,
+          "empty": 4,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "referSeq": {
+          "present": 5,
+          "empty": 5,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "refsRsn": {
+          "present": 5,
+          "empty": 5,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "refsRsnCdNm": {
+          "present": 5,
+          "empty": 5,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "sellerId": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0
+        },
+        "sellerStockCd": {
+          "present": 5,
+          "empty": 5,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "sndEndDt": {
+          "present": 5,
+          "empty": 4,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "typeBilNo": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0
+        }
+      }
+    },
+    "orderlistall": {
+      "url_pattern": "https://api.11st.co.kr/rest/claimservice/orderlistall/<ORD_NOS:5>",
+      "http_status": 200,
+      "redirect_location": null,
+      "content_type": "application/xml;charset=euc-kr",
+      "decoded_encoding": "cp949",
+      "raw_byte_len": 4402,
+      "first_open_tag": "<ns2:orders xmlns:ns2=\"http://skt.tmall.business.openapi.spring.service.client.domain/\">",
+      "root_tag_local": "orders",
+      "unbound_prefix_fallback": false,
+      "parse_error": null,
+      "error": null,
+      "meta": {},
+      "row_count": 5,
+      "distinct_dlv_count": 5,
+      "multi_line_dlv_count": 0,
+      "multi_ordno_shared_dlv_count": 0,
+      "fields": {
+        "clmReqRsnNm": {
+          "present": 5,
+          "empty": 5,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "deferRefsRsnCdNm": {
+          "present": 5,
+          "empty": 5,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "dlvNo": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0
+        },
+        "invcNo": {
+          "present": 5,
+          "empty": 4,
+          "literal_null": 0,
+          "populated": 1,
+          "has_leading_or_trailing_space": 0
+        },
+        "lstTmallDscPrc": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordCnQty": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "1",
+            "0"
+          ]
+        },
+        "ordNo": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordPrdSeq": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0
+        },
+        "ordPrdStat": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "B01",
+            "501",
+            "202"
+          ]
+        },
+        "ordPrdStatNm": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "취소완료",
+            "배송완료",
+            "결제완료"
+          ]
+        },
+        "ordQty": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0,
+          "distinct_values": [
+            "1"
+          ]
+        },
+        "prdNm": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0
+        },
+        "prdNo": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0
+        },
+        "rcvrPrtblNo": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0
+        },
+        "referSeq": {
+          "present": 5,
+          "empty": 5,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "refsRsn": {
+          "present": 5,
+          "empty": 5,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "refsRsnCdNm": {
+          "present": 5,
+          "empty": 5,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "selFee": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0
+        },
+        "sellerId": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0
+        },
+        "sellerStockCd": {
+          "present": 5,
+          "empty": 5,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "sendGiftYn": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0
+        },
+        "slctPrdOptNm": {
+          "present": 5,
+          "empty": 5,
+          "literal_null": 0,
+          "populated": 0,
+          "has_leading_or_trailing_space": 0
+        },
+        "stlPlnAmt": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0
+        },
+        "tmallApplyDscAmt": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0
+        },
+        "tmallDscPrc": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0
+        },
+        "tmallDscPrcPerSeq": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0
+        },
+        "tmallOverDscAmt": {
+          "present": 5,
+          "empty": 0,
+          "literal_null": 0,
+          "populated": 5,
+          "has_leading_or_trailing_space": 0
+        }
+      }
+    }
+  }
+}

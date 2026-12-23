@@ -52,13 +52,14 @@ class SyncOutcome:
     observed_order_ids: tuple[str, ...] = ()
     observed_delivery_keys: tuple[str, ...] = ()
     verified_delivery_keys: tuple[str, ...] = ()
+    verified_order_delivery_pairs: tuple[tuple[str, str], ...] = ()
     scope_complete: bool = True
 
 
 def _extract_delivery_keys_from_doc(channel_prefix: str, ext_id: str, doc: dict[str, Any]) -> list[str]:
     """F09: Extract actual delivery identifiers (shipmentBoxId / productOrderId) from a normalized order doc."""
     keys: list[str] = []
-    if channel_prefix == "CP":
+    if channel_prefix in ("CP", "ST"):
         ships = doc.get("shipments")
         if isinstance(ships, list) and ships:
             for s in ships:
@@ -107,6 +108,36 @@ def _is_close_sufficient_delivery(
         for iss in read_result.issues
     ):
         return False
+
+    if channel_prefix == "ST":
+        st = str(raw_row.get("status") or "").strip().upper()
+        if not st or st.startswith("UNKNOWN_STAT_") or st == "MIXED_STATUS_HOLD":
+            return False
+        items = raw_row.get("orderItems")
+        if not isinstance(items, list) or len(items) == 0:
+            return False
+        req_stream = ""
+        if read_result.attempts:
+            req_stream = str(getattr(read_result.attempts[0].request, "stream", "") or "")
+        is_status_only_stream = req_stream == "ST_ORDER_STATUS"
+        for it in items:
+            if not isinstance(it, dict):
+                return False
+            if is_status_only_stream:
+                has_sku = bool(str(it.get("prdNo") or "").strip() and str(it.get("ordPrdSeq") or "").strip())
+            else:
+                has_sku = any(
+                    str(it.get(k) or "").strip()
+                    for k in ("sellerStockCd", "sellerPrdCd")
+                )
+            qty_raw = it.get("shippingCount", it.get("quantity", 0))
+            try:
+                qty = int(qty_raw)
+            except Exception:
+                qty = 0
+            if not has_sku or qty <= 0:
+                return False
+        return True
 
     if channel_prefix == "CP":
         st = str(raw_row.get("status") or "").strip()
@@ -645,6 +676,7 @@ class ChannelSyncService:
         observed_keys: set[str] = set()
         observed_dkeys: set[str] = set()
         verified_dkeys: set[str] = set()
+        verified_pairs: set[tuple[str, str]] = set()
         with self.db.keep_open():
             for ext_id, doc, obs_ts, status_val, is_sufficient in extracted_orders:
                 res = self.order_store.upsert_order(
@@ -661,6 +693,8 @@ class ChannelSyncService:
                 observed_dkeys.update(dks)
                 if is_sufficient:
                     verified_dkeys.update(dks)
+                    for dk in dks:
+                        verified_pairs.add((ext_id, dk))
                 if res.value.action == "INSERTED":
                     inserted += 1
                 elif res.value.action == "UPDATED":
@@ -761,6 +795,7 @@ class ChannelSyncService:
             observed_order_ids=tuple(sorted(observed_keys)),
             observed_delivery_keys=tuple(sorted(observed_dkeys)),
             verified_delivery_keys=tuple(sorted(verified_dkeys)),
+            verified_order_delivery_pairs=tuple(sorted(verified_pairs)),
         )
 
     def day_start(
@@ -958,6 +993,7 @@ class ChannelSyncService:
         observed_keys: set[str] = set()
         observed_dkeys: set[str] = set()
         verified_dkeys: set[str] = set()
+        verified_pairs: set[tuple[str, str]] = set()
         stream_statuses: list[str] = []
         stream_names: list[str] = []
         per_stream_chunk_statuses: dict[str, list[str]] = {}
@@ -1087,6 +1123,8 @@ class ChannelSyncService:
                     observed_dkeys.update(dks)
                     if is_sufficient:
                         verified_dkeys.update(dks)
+                        for _dk in dks:
+                            verified_pairs.add((ext_id, _dk))
                     if res.value.action == "INSERTED":
                         total_inserted += 1
                     elif res.value.action == "UPDATED":
@@ -1265,5 +1303,6 @@ class ChannelSyncService:
             observed_order_ids=tuple(sorted(observed_keys)),
             observed_delivery_keys=tuple(sorted(observed_dkeys)),
             verified_delivery_keys=tuple(sorted(verified_dkeys)),
+            verified_order_delivery_pairs=tuple(sorted(verified_pairs)),
             scope_complete=scope_complete,
         )

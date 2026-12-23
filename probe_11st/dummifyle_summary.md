@@ -1,0 +1,673 @@
+<!-- DummiFyle AI-Safe Schema Summary: privacy_check=PASSED -->
+# 파일 구조·규칙 안전 요약서 (DummiFyle)
+
+- **요약 파일 수**: 1개
+- **감지된 파일/테이블 간 연결 관계**: 24건
+- **원본 민감정보 검사**: 통과 (0건)
+
+> 일부 정보 치환·제외 후 생성 — 필드명 24건, 범위·단위 1건. 합성 시 제외된 값·규칙은 재현할 수 없습니다.
+
+## [F01] `11st_raw_20261223_081058.json` (JSON)
+
+### JSON 구조 요약
+- `root` (object)
+  - `probed_at_kst`: `datetime` (datetime, 고유 1건, 결측 0%) — 원시타입 `str` / 형식 `ISO8601|T|0|+09:00` / 기간 2026-12-23~2026-12-23
+  - `order_window` (object)
+    - `start`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `999999999999` / 식별자(12~12자리, 범위 비노출)
+    - `end`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `999999999999` / 식별자(12~12자리, 범위 비노출)
+    - `days`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 7~7
+  - `claim_window` (object)
+    - `start`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `999999999999` / 식별자(12~12자리, 범위 비노출)
+    - `end`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `999999999999` / 식별자(12~12자리, 범위 비노출)
+    - `days`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 30~30 / 단위 10
+  - `endpoints` (object)
+    - `endpoints.complete` (object)
+      - *비율 규칙*: `http_status ≈ raw_byte_len × 0.023`
+      - `url`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 74~74자
+      - `http_status`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 200~200 / 단위 100
+      - `redirect_location`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `content_type`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 30~30자
+      - `decoded_encoding`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `aa999` / 길이 5~5자
+      - `raw_byte_len`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 8,669~8,669
+      - `first_open_tag`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 88~88자
+      - `root_tag_local`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 6~6자
+      - `unbound_prefix_fallback`: `bool` (boolean, 고유 1건, 결측 0%) — 길이 5~5자
+      - `parse_error`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `endpoints.complete.parsed` (object)
+        - `endpoints.complete.parsed.K_10` (object)
+          - `endpoints.complete.parsed.K_10.order` (array, 항목 수 3~3개)
+            - `endpoints.complete.parsed.K_10.order[]` (object)
+              - *산술 규칙*: `addPrdNo = lstTmallDscPrc × totSelFee`
+              - *산술 규칙*: `bmDlvCst = lstTmallDscPrc × totSelFee`
+              - *산술 규칙*: `bndlDlvSeq = lstTmallDscPrc × totSelFee`
+              - *산술 규칙*: `dlvCst = lstTmallDscPrc × totSelFee`
+              - *산술 규칙*: `gifeser = lstTmallDscPrc × totSelFee`
+              - *산술 규칙*: `lstDlvCst = lstTmallDscPrc × totSelFee`
+              - *산술 규칙*: `moCpnDscSellerDfrmAmt = lstTmallDscPrc × totSelFee`
+              - *산술 규칙*: `ordOptWonStl = lstTmallDscPrc × totSelFee`
+              - *산술 규칙*: `shopNo = lstTmallDscPrc × totSelFee`
+              - *비율 규칙*: `basicDscSellerDfrmAmt ≈ lstTmallDscPrc × 0.857`
+              - *비율 규칙*: `lstSellerDscPrc ≈ lstTmallDscPrc × 0.857`
+              - *비율 규칙*: `ordPrdStat ≈ lstTmallDscPrc × 0.029`
+              - *비율 규칙*: `sellerDscPrc ≈ lstTmallDscPrc × 0.857`
+              - *비율 규칙*: `sellerDscPrcPerSeq ≈ lstTmallDscPrc × 0.857`
+              - *비율 규칙*: `tmallApplyDscAmt ≈ totSelFee × 0.453`
+              - *비율 규칙*: `tmallDscPrc ≈ totSelFee × 0.56`
+              - *비율 규칙*: `tmallDscPrcPerSeq ≈ totSelFee × 0.56`
+              - `addPrdNo`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+              - `addPrdYn`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+              - `appmtDdDlvDy`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `appmtEltRefuseYn`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `appmtselStockCd`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `basicDscSellerDfrmAmt`: `str` (numeric_str, 고유 2건, 결측 0%) — 범위 6,000.00~11,000.00 / 단위 1,000
+              - `bmDlvCst`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+              - `bmDlvCstType`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `99` / 길이 2~2자 / 연결 `REL_03`
+              - `bndlDlvSeq`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+              - `bndlDlvYN`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+              - `clmReqRsnNm`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `cscOtpNo`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `custGrdNm`: `str` (enum, 고유 1건, 결측 0%) — 길이 4~4자
+              - `deferRefsRsnCdNm`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `delaySendDt`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `dispCtgr1Nm`: `str` (enum, 고유 1건, 결측 0%) — 길이 9~9자
+              - `dispCtgr2Nm`: `str` (enum, 고유 1건, 결측 0%) — 길이 5~5자
+              - `dispCtgr3Nm`: `str` (enum, 고유 1건, 결측 0%) — 길이 4~4자
+              - `dlvCst`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+              - `dlvCstType`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `99` / 길이 2~2자 / 연결 `REL_04`
+              - `dlvEtprsCd`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `dlvMthdCd`: `str` (enum, 고유 1건, 결측 0%) — 길이 4~4자
+              - `dlvNo`: `str` (code_mask, 고유 3건, 결측 0%) — 형식 `9999999999` / 식별자(10~10자리, 범위 비노출) / 연결 `REL_05`
+              - `dlvSndDue`: `datetime` (datetime, 고유 1건, 결측 0%) — 원시타입 `str` / 형식 `ISO8601| |0|none` / 기간 2026-12-23~2026-12-23
+              - `engNm`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `freeGiftNo`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `freeGiftQty`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `gblDlvYn`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+              - `gifeser`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+              - `giftCd`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `invcNo`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `lstDlvCst`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+              - `lstSellerDscPrc`: `str` (numeric_str, 고유 2건, 결측 0%) — 범위 6,000.00~11,000.00 / 단위 1,000
+              - `lstTmallDscPrc`: `str` (numeric_str, 고유 2건, 결측 0%) — 범위 0.00~7,000.00 / 단위 1,000 / 연결 `REL_06`
+              - `memID`: `str` (latin_text, 고유 3건, 결측 0%) — 길이 6~19자
+              - `memNo`: `str` (code_mask, 고유 3건, 결측 0%) — 형식 `99999999` / 식별자(8~8자리, 범위 비노출)
+              - `moCpnDscSellerDfrmAmt`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+              - `ordAmt`: `str` (numeric_str, 고유 2건, 결측 0%) — 범위 72,000.00~82,000.00 / 단위 1,000 / 연결 `REL_07`
+              - `ordBaseAddr`: `str` (korean_text, 고유 2건, 결측 0%) — 길이 29~35자 / 빈문자열 33%
+              - `ordDlvReqCont`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `ordDt`: `datetime` (datetime, 고유 3건, 결측 0%) — 원시타입 `str` / 형식 `ISO8601| |0|none` / 기간 2026-12-22~2026-12-22
+              - `ordDtlsAddr`: `str` (korean_text, 고유 2건, 결측 0%) — 길이 8~17자 / 빈문자열 33%
+              - `ordMailNo`: `str` (mixed_text, 고유 3건, 결측 0%) — 길이 4~5자
+              - `ordNm`: `str` (korean_text, 고유 3건, 결측 0%) — 길이 3~3자
+              - `ordNo`: `str` (code_mask, 고유 3건, 결측 0%) — 형식 `99999999999999999` / 식별자(17~17자리, 범위 비노출) / 연결 `REL_08`
+              - `ordOptWonStl`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+              - `ordPayAmt`: `str` (numeric_str, 고유 3건, 결측 0%) — 범위 54,000.00~67,290.00 / 단위 10
+              - `ordPayAmtPerSeq`: `str` (numeric_str, 고유 3건, 결측 0%) — 범위 54,000.00~67,290.00 / 단위 10
+              - `ordPrdSeq`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 1.00~1.00
+              - `ordPrdStat`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 202.00~202.00
+              - `ordPrtblTel`: `str` (phone, 고유 3건, 결측 0%) — 형식 `999-9999-9999` / 길이 13~14자
+              - `ordQty`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 1.00~1.00
+              - `ordStlEndDt`: `datetime` (datetime, 고유 3건, 결측 0%) — 원시타입 `str` / 형식 `ISO8601| |0|none` / 기간 2026-12-22~2026-12-22
+              - `ordTlphnNo`: `str` (mixed_text, 고유 2건, 결측 0%) — 길이 4~12자 / 빈문자열 33%
+              - `plcodrCnfDt`: `str` (enum, 고유 1건, 결측 0%) — 길이 4~4자
+              - `prdNm`: `str` (korean_text, 고유 2건, 결측 0%) — 길이 40~44자 / 연결 `REL_09`
+              - `prdNo`: `str` (code_mask, 고유 2건, 결측 0%) — 형식 `9999999999` / 식별자(10~10자리, 범위 비노출) / 연결 `REL_02`
+              - `prdStckNo`: `str` (code_mask, 고유 2건, 결측 0%) — 형식 `99999999999` / 식별자(11~11자리, 범위 비노출) / 연결 `REL_10`
+              - `prdUrl`: `str` (latin_text, 고유 2건, 결측 0%) — 길이 42~42자 / 연결 `REL_11`
+              - `psnCscUniqNo`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `rcvrBaseAddr`: `str` (korean_text, 고유 3건, 결측 0%) — 길이 29~37자 / 연결 `REL_12`
+              - `rcvrDtlsAddr`: `str` (korean_text, 고유 3건, 결측 0%) — 길이 4~8자 / 연결 `REL_13`
+              - `rcvrMailNo`: `str` (numeric_str, 고유 3건, 결측 0%) — 길이 5~5자 / 연결 `REL_14`
+              - `rcvrMailNoSeq`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `rcvrNm`: `str` (korean_text, 고유 3건, 결측 0%) — 길이 3~3자 / 연결 `REL_15`
+              - `rcvrPrtblNo`: `str` (phone, 고유 3건, 결측 0%) — 형식 `999-9999-9999` / 길이 13~14자 / 연결 `REL_16`
+              - `rcvrTlphn`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `realStockYn`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `referSeq`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `refsRsn`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `refsRsnCdNm`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `selPrc`: `str` (numeric_str, 고유 2건, 결측 0%) — 범위 72,000.00~82,000.00 / 단위 1,000 / 연결 `REL_07`
+              - `sellerDscPrc`: `str` (numeric_str, 고유 2건, 결측 0%) — 범위 6,000.00~11,000.00 / 단위 1,000
+              - `sellerDscPrcPerSeq`: `str` (numeric_str, 고유 2건, 결측 0%) — 범위 6,000.00~11,000.00 / 단위 1,000
+              - `sellerPrdCd`: `str` (code_mask, 고유 2건, 결측 0%) — 형식 `A-9` / 길이 3~3자 / 연결 `REL_17`
+              - `sellerStockCd`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `sendClfCd`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+              - `sendGiftYn`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+              - `shopNo`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+              - `slctPrdOptNm`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `sndEndDt`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `stlPlnAmt`: `str` (numeric_str, 고유 3건, 결측 0%) — 범위 56,496.00~59,576.00 / 연결 `REL_18`
+              - `tmallApplyDscAmt`: `str` (numeric_str, 고유 3건, 결측 0%) — 범위 3,000.00~9,504.00 / 연결 `REL_19`
+              - `tmallDscPrc`: `str` (numeric_str, 고유 3건, 결측 0%) — 범위 3,710.00~12,000.00 / 단위 10 / 연결 `REL_20`
+              - `tmallDscPrcPerSeq`: `str` (numeric_str, 고유 3건, 결측 0%) — 범위 3,710.00~12,000.00 / 단위 10 / 연결 `REL_20`
+              - `totSelFee`: `str` (numeric_str, 고유 2건, 결측 0%) — 범위 0.00~6,620.00 / 단위 10 / 연결 `REL_21`
+              - `typeAdd`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `99` / 길이 2~2자 / 연결 `REL_22`
+              - `typeBilNo`: `str` (code_mask, 고유 3건, 결측 0%) — 형식 `9999999999999999999999999` / 식별자(25~25자리, 범위 비노출) / 연결 `REL_23`
+              - `use11stRetailYn`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+              - `visitDlvYn`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+      - `raw_preview_300`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+    - `endpoints.packaging` (object)
+      - *비율 규칙*: `http_status ≈ raw_byte_len × 0.797`
+      - `url`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 75~75자
+      - `http_status`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 200~200 / 단위 100
+      - `redirect_location`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `content_type`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 30~30자
+      - `decoded_encoding`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `aa999` / 길이 5~5자
+      - `raw_byte_len`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 251~251
+      - `first_open_tag`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 88~88자
+      - `root_tag_local`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 6~6자
+      - `unbound_prefix_fallback`: `bool` (boolean, 고유 1건, 결측 0%) — 길이 5~5자
+      - `parse_error`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `endpoints.packaging.parsed` (object)
+        - `endpoints.packaging.parsed.K_10` (object)
+          - `result_code`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+          - `result_text`: `str` (korean_text, 고유 1건, 결측 0%) — 길이 13~13자
+      - `raw_preview_300`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+    - `endpoints.dlvcompleted` (object)
+      - `url`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 78~78자
+      - `http_status`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 200~200 / 단위 100
+      - `redirect_location`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `content_type`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 30~30자
+      - `decoded_encoding`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `aa999` / 길이 5~5자
+      - `raw_byte_len`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 29,614~29,614
+      - `first_open_tag`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 88~88자
+      - `root_tag_local`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 6~6자
+      - `unbound_prefix_fallback`: `bool` (boolean, 고유 1건, 결측 0%) — 길이 5~5자
+      - `parse_error`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `endpoints.dlvcompleted.parsed` (object)
+        - `endpoints.dlvcompleted.parsed.K_10` (object)
+          - `endpoints.dlvcompleted.parsed.K_10.order` (array, 항목 수 18~18개)
+            - `endpoints.dlvcompleted.parsed.K_10.order[]` (object)
+              - *산술 규칙*: `ordAmt = ordQty × selPrc`
+              - `bmDlvCst`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+              - `bmDlvCstType`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `99` / 길이 2~2자 / 연결 `REL_03`
+              - `clmReqRsnNm`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `deferRefsRsnCdNm`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `dlvCst`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+              - `dlvCstType`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `99` / 길이 2~2자 / 연결 `REL_04`
+              - `dlvEndDt`: `datetime` (datetime, 고유 18건, 결측 0%) — 원시타입 `str` / 형식 `ISO8601| |0|none` / 기간 2026-12-17~2026-12-22
+              - `dlvEtprsCd`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `99999` / 길이 5~5자
+              - `dlvMthd`: `str` (enum, 고유 1건, 결측 0%) — 길이 2~2자
+              - `dlvMthdCd`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `99` / 길이 2~2자
+              - `dlvNo`: `str` (code_mask, 고유 18건, 결측 0%) — 형식 `9999999999` / 식별자(10~10자리, 범위 비노출)
+              - `gblDlvYn`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+              - `invcNo`: `str` (code_mask, 고유 18건, 결측 0%) — 형식 `999999999999` / 식별자(12~12자리, 범위 비노출)
+              - `memID`: `str` (latin_text, 고유 17건, 결측 0%) — 길이 6~19자
+              - `memNo`: `str` (code_mask, 고유 17건, 결측 0%) — 형식 `99999999` / 식별자(8~8자리, 범위 비노출)
+              - `ordAmt`: `str` (numeric_str, 고유 13건, 결측 0%) — 범위 27,600.00~246,000.00 / 단위 1,000 / 연결 `REL_07`
+              - `ordBaseAddr`: `str` (korean_text, 고유 17건, 결측 0%) — 길이 18~41자
+              - `ordDlvReqCont`: `str` (korean_text, 고유 7건, 결측 0%) — 길이 5~29자 / 빈문자열 61%
+              - `ordDt`: `datetime` (datetime, 고유 18건, 결측 0%) — 원시타입 `str` / 형식 `ISO8601| |0|none` / 기간 2026-12-15~2026-12-21
+              - `ordDtlsAddr`: `str` (korean_text, 고유 17건, 결측 0%) — 길이 2~41자
+              - `ordId`: `str` (latin_text, 고유 17건, 결측 0%) — 길이 6~19자
+              - `ordMailNo`: `str` (code_mask, 고유 17건, 결측 0%) — 형식 `99999` / 길이 4~5자
+              - `ordNm`: `str` (korean_text, 고유 17건, 결측 0%) — 길이 3~8자
+              - `ordNo`: `str` (code_mask, 고유 18건, 결측 0%) — 형식 `99999999999999999` / 식별자(17~17자리, 범위 비노출)
+              - `ordPrdSeq`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 1.00~1.00
+              - `ordPrdStat`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 501.00~501.00
+              - `ordPrtblTel`: `str` (phone, 고유 18건, 결측 0%) — 형식 `999-9999-9999` / 길이 12~14자
+              - `ordQty`: `str` (numeric_str, 고유 3건, 결측 0%) — 범위 1.00~3.00
+              - `ordStlEndDt`: `datetime` (datetime, 고유 18건, 결측 0%) — 원시타입 `str` / 형식 `ISO8601| |0|none` / 기간 2026-12-15~2026-12-21
+              - `prdNm`: `str` (korean_text, 고유 13건, 결측 0%) — 길이 33~45자 / 연결 `REL_09`
+              - `prdNo`: `str` (code_mask, 고유 13건, 결측 0%) — 형식 `9999999999` / 식별자(10~10자리, 범위 비노출) / 연결 `REL_02`
+              - `prdStckNo`: `str` (code_mask, 고유 13건, 결측 0%) — 형식 `99999999999` / 식별자(11~11자리, 범위 비노출) / 연결 `REL_10`
+              - `prdUrl`: `str` (latin_text, 고유 13건, 결측 0%) — 길이 42~42자 / 연결 `REL_11`
+              - `rcvrBaseAddr`: `str` (korean_text, 고유 18건, 결측 0%) — 길이 19~41자
+              - `rcvrDtlsAddr`: `str` (korean_text, 고유 17건, 결측 0%) — 길이 1~41자
+              - `rcvrMailNo`: `str` (numeric_str, 고유 17건, 결측 0%) — 범위 15,002.00~59,661.00
+              - `rcvrMailNoSeq`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `rcvrNm`: `str` (korean_text, 고유 17건, 결측 0%) — 길이 3~9자
+              - `rcvrPrtblNo`: `str` (phone, 고유 18건, 결측 0%) — 형식 `999-9999-9999` / 길이 13~14자
+              - `rcvrTlphn`: `str` (mixed_text, 고유 3건, 결측 0%) — 길이 4~13자 / 빈문자열 78%
+              - `referSeq`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `refsRsn`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `refsRsnCdNm`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `selPrc`: `str` (numeric_str, 고유 11건, 결측 0%) — 범위 27,600.00~90,000.00 / 단위 1,000 / 연결 `REL_07`
+              - `sellerPrdCd`: `str` (code_mask, 고유 13건, 결측 0%) — 형식 `A-9` / 길이 3~4자 / 연결 `REL_17`
+              - `sellerStockCd`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `slctPrdOptNm`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `sndEndDt`: `datetime` (datetime, 고유 7건, 결측 0%) — 원시타입 `str` / 형식 `ISO8601| |0|none` / 기간 2026-12-16~2026-12-21
+              - `typeBilNo`: `str` (code_mask, 고유 17건, 결측 0%) — 형식 `9999999999999999999999999` / 식별자(25~25자리, 범위 비노출)
+      - `raw_preview_300`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+    - `endpoints.K_1` (object)
+      - *비율 규칙*: `http_status ≈ raw_byte_len × 0.806`
+      - `url`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 79~79자
+      - `http_status`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 200~200 / 단위 100
+      - `redirect_location`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `content_type`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 30~30자
+      - `decoded_encoding`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `aa999` / 길이 5~5자
+      - `raw_byte_len`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 248~248
+      - `first_open_tag`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 88~88자
+      - `root_tag_local`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 6~6자
+      - `unbound_prefix_fallback`: `bool` (boolean, 고유 1건, 결측 0%) — 길이 5~5자
+      - `parse_error`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `endpoints.K_1.parsed` (object)
+        - `endpoints.K_1.parsed.K_10` (object)
+          - `result_code`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 -1.00~-1.00
+          - `result_text`: `str` (korean_text, 고유 1건, 결측 0%) — 길이 11~11자
+      - `raw_preview_300`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+    - `endpoints.K_2` (object)
+      - *비율 규칙*: `http_status ≈ raw_byte_len × 0.031`
+      - `url`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 81~81자
+      - `http_status`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 200~200 / 단위 100
+      - `redirect_location`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `content_type`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 30~30자
+      - `decoded_encoding`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `aa999` / 길이 5~5자
+      - `raw_byte_len`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 6,460~6,460 / 단위 10
+      - `first_open_tag`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 88~88자
+      - `root_tag_local`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 6~6자
+      - `unbound_prefix_fallback`: `bool` (boolean, 고유 1건, 결측 0%) — 길이 5~5자
+      - `parse_error`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `endpoints.K_2.parsed` (object)
+        - `endpoints.K_2.parsed.K_10` (object)
+          - `endpoints.K_2.parsed.K_10.order` (array, 항목 수 8~8개)
+            - `endpoints.K_2.parsed.K_10.order[]` (object)
+              - *비율 규칙*: `ordCnQty ≈ ordCnRsnCd × 0.067`
+              - *비율 규칙*: `ordPrdSeq ≈ ordCnRsnCd × 0.067`
+              - `addDlvCst`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+              - `clmReqRsnNm`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `cnTrtEndDt`: `datetime` (datetime, 고유 8건, 결측 0%) — 원시타입 `str` / 형식 `ISO8601| |0|none` / 기간 2026-11-27~2026-12-22
+              - `createDt`: `datetime` (datetime, 고유 8건, 결측 0%) — 원시타입 `str` / 형식 `ISO8601| |0|none` / 기간 2026-11-27~2026-12-22
+              - `deferRefsRsnCdNm`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `dlvCstRespnClf`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `99` / 길이 2~2자 / 연결 `REL_01`
+              - `dlvNo`: `str` (code_mask, 고유 8건, 결측 0%) — 형식 `9999999999` / 식별자(10~10자리, 범위 비노출)
+              - `freeGiftNo`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `freeGiftQty`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `ordCnDtlsRsn`: `str` (korean_text, 고유 4건, 결측 0%) — 길이 3~9자 / 빈문자열 50%
+              - `ordCnMnbdCd`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `99` / 길이 2~2자
+              - `ordCnQty`: `str` (numeric_str, 고유 2건, 결측 0%) — 범위 1.00~2.00
+              - `ordCnReqDt`: `datetime` (datetime, 고유 8건, 결측 0%) — 원시타입 `str` / 형식 `ISO8601| |0|none` / 기간 2026-11-27~2026-12-22
+              - `ordCnRsnCd`: `str` (numeric_str, 고유 2건, 결측 0%) — 범위 15.00~16.00
+              - `ordCnStatCd`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `99` / 길이 2~2자
+              - `ordCnTypCd`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `99` / 길이 2~2자
+              - `ordNo`: `str` (code_mask, 고유 8건, 결측 0%) — 형식 `99999999999999999` / 식별자(17~17자리, 범위 비노출)
+              - `ordPrdCnSeq`: `str` (code_mask, 고유 8건, 결측 0%) — 형식 `999999999` / 식별자(9~9자리, 범위 비노출)
+              - `ordPrdSeq`: `str` (numeric_str, 고유 2건, 결측 0%) — 범위 1.00~2.00
+              - `orgOrdPrdStat`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 202.00~202.00
+              - `prdNo`: `str` (code_mask, 고유 6건, 결측 0%) — 형식 `9999999999` / 식별자(10~10자리, 범위 비노출) / 연결 `REL_02`
+              - `referSeq`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `refsRsn`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `refsRsnCdNm`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `shopNo`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+              - `slctPrdOptNm`: `str` (enum, 고유 2건, 결측 0%) — 길이 2~2자
+      - `raw_preview_300`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+    - `endpoints.K_3` (object)
+      - *비율 규칙*: `http_status ≈ raw_byte_len × 0.806`
+      - `url`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 89~89자
+      - `http_status`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 200~200 / 단위 100
+      - `redirect_location`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `content_type`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 30~30자
+      - `decoded_encoding`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `aa999` / 길이 5~5자
+      - `raw_byte_len`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 248~248
+      - `first_open_tag`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 88~88자
+      - `root_tag_local`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 6~6자
+      - `unbound_prefix_fallback`: `bool` (boolean, 고유 1건, 결측 0%) — 길이 5~5자
+      - `parse_error`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `endpoints.K_3.parsed` (object)
+        - `endpoints.K_3.parsed.K_10` (object)
+          - `result_code`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 -1.00~-1.00
+          - `result_text`: `str` (korean_text, 고유 1건, 결측 0%) — 길이 11~11자
+      - `raw_preview_300`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+    - `endpoints.K_4` (object)
+      - *비율 규칙*: `http_status ≈ raw_byte_len × 0.806`
+      - `url`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 79~79자
+      - `http_status`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 200~200 / 단위 100
+      - `redirect_location`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `content_type`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 30~30자
+      - `decoded_encoding`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `aa999` / 길이 5~5자
+      - `raw_byte_len`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 248~248
+      - `first_open_tag`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 88~88자
+      - `root_tag_local`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 6~6자
+      - `unbound_prefix_fallback`: `bool` (boolean, 고유 1건, 결측 0%) — 길이 5~5자
+      - `parse_error`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `endpoints.K_4.parsed` (object)
+        - `endpoints.K_4.parsed.K_10` (object)
+          - `result_code`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 -1.00~-1.00
+          - `result_text`: `str` (korean_text, 고유 1건, 결측 0%) — 길이 11~11자
+      - `raw_preview_300`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+    - `endpoints.K_5` (object)
+      - *비율 규칙*: `http_status ≈ raw_byte_len × 0.208`
+      - `url`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 81~81자
+      - `http_status`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 200~200 / 단위 100
+      - `redirect_location`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `content_type`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 30~30자
+      - `decoded_encoding`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `aa999` / 길이 5~5자
+      - `raw_byte_len`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 962~962
+      - `first_open_tag`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 88~88자
+      - `root_tag_local`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 6~6자
+      - `unbound_prefix_fallback`: `bool` (boolean, 고유 1건, 결측 0%) — 길이 5~5자
+      - `parse_error`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `endpoints.K_5.parsed` (object)
+        - `endpoints.K_5.parsed.K_10` (object)
+          - `endpoints.K_5.parsed.K_10.order` (object)
+            - *비율 규칙*: `clmStat ≈ clmReqRsn × 0.964`
+            - `addDlvCst`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+            - `affliateBndlDlvSeq`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `99999999` / 식별자(8~8자리, 범위 비노출)
+            - `clmBndlDlvSeq`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `99999999` / 식별자(8~8자리, 범위 비노출)
+            - `clmReqCont`: `str` (korean_text, 고유 1건, 결측 0%) — 길이 21~21자
+            - `clmReqQty`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 1.00~1.00
+            - `clmReqRsn`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 110.00~110.00 / 단위 10
+            - `clmReqRsnNm`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `clmReqSeq`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `999999999` / 식별자(9~9자리, 범위 비노출)
+            - `clmStat`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 106.00~106.00
+            - `deferRefsRsnCdNm`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `dlvCstRespnClf`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `99` / 길이 2~2자 / 연결 `REL_01`
+            - `dlvNo`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `9999999999` / 식별자(10~10자리, 범위 비노출)
+            - `elpdRfndAprvStatCd`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `freeGiftNo`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `freeGiftQty`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `optName`: `str` (enum, 고유 1건, 결측 0%) — 길이 2~2자
+            - `ordNo`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `99999999999999999` / 식별자(17~17자리, 범위 비노출)
+            - `ordPrdSeq`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 1.00~1.00
+            - `prdNo`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `9999999999` / 식별자(10~10자리, 범위 비노출)
+            - `refsRsn`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `refsRsnCdNm`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `reqDt`: `datetime` (datetime, 고유 1건, 결측 0%) — 원시타입 `str` / 형식 `ISO8601| |0|none` / 기간 2026-12-04~2026-12-04
+            - `shopNo`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+            - `stlDlvCst`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+            - `trtEndDt`: `datetime` (datetime, 고유 1건, 결측 0%) — 원시타입 `str` / 형식 `ISO8601| |0|none` / 기간 2026-12-09~2026-12-09
+            - `twMthd`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `99` / 길이 2~2자
+      - `raw_preview_300`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+    - `endpoints.K_6` (object)
+      - *비율 규칙*: `http_status ≈ raw_byte_len × 0.806`
+      - `url`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 83~83자
+      - `http_status`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 200~200 / 단위 100
+      - `redirect_location`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `content_type`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 30~30자
+      - `decoded_encoding`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `aa999` / 길이 5~5자
+      - `raw_byte_len`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 248~248
+      - `first_open_tag`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 88~88자
+      - `root_tag_local`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 6~6자
+      - `unbound_prefix_fallback`: `bool` (boolean, 고유 1건, 결측 0%) — 길이 5~5자
+      - `parse_error`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `endpoints.K_6.parsed` (object)
+        - `endpoints.K_6.parsed.K_10` (object)
+          - `result_code`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 -1.00~-1.00
+          - `result_text`: `str` (korean_text, 고유 1건, 결측 0%) — 길이 11~11자
+      - `raw_preview_300`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+    - `endpoints.K_7` (object)
+      - *비율 규칙*: `http_status ≈ raw_byte_len × 0.806`
+      - `url`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 81~81자
+      - `http_status`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 200~200 / 단위 100
+      - `redirect_location`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `content_type`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 30~30자
+      - `decoded_encoding`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `aa999` / 길이 5~5자
+      - `raw_byte_len`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 248~248
+      - `first_open_tag`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 88~88자
+      - `root_tag_local`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 6~6자
+      - `unbound_prefix_fallback`: `bool` (boolean, 고유 1건, 결측 0%) — 길이 5~5자
+      - `parse_error`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `endpoints.K_7.parsed` (object)
+        - `endpoints.K_7.parsed.K_10` (object)
+          - `result_code`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 -1.00~-1.00
+          - `result_text`: `str` (korean_text, 고유 1건, 결측 0%) — 길이 11~11자
+      - `raw_preview_300`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+    - `endpoints.K_8` (object)
+      - *비율 규칙*: `http_status ≈ raw_byte_len × 0.806`
+      - `url`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 82~82자
+      - `http_status`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 200~200 / 단위 100
+      - `redirect_location`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `content_type`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 30~30자
+      - `decoded_encoding`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `aa999` / 길이 5~5자
+      - `raw_byte_len`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 248~248
+      - `first_open_tag`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 88~88자
+      - `root_tag_local`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 6~6자
+      - `unbound_prefix_fallback`: `bool` (boolean, 고유 1건, 결측 0%) — 길이 5~5자
+      - `parse_error`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `endpoints.K_8.parsed` (object)
+        - `endpoints.K_8.parsed.K_10` (object)
+          - `result_code`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 -1.00~-1.00
+          - `result_text`: `str` (korean_text, 고유 1건, 결측 0%) — 길이 11~11자
+      - `raw_preview_300`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+    - `endpoints.K_9` (object)
+      - *비율 규칙*: `http_status ≈ raw_byte_len × 0.806`
+      - `url`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 83~83자
+      - `http_status`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 200~200 / 단위 100
+      - `redirect_location`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `content_type`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 30~30자
+      - `decoded_encoding`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `aa999` / 길이 5~5자
+      - `raw_byte_len`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 248~248
+      - `first_open_tag`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 88~88자
+      - `root_tag_local`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 6~6자
+      - `unbound_prefix_fallback`: `bool` (boolean, 고유 1건, 결측 0%) — 길이 5~5자
+      - `parse_error`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `endpoints.K_9.parsed` (object)
+        - `endpoints.K_9.parsed.K_10` (object)
+          - `result_code`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 -1.00~-1.00
+          - `result_text`: `str` (korean_text, 고유 1건, 결측 0%) — 길이 11~11자
+      - `raw_preview_300`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+    - `endpoints.complete_by_ordno` (object)
+      - *비율 규칙*: `http_status ≈ raw_byte_len × 0.067`
+      - `url`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 66~66자
+      - `http_status`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 200~200 / 단위 100
+      - `redirect_location`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `content_type`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 30~30자
+      - `decoded_encoding`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `aa999` / 길이 5~5자
+      - `raw_byte_len`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 2,979~2,979
+      - `first_open_tag`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 88~88자
+      - `root_tag_local`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 6~6자
+      - `unbound_prefix_fallback`: `bool` (boolean, 고유 1건, 결측 0%) — 길이 5~5자
+      - `parse_error`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `endpoints.complete_by_ordno.parsed` (object)
+        - `endpoints.complete_by_ordno.parsed.K_10` (object)
+          - `endpoints.complete_by_ordno.parsed.K_10.order` (object)
+            - *비율 규칙*: `basicDscSellerDfrmAmt ≈ lstTmallDscPrc × 0.857`
+            - *비율 규칙*: `lstSellerDscPrc ≈ lstTmallDscPrc × 0.857`
+            - *비율 규칙*: `lstTmallDscPrc ≈ ordAmt × 0.097`
+            - *비율 규칙*: `ordPayAmt ≈ ordAmt × 0.75`
+            - *비율 규칙*: `ordPayAmtPerSeq ≈ ordAmt × 0.75`
+            - *비율 규칙*: `ordPrdStat ≈ basicDscSellerDfrmAmt × 0.034`
+            - *비율 규칙*: `rcvrMailNo ≈ ordAmt × 0.64`
+            - *비율 규칙*: `sellerDscPrc ≈ lstTmallDscPrc × 0.857`
+            - *비율 규칙*: `sellerDscPrcPerSeq ≈ lstTmallDscPrc × 0.857`
+            - *비율 규칙*: `stlPlnAmt ≈ ordAmt × 0.787`
+            - *비율 규칙*: `tmallApplyDscAmt ≈ ordAmt × 0.108`
+            - *비율 규칙*: `tmallDscPrc ≈ ordAmt × 0.167`
+            - *비율 규칙*: `tmallDscPrcPerSeq ≈ ordAmt × 0.167`
+            - `addPrdNo`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+            - `addPrdYn`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+            - `appmtDdDlvDy`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `appmtEltRefuseYn`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `appmtselStockCd`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `basicDscSellerDfrmAmt`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 6,000.00~6,000.00 / 단위 1,000
+            - `bmDlvCst`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+            - `bmDlvCstType`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `99` / 길이 2~2자 / 연결 `REL_03`
+            - `bndlDlvSeq`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+            - `bndlDlvYN`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+            - `clmReqRsnNm`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `cscOtpNo`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `custGrdNm`: `str` (korean_text, 고유 1건, 결측 0%) — 길이 4~4자
+            - `deferRefsRsnCdNm`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `delaySendDt`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `dispCtgr1Nm`: `str` (korean_text, 고유 1건, 결측 0%) — 길이 9~9자
+            - `dispCtgr2Nm`: `str` (korean_text, 고유 1건, 결측 0%) — 길이 5~5자
+            - `dispCtgr3Nm`: `str` (korean_text, 고유 1건, 결측 0%) — 길이 4~4자
+            - `dlvCst`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+            - `dlvCstType`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `99` / 길이 2~2자 / 연결 `REL_04`
+            - `dlvEtprsCd`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `dlvMthdCd`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 4~4자
+            - `dlvNo`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `9999999999` / 식별자(10~10자리, 범위 비노출)
+            - `dlvSndDue`: `datetime` (datetime, 고유 1건, 결측 0%) — 원시타입 `str` / 형식 `ISO8601| |0|none` / 기간 2026-12-23~2026-12-23
+            - `engNm`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `freeGiftNo`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `freeGiftQty`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `gblDlvYn`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+            - `gifeser`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+            - `giftCd`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `invcNo`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `lstDlvCst`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+            - `lstSellerDscPrc`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 6,000.00~6,000.00 / 단위 1,000
+            - `lstTmallDscPrc`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 7,000.00~7,000.00 / 단위 1,000
+            - `memID`: `str` (mixed_text, 고유 1건, 결측 0%) — 길이 19~19자
+            - `memNo`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `99999999` / 식별자(8~8자리, 범위 비노출)
+            - `moCpnDscSellerDfrmAmt`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+            - `ordAmt`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 72,000.00~72,000.00 / 단위 1,000
+            - `ordBaseAddr`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `ordCnQty`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+            - `ordDlvReqCont`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `ordDt`: `datetime` (datetime, 고유 1건, 결측 0%) — 원시타입 `str` / 형식 `ISO8601| |0|none` / 기간 2026-12-22~2026-12-22
+            - `ordDtlsAddr`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `ordMailNo`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 4~4자
+            - `ordNm`: `str` (korean_text, 고유 1건, 결측 0%) — 길이 3~3자
+            - `ordNo`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `99999999999999999` / 식별자(17~17자리, 범위 비노출)
+            - `ordOptWonStl`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+            - `ordPayAmt`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 54,000.00~54,000.00 / 단위 1,000
+            - `ordPayAmtPerSeq`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 54,000.00~54,000.00 / 단위 1,000
+            - `ordPrdSeq`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 1.00~1.00
+            - `ordPrdStat`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 202.00~202.00
+            - `ordPrtblTel`: `str` (phone, 고유 1건, 결측 0%) — 형식 `999-9999-9999` / 길이 13~13자
+            - `ordQty`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 1.00~1.00
+            - `ordStlEndDt`: `datetime` (datetime, 고유 1건, 결측 0%) — 원시타입 `str` / 형식 `ISO8601| |0|none` / 기간 2026-12-22~2026-12-22
+            - `ordTlphnNo`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `plcodrCnfDt`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 4~4자
+            - `prdNm`: `str` (korean_text, 고유 1건, 결측 0%) — 길이 44~44자
+            - `prdNo`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `9999999999` / 식별자(10~10자리, 범위 비노출)
+            - `prdStckNo`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `99999999999` / 식별자(11~11자리, 범위 비노출)
+            - `prdUrl`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 42~42자
+            - `psnCscUniqNo`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `rcvrBaseAddr`: `str` (korean_text, 고유 1건, 결측 0%) — 길이 37~37자
+            - `rcvrDtlsAddr`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `999-9999` / 길이 8~8자
+            - `rcvrMailNo`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 46,048.00~46,048.00
+            - `rcvrMailNoSeq`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `rcvrNm`: `str` (korean_text, 고유 1건, 결측 0%) — 길이 3~3자
+            - `rcvrPrtblNo`: `str` (phone, 고유 1건, 결측 0%) — 형식 `999-9999-9999` / 길이 13~13자
+            - `rcvrTlphn`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `realStockYn`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `referSeq`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `refsRsn`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `refsRsnCdNm`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `selPrc`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 72,000.00~72,000.00 / 단위 1,000
+            - `sellerDscPrc`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 6,000.00~6,000.00 / 단위 1,000
+            - `sellerDscPrcPerSeq`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 6,000.00~6,000.00 / 단위 1,000
+            - `sellerPrdCd`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `A-9` / 길이 3~3자
+            - `sellerStockCd`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `sendClfCd`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+            - `sendGiftYn`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+            - `shopNo`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+            - `slctPrdOptNm`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `sndEndDt`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `stlPlnAmt`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 56,640.00~56,640.00 / 단위 10
+            - `tmallApplyDscAmt`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 7,776.00~7,776.00
+            - `tmallDscPrc`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 12,000.00~12,000.00 / 단위 1,000
+            - `tmallDscPrcPerSeq`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 12,000.00~12,000.00 / 단위 1,000
+            - `totSelFee`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+            - `typeAdd`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `99` / 길이 2~2자 / 연결 `REL_22`
+            - `typeBilNo`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `9999999999999999999999999` / 식별자(25~25자리, 범위 비노출)
+            - `use11stRetailYn`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+            - `visitDlvYn`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+      - `raw_preview_300`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+    - `endpoints.orderlistalladdr` (object)
+      - *비율 규칙*: `http_status ≈ raw_byte_len × 0.041`
+      - `url`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 147~147자
+      - `http_status`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 200~200 / 단위 100
+      - `redirect_location`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `content_type`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 30~30자
+      - `decoded_encoding`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `aa999` / 길이 5~5자
+      - `raw_byte_len`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 4,832~4,832
+      - `first_open_tag`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 88~88자
+      - `root_tag_local`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 6~6자
+      - `unbound_prefix_fallback`: `bool` (boolean, 고유 1건, 결측 0%) — 길이 5~5자
+      - `parse_error`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `endpoints.orderlistalladdr.parsed` (object)
+        - `endpoints.orderlistalladdr.parsed.K_10` (object)
+          - `endpoints.orderlistalladdr.parsed.K_10.order` (array, 항목 수 5~5개)
+            - `endpoints.orderlistalladdr.parsed.K_10.order[]` (object)
+              - `clmReqRsnNm`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `deferRefsRsnCdNm`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `dlvEtprsCd`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `99999` / 길이 5~5자 / 빈문자열 80%
+              - `dlvMthdCd`: `str` (enum, 고유 2건, 결측 0%) — 길이 2~4자
+              - `dlvNo`: `str` (code_mask, 고유 5건, 결측 0%) — 형식 `9999999999` / 식별자(10~10자리, 범위 비노출) / 연결 `REL_05`
+              - `invcNo`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `999999999999` / 식별자(12~12자리, 범위 비노출) / 빈문자열 80%
+              - `ordCnQty`: `str` (numeric_str, 고유 2건, 결측 0%) — 범위 0.00~1.00
+              - `ordNo`: `str` (code_mask, 고유 5건, 결측 0%) — 형식 `99999999999999999` / 식별자(17~17자리, 범위 비노출) / 연결 `REL_08`
+              - `ordPrdSeq`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 1.00~1.00
+              - `ordPrdStat`: `str` (code_mask, 고유 3건, 결측 0%) — 형식 `999` / 길이 3~3자 / 연결 `REL_24`
+              - `ordPrdStatNm`: `str` (enum, 고유 3건, 결측 0%) — 길이 4~4자
+              - `ordQty`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 1.00~1.00
+              - `partDlvNo`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `prdNm`: `str` (korean_text, 고유 4건, 결측 0%) — 길이 33~45자 / 연결 `REL_09`
+              - `prdNo`: `str` (code_mask, 고유 4건, 결측 0%) — 형식 `9999999999` / 식별자(10~10자리, 범위 비노출) / 연결 `REL_02`
+              - `rcvrBaseAddr`: `str` (korean_text, 고유 5건, 결측 0%) — 길이 20~37자 / 연결 `REL_12`
+              - `rcvrDtlsAddr`: `str` (korean_text, 고유 5건, 결측 0%) — 길이 4~10자 / 연결 `REL_13`
+              - `rcvrMailNo`: `str` (numeric_str, 고유 5건, 결측 0%) — 범위 38,210.00~53,043.00 / 연결 `REL_14`
+              - `rcvrMailNoSeq`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `rcvrNm`: `str` (korean_text, 고유 5건, 결측 0%) — 길이 3~3자 / 연결 `REL_15`
+              - `rcvrPrtblNo`: `str` (phone, 고유 5건, 결측 0%) — 형식 `999-9999-9999` / 길이 13~14자 / 연결 `REL_16`
+              - `rcvrTlphn`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `99--` / 길이 4~4자 / 빈문자열 80%
+              - `referSeq`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `refsRsn`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `refsRsnCdNm`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `sellerId`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `aa9aaaa9` / 길이 8~8자
+              - `sellerStockCd`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `sndEndDt`: `datetime` (datetime, 고유 1건, 결측 0%) — 원시타입 `str` / 형식 `ISO8601| |0|none` / 기간 2026-12-16~2026-12-16 / 빈문자열 80%
+              - `typeBilNo`: `str` (code_mask, 고유 5건, 결측 0%) — 형식 `9999999999999999999999999` / 식별자(25~25자리, 범위 비노출) / 연결 `REL_23`
+      - `raw_preview_300`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+    - `endpoints.orderlistall` (object)
+      - *비율 규칙*: `http_status ≈ raw_byte_len × 0.045`
+      - `url`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 143~143자
+      - `http_status`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 200~200 / 단위 100
+      - `redirect_location`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `content_type`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 30~30자
+      - `decoded_encoding`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `aa999` / 길이 5~5자
+      - `raw_byte_len`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 4,402~4,402
+      - `first_open_tag`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 88~88자
+      - `root_tag_local`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 6~6자
+      - `unbound_prefix_fallback`: `bool` (boolean, 고유 1건, 결측 0%) — 길이 5~5자
+      - `parse_error`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+      - `endpoints.orderlistall.parsed` (object)
+        - `endpoints.orderlistall.parsed.K_10` (object)
+          - `endpoints.orderlistall.parsed.K_10.order` (array, 항목 수 5~5개)
+            - `endpoints.orderlistall.parsed.K_10.order[]` (object)
+              - `clmReqRsnNm`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `deferRefsRsnCdNm`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `dlvNo`: `str` (code_mask, 고유 5건, 결측 0%) — 형식 `9999999999` / 식별자(10~10자리, 범위 비노출) / 연결 `REL_05`
+              - `invcNo`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `999999999999` / 식별자(12~12자리, 범위 비노출) / 빈문자열 80%
+              - `lstTmallDscPrc`: `str` (numeric_str, 고유 3건, 결측 0%) — 범위 0.00~7,000.00 / 단위 10 / 연결 `REL_06`
+              - `ordCnQty`: `str` (numeric_str, 고유 2건, 결측 0%) — 범위 0.00~1.00
+              - `ordNo`: `str` (code_mask, 고유 5건, 결측 0%) — 형식 `99999999999999999` / 식별자(17~17자리, 범위 비노출) / 연결 `REL_08`
+              - `ordPrdSeq`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 1.00~1.00
+              - `ordPrdStat`: `str` (code_mask, 고유 3건, 결측 0%) — 형식 `999` / 길이 3~3자 / 연결 `REL_24`
+              - `ordPrdStatNm`: `str` (enum, 고유 3건, 결측 0%) — 길이 4~4자
+              - `ordQty`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 1.00~1.00
+              - `prdNm`: `str` (korean_text, 고유 4건, 결측 0%) — 길이 33~45자 / 연결 `REL_09`
+              - `prdNo`: `str` (code_mask, 고유 4건, 결측 0%) — 형식 `9999999999` / 식별자(10~10자리, 범위 비노출) / 연결 `REL_02`
+              - `rcvrPrtblNo`: `str` (phone, 고유 5건, 결측 0%) — 형식 `999-9999-9999` / 길이 13~13자 / 연결 `REL_16`
+              - `referSeq`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `refsRsn`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `refsRsnCdNm`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `selFee`: `str` (numeric_str, 고유 3건, 결측 0%) — 범위 0.00~6,620.00 / 연결 `REL_21`
+              - `sellerId`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `aa9aaaa9` / 길이 8~8자
+              - `sellerStockCd`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `sendGiftYn`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+              - `slctPrdOptNm`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+              - `stlPlnAmt`: `str` (numeric_str, 고유 4건, 결측 0%) — 범위 0.00~59,576.00 / 연결 `REL_18`
+              - `tmallApplyDscAmt`: `str` (numeric_str, 고유 5건, 결측 0%) — 범위 0.00~9,504.00 / 연결 `REL_19`
+              - `tmallDscPrc`: `str` (numeric_str, 고유 5건, 결측 0%) — 범위 0.00~12,000.00 / 단위 10 / 연결 `REL_20`
+              - `tmallDscPrcPerSeq`: `str` (numeric_str, 고유 5건, 결측 0%) — 범위 0.00~12,000.00 / 단위 10 / 연결 `REL_20`
+              - `tmallOverDscAmt`: `str` (numeric_str, 고유 3건, 결측 0%) — 범위 0.00~4,224.00
+      - `raw_preview_300`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+
+## 파일·테이블 간 참조(연결) 관계
+- **REL_01** (value_overlap, 겹침 100%): `F01:endpoints.K_2.parsed.K_10.order[].dlvCstRespnClf` ↔ `F01:endpoints.K_5.parsed.K_10.order.dlvCstRespnClf`
+- **REL_02** (value_overlap, 겹침 50%): `F01:endpoints.K_2.parsed.K_10.order[].prdNo` ↔ `F01:endpoints.complete.parsed.K_10.order[].prdNo` ↔ `F01:endpoints.dlvcompleted.parsed.K_10.order[].prdNo` ↔ `F01:endpoints.orderlistall.parsed.K_10.order[].prdNo` ↔ `F01:endpoints.orderlistalladdr.parsed.K_10.order[].prdNo`
+- **REL_03** (value_overlap, 겹침 100%): `F01:endpoints.complete.parsed.K_10.order[].bmDlvCstType` ↔ `F01:endpoints.complete_by_ordno.parsed.K_10.order.bmDlvCstType` ↔ `F01:endpoints.dlvcompleted.parsed.K_10.order[].bmDlvCstType`
+- **REL_04** (value_overlap, 겹침 100%): `F01:endpoints.complete.parsed.K_10.order[].dlvCstType` ↔ `F01:endpoints.complete_by_ordno.parsed.K_10.order.dlvCstType` ↔ `F01:endpoints.dlvcompleted.parsed.K_10.order[].dlvCstType`
+- **REL_05** (value_overlap, 겹침 100%): `F01:endpoints.complete.parsed.K_10.order[].dlvNo` ↔ `F01:endpoints.orderlistall.parsed.K_10.order[].dlvNo` ↔ `F01:endpoints.orderlistalladdr.parsed.K_10.order[].dlvNo`
+- **REL_06** (value_overlap, 겹침 100%): `F01:endpoints.complete.parsed.K_10.order[].lstTmallDscPrc` ↔ `F01:endpoints.orderlistall.parsed.K_10.order[].lstTmallDscPrc`
+- **REL_07** (value_overlap, 겹침 100%): `F01:endpoints.complete.parsed.K_10.order[].ordAmt` ↔ `F01:endpoints.complete.parsed.K_10.order[].selPrc` ↔ `F01:endpoints.dlvcompleted.parsed.K_10.order[].ordAmt` ↔ `F01:endpoints.dlvcompleted.parsed.K_10.order[].selPrc`
+- **REL_08** (value_overlap, 겹침 100%): `F01:endpoints.complete.parsed.K_10.order[].ordNo` ↔ `F01:endpoints.orderlistall.parsed.K_10.order[].ordNo` ↔ `F01:endpoints.orderlistalladdr.parsed.K_10.order[].ordNo`
+- **REL_09** (value_overlap, 겹침 100%): `F01:endpoints.complete.parsed.K_10.order[].prdNm` ↔ `F01:endpoints.dlvcompleted.parsed.K_10.order[].prdNm` ↔ `F01:endpoints.orderlistall.parsed.K_10.order[].prdNm` ↔ `F01:endpoints.orderlistalladdr.parsed.K_10.order[].prdNm`
+- **REL_10** (value_overlap, 겹침 100%): `F01:endpoints.complete.parsed.K_10.order[].prdStckNo` ↔ `F01:endpoints.dlvcompleted.parsed.K_10.order[].prdStckNo`
+- **REL_11** (value_overlap, 겹침 100%): `F01:endpoints.complete.parsed.K_10.order[].prdUrl` ↔ `F01:endpoints.dlvcompleted.parsed.K_10.order[].prdUrl`
+- **REL_12** (value_overlap, 겹침 100%): `F01:endpoints.complete.parsed.K_10.order[].rcvrBaseAddr` ↔ `F01:endpoints.orderlistalladdr.parsed.K_10.order[].rcvrBaseAddr`
+- **REL_13** (value_overlap, 겹침 100%): `F01:endpoints.complete.parsed.K_10.order[].rcvrDtlsAddr` ↔ `F01:endpoints.orderlistalladdr.parsed.K_10.order[].rcvrDtlsAddr`
+- **REL_14** (value_overlap, 겹침 100%): `F01:endpoints.complete.parsed.K_10.order[].rcvrMailNo` ↔ `F01:endpoints.orderlistalladdr.parsed.K_10.order[].rcvrMailNo`
+- **REL_15** (value_overlap, 겹침 100%): `F01:endpoints.complete.parsed.K_10.order[].rcvrNm` ↔ `F01:endpoints.orderlistalladdr.parsed.K_10.order[].rcvrNm`
+- **REL_16** (value_overlap, 겹침 67%): `F01:endpoints.complete.parsed.K_10.order[].rcvrPrtblNo` ↔ `F01:endpoints.orderlistall.parsed.K_10.order[].rcvrPrtblNo` ↔ `F01:endpoints.orderlistalladdr.parsed.K_10.order[].rcvrPrtblNo`
+- **REL_17** (value_overlap, 겹침 100%): `F01:endpoints.complete.parsed.K_10.order[].sellerPrdCd` ↔ `F01:endpoints.dlvcompleted.parsed.K_10.order[].sellerPrdCd`
+- **REL_18** (value_overlap, 겹침 100%): `F01:endpoints.complete.parsed.K_10.order[].stlPlnAmt` ↔ `F01:endpoints.orderlistall.parsed.K_10.order[].stlPlnAmt`
+- **REL_19** (value_overlap, 겹침 100%): `F01:endpoints.complete.parsed.K_10.order[].tmallApplyDscAmt` ↔ `F01:endpoints.orderlistall.parsed.K_10.order[].tmallApplyDscAmt`
+- **REL_20** (value_overlap, 겹침 100%): `F01:endpoints.complete.parsed.K_10.order[].tmallDscPrc` ↔ `F01:endpoints.complete.parsed.K_10.order[].tmallDscPrcPerSeq` ↔ `F01:endpoints.orderlistall.parsed.K_10.order[].tmallDscPrc` ↔ `F01:endpoints.orderlistall.parsed.K_10.order[].tmallDscPrcPerSeq`
+- **REL_21** (value_overlap, 겹침 100%): `F01:endpoints.complete.parsed.K_10.order[].totSelFee` ↔ `F01:endpoints.orderlistall.parsed.K_10.order[].selFee`
+- **REL_22** (value_overlap, 겹침 100%): `F01:endpoints.complete.parsed.K_10.order[].typeAdd` ↔ `F01:endpoints.complete_by_ordno.parsed.K_10.order.typeAdd`
+- **REL_23** (value_overlap, 겹침 100%): `F01:endpoints.complete.parsed.K_10.order[].typeBilNo` ↔ `F01:endpoints.orderlistalladdr.parsed.K_10.order[].typeBilNo`
+- **REL_24** (value_overlap, 겹침 100%): `F01:endpoints.orderlistall.parsed.K_10.order[].ordPrdStat` ↔ `F01:endpoints.orderlistalladdr.parsed.K_10.order[].ordPrdStat`

@@ -22,3 +22,22 @@ data/output/
 *.db-journal
 *.xlsx
 *.csv
+
+# Sensitive credentials, keys & local configs
+allenv.env
+*.secret
+*.key
+*.pem
+*credentials*.json
+*secrets*.json
+config.local.json
+
+# Runtime locks, local DB/backups & raw live API dumps (PII protection)
+*.owner.lock
+*.bak
+backups/
+data/*.db
+data/*.db-*
+data/backups/
+probe_11st/*_raw_*.json
+*_raw_*.json

@@ -31,12 +31,14 @@ from .allocator import IdentifierAllocator
 from .channel_adapters import (
     CoupangChannelAdapter,
     CoupangCredentials,
+    ElevenStChannelAdapter,
+    ElevenStCredentials,
     NaverChannelAdapter,
     NaverCredentials,
 )
 from .db import OperationsDB
 from .master_db import LegacyProductsDbRepo, SqliteProductMasterRepo, detect_master_db_schema
-from .ops_safety import backup_operations_db
+from .ops_safety import ActiveOwnerLockError, RuntimeOwnerLock, backup_operations_db
 from .order_store import OrderDocumentStore
 from .reporting import build_operational_report, export_extracted_orders_csv
 from .staff_ui import ChannelAdapter, StaffAppServer, StaffWorkflowController
@@ -157,7 +159,7 @@ def _build_default_master_repo(config: dict[str, Any]) -> tuple[ConfigProductMas
     return ConfigProductMasterRepo(contract, tuple(items), code_map), contract_id
 
 
-_CHANNEL_KO_PREFIX = {"CP": "쿠팡", "NV": "네이버"}
+_CHANNEL_KO_PREFIX = {"CP": "쿠팡", "NV": "네이버", "ST": "11번가"}
 
 
 def _parse_env_file(path: Path) -> dict[str, str]:
@@ -184,12 +186,31 @@ def _parse_env_file(path: Path) -> dict[str, str]:
     return parsed
 
 
+def _find_company_data_root_for_db(db_path: Optional[str | Path]) -> Optional[Path]:
+    """Return enclosing CompanyData root ONLY when db_path itself resides inside CompanyData."""
+    if db_path is None:
+        return None
+    resolved = Path(db_path).resolve()
+    for parent in resolved.parents:
+        if parent.name.lower() == "companydata":
+            return parent
+    return None
+
+
 def _load_env_map(
     *,
     env_file: Optional[str | Path] = None,
     db_path: Optional[str | Path] = None,
+    allow_company_data_fallback: bool = False,
 ) -> tuple[dict[str, str], Optional[Path]]:
-    """Build merged env map from os.environ + explicit/auto-detected single .env file."""
+    """Build merged env map from os.environ + explicit/auto-detected single .env file.
+
+    Path isolation (O09):
+    - Never silently climbs out to `../CompanyData/env` for isolated temp/dev DB paths.
+    - Checks sibling `.env` next to `db_path` first, then `cwd/.env`.
+    - Checks `<CompanyData>/env/(allenv.env|logistics_core.env|.env)` ONLY when `db_path`
+      is already inside a `CompanyData` directory or `allow_company_data_fallback=True`.
+    """
     merged: dict[str, str] = dict(os.environ)
     loaded_path: Optional[Path] = None
 
@@ -200,16 +221,24 @@ def _load_env_map(
         merged.update(_parse_env_file(target))
         loaded_path = target
     else:
-        candidates: list[Path] = [Path.cwd() / ".env"]
+        candidates: list[Path] = []
         if db_path is not None:
             db_sibling = Path(db_path).resolve().parent / ".env"
-            if db_sibling not in candidates:
-                candidates.append(db_sibling)
-        company_env_dir = Path.cwd().resolve().parent / "CompanyData" / "env"
-        for cname in ("allenv.env", "logistics_core.env", ".env"):
-            ccand = company_env_dir / cname
-            if ccand not in candidates:
-                candidates.append(ccand)
+            candidates.append(db_sibling)
+        cwd_env = Path.cwd() / ".env"
+        if cwd_env not in candidates:
+            candidates.append(cwd_env)
+
+        company_root = _find_company_data_root_for_db(db_path)
+        if company_root is None and allow_company_data_fallback:
+            company_root = Path.cwd().resolve().parent / "CompanyData"
+        if company_root is not None:
+            company_env_dir = company_root / "env"
+            for cname in ("allenv.env", "logistics_core.env", ".env"):
+                ccand = company_env_dir / cname
+                if ccand not in candidates:
+                    candidates.append(ccand)
+
         for cand in candidates:
             if cand.is_file():
                 merged.update(_parse_env_file(cand))
@@ -234,7 +263,7 @@ def _format_env_display_name(
         parsed = parse_identifier(account_code)
         ko_ch = _CHANNEL_KO_PREFIX.get(channel_prefix.upper(), channel_prefix.upper())
         return f"{ko_ch}{parsed.account_no:02d} {comp}"
-    default_en = "Coupang" if channel_prefix.upper() == "CP" else "Naver"
+    default_en = {"CP": "Coupang", "NV": "Naver", "ST": "11st"}.get(channel_prefix.upper(), channel_prefix.upper())
     return f"{default_en} {account_code}"
 
 
@@ -318,6 +347,14 @@ def _load_adapters_and_accounts(
             adapters[code] = NaverChannelAdapter(
                 code, creds, allow_live_writes=allow_live_writes
             )
+        elif ch == "ST":
+            api_key = str(acc.get("api_key", "")).strip()
+            if api_key:
+                _ensure_account("ST", "11st", code, name, external_seller_id=str(acc.get("seller_id") or "") or None)
+                creds = ElevenStCredentials(api_key=api_key)
+                adapters[code] = ElevenStChannelAdapter(
+                    code, creds, allow_live_writes=allow_live_writes
+                )
 
     # Also support single .env file / environment variables for quick local workstation startup
     env = env_map if env_map is not None else dict(os.environ)
@@ -365,7 +402,24 @@ def _load_adapters_and_accounts(
                 allow_live_writes=allow_live_writes,
             )
 
-    # Optional numbered multi-account env keys in the same single .env (e.g. CP02_VENDOR_ID, NV02_CLIENT_ID)
+    st_key = env.get("ELEVENST_API_KEY", "").strip()
+    if st_key:
+        st_code = env.get("ELEVENST_ACCOUNT_CODE", "ST01").strip() or "ST01"
+        if st_code not in adapters:
+            st_disp = _format_env_display_name(
+                "ST",
+                st_code,
+                explicit_display_name=env.get("ELEVENST_DISPLAY_NAME", ""),
+                company_name=company_name,
+            )
+            _ensure_account("ST", "11st", st_code, st_disp, external_seller_id=None)
+            adapters[st_code] = ElevenStChannelAdapter(
+                st_code,
+                ElevenStCredentials(api_key=st_key),
+                allow_live_writes=allow_live_writes,
+            )
+
+    # Optional numbered multi-account env keys in the same single .env (e.g. CP02_VENDOR_ID, NV02_CLIENT_ID, ST02_API_KEY)
     cp_codes = sorted({m.group(1) for k in env for m in [re.match(r"^(CP\d{2})_VENDOR_ID$", k)] if m})
     for code in cp_codes:
         if code in adapters:
@@ -412,6 +466,25 @@ def _load_adapters_and_accounts(
                 allow_live_writes=allow_live_writes,
             )
 
+    st_codes = sorted({m.group(1) for k in env for m in [re.match(r"^(ST\d{2})_API_KEY$", k)] if m})
+    for code in st_codes:
+        if code in adapters:
+            continue
+        skey = env.get(f"{code}_API_KEY", "").strip()
+        if skey:
+            disp = _format_env_display_name(
+                "ST",
+                code,
+                explicit_display_name=env.get(f"{code}_DISPLAY_NAME", ""),
+                company_name=env.get(f"{code}_COMPANY_NAME", company_name),
+            )
+            _ensure_account("ST", "11st", code, disp, external_seller_id=None)
+            adapters[code] = ElevenStChannelAdapter(
+                code,
+                ElevenStCredentials(api_key=skey),
+                allow_live_writes=allow_live_writes,
+            )
+
     return adapters
 
 
@@ -426,71 +499,104 @@ def build_staff_server_from_cli(
     backup_dir: Optional[str | Path] = None,
     env_file: Optional[str | Path] = None,
     allow_live_writes: bool = False,
+    acquire_owner_lock: bool = False,
+    allow_company_data_fallback: bool = False,
 ) -> StaffAppServer:
     """F06: Build StaffAppServer with StaffWorkflowController, ProductMaster, and adapters attached."""
-    db = OperationsDB(db_path)
-    logger = WorkLogger()
-    config: dict[str, Any] = {}
-    if config_path is not None:
-        config = json.loads(Path(config_path).read_text(encoding="utf-8"))
+    owner_lock: Optional[RuntimeOwnerLock] = None
+    if acquire_owner_lock:
+        lock_path = Path(f"{Path(db_path).resolve()}.lock")
+        owner_lock = RuntimeOwnerLock(lock_path)
+        owner_lock.acquire()
 
-    resolved_master_db: Optional[Path] = Path(master_db_path) if master_db_path else None
-    if resolved_master_db is None:
-        master_candidates = [
-            Path(db_path).parent / "ProductMaster.db",
-            Path(db_path).parent / "ProductsDB.db",
-            Path.cwd().resolve().parent / "CompanyData" / "database" / "ProductMaster.db",
-            Path.cwd().resolve().parent / "CompanyData" / "database" / "ProductsDB.db",
-        ]
-        for mc in master_candidates:
-            if mc.is_file():
-                resolved_master_db = mc
-                break
+    try:
+        db = OperationsDB(db_path)
+        logger = WorkLogger()
+        config: dict[str, Any] = {}
+        if config_path is not None:
+            config = json.loads(Path(config_path).read_text(encoding="utf-8"))
 
-    if resolved_master_db is not None:
-        schema_kind = detect_master_db_schema(resolved_master_db)
-        if schema_kind == "legacy_products":
-            contract_id = int((config.get("freight_contract") or {}).get("contract_id", 1))
-            master_repo = LegacyProductsDbRepo(resolved_master_db)
-        else:
-            # F14: Central ProductMaster.db is strictly read-only for the logistics program.
-            # Never overwrite an existing central ProductMaster.db from workstation JSON config.
-            if not resolved_master_db.exists() and (config.get("products") or config.get("freight_contract")):
-                rw_repo = SqliteProductMasterRepo(resolved_master_db, read_only=False)
-                contract_id = rw_repo.seed_from_config(config)
-            else:
+        resolved_master_db: Optional[Path] = Path(master_db_path) if master_db_path else None
+        if resolved_master_db is None:
+            master_candidates: list[Path] = [
+                Path(db_path).resolve().parent / "ProductMaster.db",
+                Path(db_path).resolve().parent / "ProductsDB.db",
+            ]
+            company_root = _find_company_data_root_for_db(db_path)
+            if company_root is None and allow_company_data_fallback and config_path is None:
+                company_root = Path.cwd().resolve().parent / "CompanyData"
+            if company_root is not None:
+                for mname in ("ProductMaster.db", "ProductsDB.db"):
+                    mc = company_root / "database" / mname
+                    if mc not in master_candidates:
+                        master_candidates.append(mc)
+            for mc in master_candidates:
+                if mc.is_file():
+                    resolved_master_db = mc
+                    break
+
+        if resolved_master_db is not None:
+            schema_kind = detect_master_db_schema(resolved_master_db)
+            if schema_kind == "legacy_products":
                 contract_id = int((config.get("freight_contract") or {}).get("contract_id", 1))
-            master_repo = SqliteProductMasterRepo(resolved_master_db, read_only=True)
-        logger.emit(
-            level="INFO",
-            category="GENERAL",
-            phase="STARTUP",
-            message_ko=f"[MASTER] 상품마스터 DB 읽기 전용 연결 완료: {resolved_master_db.name}",
-        )
-    else:
-        master_repo, contract_id = _build_default_master_repo(config)
-    env_map, loaded_env = _load_env_map(env_file=env_file, db_path=db_path)
-    if loaded_env is not None:
-        logger.emit(
-            level="INFO",
-            category="GENERAL",
-            phase="STARTUP",
-            message_ko=f"[ENV] 단일 설정 파일 로드 완료: {loaded_env.name}",
-        )
-    adapters = _load_adapters_and_accounts(
-        db, config, allow_live_writes=allow_live_writes, env_map=env_map
-    )
+                master_repo = LegacyProductsDbRepo(resolved_master_db)
+            else:
+                # F14: Central ProductMaster.db is strictly read-only for the logistics program.
+                # Never overwrite an existing central ProductMaster.db from workstation JSON config.
+                if not resolved_master_db.exists() and (config.get("products") or config.get("freight_contract")):
+                    rw_repo = SqliteProductMasterRepo(resolved_master_db, read_only=False)
+                    contract_id = rw_repo.seed_from_config(config)
+                else:
+                    contract_id = int((config.get("freight_contract") or {}).get("contract_id", 1))
+                master_repo = SqliteProductMasterRepo(resolved_master_db, read_only=True)
+            logger.emit(
+                level="INFO",
+                category="GENERAL",
+                phase="STARTUP",
+                message_ko=f"[MASTER] 상품마스터 DB 읽기 전용 연결 완료: {resolved_master_db.name}",
+            )
+        else:
+            master_repo, contract_id = _build_default_master_repo(config)
 
-    workflow = StaffWorkflowController(
-        db,
-        logger,
-        adapters=adapters,
-        master_repo=master_repo,
-        contract_id=contract_id,
-        export_dir=Path(export_dir) if export_dir else None,
-        backup_dir=Path(backup_dir) if backup_dir else None,
-    )
-    return StaffAppServer(db, logger, host=host, port=port, workflow=workflow)
+        env_map, loaded_env = _load_env_map(
+            env_file=env_file,
+            db_path=db_path,
+            allow_company_data_fallback=(allow_company_data_fallback and config_path is None),
+        )
+        if loaded_env is not None:
+            logger.emit(
+                level="INFO",
+                category="GENERAL",
+                phase="STARTUP",
+                message_ko=f"[ENV] 단일 설정 파일 로드 완료: {loaded_env.name}",
+            )
+        adapters = _load_adapters_and_accounts(
+            db, config, allow_live_writes=allow_live_writes, env_map=env_map
+        )
+
+        workflow = StaffWorkflowController(
+            db,
+            logger,
+            adapters=adapters,
+            master_repo=master_repo,
+            contract_id=contract_id,
+            export_dir=Path(export_dir) if export_dir else None,
+            backup_dir=Path(backup_dir) if backup_dir else None,
+        )
+        server = StaffAppServer(
+            db,
+            logger,
+            host=host,
+            port=port,
+            workflow=workflow,
+            owner_lock=owner_lock,
+        )
+        server.loaded_env_path = loaded_env
+        return server
+    except BaseException:
+        if owner_lock is not None:
+            owner_lock.release()
+        raise
 
 
 def run_scale_benchmark(order_count: int = 5000) -> dict[str, object]:
@@ -587,27 +693,39 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parser.parse_args(argv)
 
     if args.command == "serve":
-        server = build_staff_server_from_cli(
-            args.db,
-            host="127.0.0.1",
-            port=args.port,
-            config_path=args.config,
-            master_db_path=args.master_db,
-            env_file=args.env_file,
-            allow_live_writes=bool(args.allow_live_writes),
-        )
-        url = server.start_background()
-        _env_map, _loaded_env_path = _load_env_map(env_file=args.env_file, db_path=args.db)
-        if _loaded_env_path is not None:
-            print(f"[ENV] 설정 파일 자동 연결됨: {_loaded_env_path}")
-        _mrepo = server.workflow.master_repo if server.workflow else None
-        if hasattr(_mrepo, "db_path"):
-            print(f"[MASTER] 상품마스터 자동 연결됨 (읽기 전용): {_mrepo.db_path}")
-        print(f"[LOCAL ONLY] 직원 운영 워크스테이션 실행 중: {url} (종료: Ctrl+C)")
         try:
+            server = build_staff_server_from_cli(
+                args.db,
+                host="127.0.0.1",
+                port=args.port,
+                config_path=args.config,
+                master_db_path=args.master_db,
+                env_file=args.env_file,
+                allow_live_writes=bool(args.allow_live_writes),
+                acquire_owner_lock=True,
+            )
+        except ActiveOwnerLockError as exc:
+            print(
+                f"[오류] 동일한 운영 DB({args.db})를 사용 중인 다른 실행 프로세스가 이미 있습니다 ({exc}). "
+                "기존 창을 닫거나 해당 프로세스를 종료한 뒤 다시 실행하세요.",
+                file=sys.stderr,
+            )
+            return 2
+
+        try:
+            url = server.start_background()
+            _loaded_env_path = getattr(server, "loaded_env_path", None)
+            if _loaded_env_path is not None:
+                print(f"[ENV] 설정 파일 자동 연결됨: {_loaded_env_path}")
+            _mrepo = server.workflow.master_repo if server.workflow else None
+            if hasattr(_mrepo, "db_path"):
+                print(f"[MASTER] 상품마스터 자동 연결됨 (읽기 전용): {_mrepo.db_path}")
+            print(f"[LOCAL ONLY] 직원 운영 워크스테이션 실행 중: {url} (종료: Ctrl+C)")
             while True:
                 time.sleep(0.5)
         except KeyboardInterrupt:
+            pass
+        finally:
             server.stop()
         return 0
 

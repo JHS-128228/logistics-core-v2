@@ -21,6 +21,7 @@ from logistics_core.product_packing import DeliveryPlan, plan_delivery
 
 ELIGIBLE_CP_STATUSES = frozenset({"ACCEPT", "INSTRUCT"})
 ELIGIBLE_NV_STATUSES = frozenset({"PAYED", "PAID", "PREPARING", "PRODUCT_PREPARE"})
+ELIGIBLE_ST_STATUSES = frozenset({"PAYED", "PREPARING", "202", "301"})
 EXCLUDED_STATUSES = frozenset(
     {
         "PAYMENT_WAITING",
@@ -47,6 +48,7 @@ EXCLUDED_STATUSES = frozenset(
 )
 ACTIVE_CLAIM_STATUSES = frozenset(
     {
+        "CLAIM_REQUEST",
         "CANCEL_REQUEST",
         "CANCELING",
         "REQUESTED",
@@ -70,6 +72,7 @@ COMPLETED_CLAIM_STATUSES = frozenset(
         "RETURNED",
         "CANCEL_DONE",
         "RETURN_DONE",
+        "EXCHANGE_DONE",
     }
 )
 
@@ -94,6 +97,8 @@ class PlannedDelivery:
     plan: Optional[DeliveryPlan] = None
     issues: tuple[MappingIssue, ...] = ()
     hold_reason: Optional[str] = None
+    bundled_order_ids: tuple[str, ...] = ()
+    frozen_line_qtys: tuple[tuple[str, int], ...] = ()
 
 
 def extract_exact_sku_code(
@@ -119,6 +124,16 @@ def extract_exact_sku_code(
         if seller is None or seller == "":
             return None, "optionManageCode/sellerProductCode"
         return (seller if isinstance(seller, str) else str(seller)), "sellerProductCode"
+
+    if channel_prefix == "ST":
+        stock = item.get("sellerStockCd")
+        # Fallback to sellerPrdCd ONLY when sellerStockCd is actually missing (None or "")
+        if stock is not None and stock != "":
+            return (stock if isinstance(stock, str) else str(stock)), "sellerStockCd"
+        prd = item.get("sellerPrdCd")
+        if prd is None or prd == "":
+            return None, "sellerStockCd/sellerPrdCd"
+        return (prd if isinstance(prd, str) else str(prd)), "sellerPrdCd"
 
     # Generic future channel fallback
     for fname in ("externalVendorSkuCode", "optionManageCode", "sellerProductCode", "skuCode"):
@@ -348,6 +363,233 @@ def _reconcile_coupang_shipment_claims(
     return None, adjusted, None
 
 
+def _reconcile_st_shipment_claims(
+    dkey: str,
+    all_shipments: list[dict[str, Any]],
+    claims: list[dict[str, Any]],
+    base_items: list[dict[str, Any]],
+) -> tuple[Optional[str], list[dict[str, Any]], Optional[str]]:
+    """Shipment-scoped 11st (ST) claim reconciliation with withdrawal precedence (C06/C07).
+
+    - Resolves `(claimFamily, claimSeq)` precedence: WITHDRAW > DONE > REQ regardless of arrival order.
+    - Matches claims to THIS shipment strictly by `dlvNo` (`shipmentBoxId`) or `ordPrdSeq`.
+    - Independent sibling shipments are never blocked.
+    - Active claims hold ONLY the affected shipment; completed cancels deduct verified `cancelCount`
+      per `ordPrdSeq` (0 remaining -> EXCLUDED `CANCELED`).
+    """
+    shp_seqs = {
+        str(it.get("ordPrdSeq")).strip()
+        for it in base_items
+        if isinstance(it, dict) and str(it.get("ordPrdSeq") or "").strip()
+    }
+    seq_to_shipments: dict[str, set[str]] = {}
+    for other in all_shipments:
+        odk = str(other.get("shipmentBoxId") or other.get("dlvNo") or "").strip()
+        for it in (other.get("orderItems") or other.get("items") or []):
+            if isinstance(it, dict):
+                s_val = str(it.get("ordPrdSeq") or "").strip()
+                if s_val:
+                    seq_to_shipments.setdefault(s_val, set()).add(odk)
+
+    # Collapse per (claimFamily, claimSeq) using stage precedence: WITHDRAW(3) > DONE(2) > REQ(1)
+    stage_rank = {"REQ": 1, "DONE": 2, "WITHDRAW": 3}
+    effective_by_seq: dict[tuple[str, str], dict[str, Any]] = {}
+    passthrough: list[dict[str, Any]] = []
+    for c in claims:
+        fam = str(c.get("claimFamily") or c.get("receiptType") or "").strip().upper()
+        cseq = str(c.get("claimSeq") or "").strip()
+        stage = str(c.get("claimStage") or "").strip().upper()
+        if fam and cseq and stage in stage_rank:
+            key = (fam, cseq)
+            prev = effective_by_seq.get(key)
+            if prev is None or stage_rank[stage] >= stage_rank[str(prev.get("claimStage") or "").upper()]:
+                effective_by_seq[key] = c
+        else:
+            passthrough.append(c)
+
+    resolved_claims = [*effective_by_seq.values(), *passthrough]
+    cancelled_by_seq: dict[str, int] = {}
+    cancelled_unkeyed_total = 0
+    has_completed_claim = False
+
+    for c in resolved_claims:
+        stage = str(c.get("claimStage") or "").strip().upper()
+        c_st = str(c.get("receiptStatus") or c.get("claimStatus") or "").strip().upper()
+        if stage == "WITHDRAW" or c_st.endswith("_WITHDRAWN"):
+            continue
+
+        r_items = [ri for ri in (c.get("returnItems") or []) if isinstance(ri, dict)]
+        matched_ris: list[dict[str, Any]] = []
+        if r_items:
+            any_has_dlv = any(str(ri.get("shipmentBoxId") or "").strip() for ri in r_items)
+            if any_has_dlv:
+                matched_ris = [ri for ri in r_items if str(ri.get("shipmentBoxId") or "").strip() == dkey]
+                if not matched_ris:
+                    continue
+            else:
+                for ri in r_items:
+                    oseq = str(ri.get("ordPrdSeq") or "").strip()
+                    if oseq and oseq in shp_seqs:
+                        if len(seq_to_shipments.get(oseq, set())) > 1:
+                            return None, base_items, "CLAIM_TARGET_AMBIGUOUS"
+                        matched_ris.append(ri)
+                if not matched_ris:
+                    if any(str(ri.get("ordPrdSeq") or "").strip() for ri in r_items):
+                        continue
+                    if len(all_shipments) > 1:
+                        return None, base_items, "CLAIM_TARGET_AMBIGUOUS"
+                    matched_ris = list(r_items)
+        else:
+            cdlv = str(c.get("claimDlvNo") or "").strip()
+            if cdlv:
+                if cdlv != dkey:
+                    continue
+            elif len(all_shipments) > 1:
+                return None, base_items, "CLAIM_TARGET_AMBIGUOUS"
+
+        if c_st not in COMPLETED_CLAIM_STATUSES:
+            return None, base_items, (c_st or "CANCEL_REQUEST")
+
+        has_completed_claim = True
+        if not matched_ris:
+            return None, base_items, "CLAIM_QTY_UNVERIFIED"
+        for ri in matched_ris:
+            try:
+                cq = int(ri.get("cancelCount") or 0)
+            except (TypeError, ValueError):
+                cq = 0
+            if cq <= 0:
+                return None, base_items, "CLAIM_QTY_UNVERIFIED"
+            oseq = str(ri.get("ordPrdSeq") or "").strip()
+            if oseq:
+                cancelled_by_seq[oseq] = cancelled_by_seq.get(oseq, 0) + cq
+            elif len(base_items) == 1:
+                cancelled_unkeyed_total += cq
+            else:
+                return None, base_items, "CLAIM_QTY_UNVERIFIED"
+
+    if not has_completed_claim:
+        return None, base_items, None
+
+    adjusted: list[dict[str, Any]] = []
+    matched_any = False
+    for it in base_items:
+        if not isinstance(it, dict):
+            continue
+        orig_qty = _extract_item_qty(it)
+        oseq = str(it.get("ordPrdSeq") or "").strip()
+        deduct = 0
+        if oseq and oseq in cancelled_by_seq:
+            deduct = cancelled_by_seq.pop(oseq)
+            matched_any = True
+        elif cancelled_unkeyed_total > 0 and len(base_items) == 1:
+            deduct = cancelled_unkeyed_total
+            cancelled_unkeyed_total = 0
+            matched_any = True
+        rem = orig_qty - deduct
+        if rem > 0:
+            new_it = dict(it)
+            if "shippingCount" in new_it:
+                new_it["shippingCount"] = rem
+            if "quantity" in new_it:
+                new_it["quantity"] = rem
+            if "shippingCount" not in new_it and "quantity" not in new_it:
+                new_it["shippingCount"] = rem
+            # Track reconciled cancelled qty so F-07 ordCnQty check knows this deduction is verified
+            new_it["_st_reconciled_cancel_qty"] = int(new_it.get("_st_reconciled_cancel_qty") or 0) + deduct
+            adjusted.append(new_it)
+
+    if not matched_any or cancelled_by_seq:
+        return None, base_items, "CLAIM_QTY_UNVERIFIED"
+    if not adjusted:
+        return "CANCELED", [], None
+    return None, adjusted, None
+
+
+def _apply_st_item_safety_checks(
+    external_order_id: str,
+    st: str,
+    clm: Optional[str],
+    items: list[dict[str, Any]],
+) -> tuple[str, Optional[str], list[dict[str, Any]]]:
+    """F-07: Enforce per-item status aggregation (including incompatible/unknown statuses) and unexplained `ordCnQty > 0` hold."""
+    eff_st = st
+    eff_clm = clm
+    active_items: list[dict[str, Any]] = []
+    saw_canceled_line = False
+    saw_open_line = False
+    saw_incompat_line = False
+    for raw_it in items:
+        if not isinstance(raw_it, dict):
+            continue
+        it = dict(raw_it)
+        it.setdefault("ordNo", external_order_id)
+        item_st = str(it.get("status") or "").strip().upper()
+        if item_st.startswith("UNKNOWN_STAT_"):
+            eff_st = item_st
+            active_items.append(it)
+            continue
+        if item_st in ACTIVE_CLAIM_STATUSES or item_st == "REAPPROVAL_WAITING":
+            eff_clm = eff_clm or item_st
+            active_items.append(it)
+            continue
+        if item_st in ("CANCELED", "RETURNED"):
+            saw_canceled_line = True
+            continue
+        if item_st in ("PAYED", "PREPARING"):
+            saw_open_line = True
+        elif item_st in ("PAYMENT_WAITING", "DELIVERING", "DELIVERED", "PURCHASE_DECIDED"):
+            saw_incompat_line = True
+        try:
+            ord_cn_qty = int(it.get("ordCnQty") or 0)
+        except (TypeError, ValueError):
+            ord_cn_qty = 0
+        reconciled_cn = int(it.get("_st_reconciled_cancel_qty") or 0)
+        if ord_cn_qty > reconciled_cn:
+            # Official ST-02-26 docs note ordCnQty includes pending cancel requests:
+            # NEVER blindly deduct or ship; HOLD until confirmed claim stream reconciles it.
+            eff_clm = eff_clm or "CLAIM_QTY_UNVERIFIED"
+        active_items.append(it)
+
+    if saw_open_line and saw_incompat_line and not eff_st.startswith("UNKNOWN_STAT_"):
+        eff_st = "MIXED_STATUS_HOLD"
+    elif saw_canceled_line and not active_items and eff_st not in EXCLUDED_STATUSES:
+        eff_st = "CANCELED"
+    return eff_st, eff_clm, active_items
+
+
+def compute_effective_line_qtys(items: Sequence[dict[str, Any]]) -> tuple[tuple[str, int], ...]:
+    """N-02: Compute deterministic sorted `(line_key, effective_qty)` snapshot for post-freeze change detection."""
+    totals: dict[str, int] = {}
+    for idx, it in enumerate(items):
+        if not isinstance(it, dict):
+            continue
+        qty_raw = it.get("shippingCount")
+        if qty_raw is None:
+            qty_raw = it.get("quantity", it.get("qty", 0))
+        cancel_raw = it.get("cancelCount", it.get("canceledQty", 0)) or 0
+        try:
+            eff_qty = int(qty_raw) - int(cancel_raw)
+        except (TypeError, ValueError):
+            eff_qty = 0
+        if eff_qty <= 0:
+            continue
+        ord_no = str(it.get("ordNo") or "").strip()
+        oseq = str(it.get("ordPrdSeq") or "").strip()
+        prd_no = str(it.get("prdNo") or "").strip()
+        if oseq:
+            lkey = f"{ord_no}:{oseq}:{prd_no}" if ord_no else f"{oseq}:{prd_no}"
+        else:
+            lkey = str(
+                it.get("productOrderId")
+                or it.get("vendorItemId")
+                or it.get("sequenceNo")
+                or f"idx:{idx}"
+            )
+        totals[lkey] = totals.get(lkey, 0) + eff_qty
+    return tuple(sorted(totals.items()))
+
+
 def _extract_deliveries_from_order_doc(
     channel_prefix: str,
     external_order_id: str,
@@ -379,10 +621,15 @@ def _extract_deliveries_from_order_doc(
             base_items = list(shp.get("orderItems") or shp.get("items") or [])
             shp_clm = shp.get("claimStatus") or shp.get("claim_status")
             if claims_list:
-                # R12-F04: Reconcile Coupang claims strictly per-shipment using returnItems
-                st_ov, adj_items, claim_hold = _reconcile_coupang_shipment_claims(
-                    dkey, shp, valid_shipments, claims_list, base_items
-                )
+                if channel_prefix.upper() == "ST":
+                    st_ov, adj_items, claim_hold = _reconcile_st_shipment_claims(
+                        dkey, valid_shipments, claims_list, base_items
+                    )
+                else:
+                    # R12-F04: Reconcile Coupang claims strictly per-shipment using returnItems
+                    st_ov, adj_items, claim_hold = _reconcile_coupang_shipment_claims(
+                        dkey, shp, valid_shipments, claims_list, base_items
+                    )
                 if st_ov is not None:
                     st = st_ov
                 items = adj_items
@@ -390,7 +637,10 @@ def _extract_deliveries_from_order_doc(
             else:
                 items = base_items
                 clm = shp_clm or doc.get("claimStatus")
-            out.append((dkey, st, str(clm).upper() if clm else None, items))
+            clm_u = str(clm).upper() if clm else None
+            if channel_prefix.upper() == "ST":
+                st, clm_u, items = _apply_st_item_safety_checks(external_order_id, st, clm_u, items)
+            out.append((dkey, st, clm_u, items))
         return out
 
     product_orders = doc.get("productOrders")
@@ -491,22 +741,91 @@ def plan_deliveries_for_orders(
         pk_val = int(row.get("order_pk") or 0)
         return (ts_val, safety_prio, is_canonical, pk_val)
 
-    best_by_dkey: dict[str, tuple[tuple[float, int, int, int], str, str, Optional[str], list[dict[str, Any]]]] = {}
-    dkey_order: list[str] = []
-    for row in orders:
-        ext_order_id = str(row["external_order_id"])
-        doc = row["doc"]
-        for dkey, st, clm, items in _extract_deliveries_from_order_doc(channel_prefix, ext_order_id, doc):
-            rank = _candidate_rank(row, doc, st, clm, items)
-            prev = best_by_dkey.get(dkey)
-            if prev is None:
-                dkey_order.append(dkey)
-                best_by_dkey[dkey] = (rank, ext_order_id, st, clm, items)
-            elif rank > prev[0]:
-                best_by_dkey[dkey] = (rank, ext_order_id, st, clm, items)
+    ch_u = channel_prefix.upper()
+    if ch_u == "ST":
+        # F-01: 11st allows multiple distinct `ordNo`s to share one physical `dlvNo` (bundle delivery).
+        # Deduplicate per `(dlvNo, ordNo)` by rank, then merge ALL constituent orders for each `dlvNo`
+        # so sibling order items and claims are NEVER silently dropped.
+        best_by_dkey_ord: dict[tuple[str, str], tuple[tuple[float, int, int, int], str, str, Optional[str], list[dict[str, Any]]]] = {}
+        dkey_to_oids: dict[str, list[str]] = {}
+        dkey_order: list[str] = []
+        for row in orders:
+            ext_order_id = str(row["external_order_id"])
+            doc = row["doc"]
+            for dkey, st, clm, items in _extract_deliveries_from_order_doc(channel_prefix, ext_order_id, doc):
+                rank = _candidate_rank(row, doc, st, clm, items)
+                key2 = (dkey, ext_order_id)
+                if dkey not in dkey_to_oids:
+                    dkey_order.append(dkey)
+                    dkey_to_oids[dkey] = []
+                if ext_order_id not in dkey_to_oids[dkey]:
+                    dkey_to_oids[dkey].append(ext_order_id)
+                prev = best_by_dkey_ord.get(key2)
+                if prev is None or rank > prev[0]:
+                    best_by_dkey_ord[key2] = (rank, ext_order_id, st, clm, items)
 
-    for dkey in dkey_order:
-        _rank, ext_order_id, st, clm, items = best_by_dkey[dkey]
+        merged_entries: list[tuple[str, str, tuple[str, ...], str, Optional[str], list[dict[str, Any]]]] = []
+        for dkey in dkey_order:
+            oids = tuple(dkey_to_oids[dkey])
+            parts = [best_by_dkey_ord[(dkey, oid)] for oid in oids]
+            primary_oid = oids[0]
+            if len(parts) == 1:
+                _r, _oid, st, clm, items = parts[0]
+                merged_entries.append((dkey, primary_oid, oids, st, clm, items))
+            else:
+                merged_items: list[dict[str, Any]] = []
+                hold_clm: Optional[str] = None
+                uneligible_st: Optional[str] = None
+                open_statuses: list[str] = []
+                excluded_statuses: list[str] = []
+                for _r, _oid, p_st, p_clm, p_items in parts:
+                    if p_clm and p_clm in ACTIVE_CLAIM_STATUSES:
+                        hold_clm = hold_clm or p_clm
+                    if p_st in EXCLUDED_STATUSES:
+                        excluded_statuses.append(p_st)
+                        continue
+                    if p_st not in ELIGIBLE_ST_STATUSES:
+                        uneligible_st = uneligible_st or p_st
+                        continue
+                    open_statuses.append(p_st)
+                    if not p_items:
+                        hold_clm = hold_clm or "CLAIM_QTY_UNVERIFIED"
+                    merged_items.extend(p_items)
+                if hold_clm is not None:
+                    eff_st = open_statuses[0] if open_statuses else (uneligible_st or "PAYED")
+                    merged_entries.append((dkey, primary_oid, oids, eff_st, hold_clm, merged_items))
+                elif uneligible_st is not None:
+                    merged_entries.append((dkey, primary_oid, oids, uneligible_st, None, merged_items))
+                elif open_statuses and excluded_statuses:
+                    # R3-04: Never let an open ordNo pass packing/confirm while a sibling ordNo sharing
+                    # the same dlvNo is DELIVERED/DELIVERING/PAYMENT_WAITING/CANCELED!
+                    merged_entries.append((dkey, primary_oid, oids, "MIXED_STATUS_HOLD", None, merged_items))
+                elif not open_statuses:
+                    merged_entries.append((dkey, primary_oid, oids, excluded_statuses[0] if excluded_statuses else "CANCELED", None, []))
+                else:
+                    merged_entries.append((dkey, primary_oid, oids, open_statuses[0], None, merged_items))
+    else:
+        best_by_dkey: dict[str, tuple[tuple[float, int, int, int], str, str, Optional[str], list[dict[str, Any]]]] = {}
+        dkey_order = []
+        for row in orders:
+            ext_order_id = str(row["external_order_id"])
+            doc = row["doc"]
+            for dkey, st, clm, items in _extract_deliveries_from_order_doc(channel_prefix, ext_order_id, doc):
+                rank = _candidate_rank(row, doc, st, clm, items)
+                prev = best_by_dkey.get(dkey)
+                if prev is None:
+                    dkey_order.append(dkey)
+                    best_by_dkey[dkey] = (rank, ext_order_id, st, clm, items)
+                elif rank > prev[0]:
+                    best_by_dkey[dkey] = (rank, ext_order_id, st, clm, items)
+        merged_entries = [
+            (dkey, best_by_dkey[dkey][1], (best_by_dkey[dkey][1],), best_by_dkey[dkey][2], best_by_dkey[dkey][3], best_by_dkey[dkey][4])
+            for dkey in dkey_order
+        ]
+
+    bundled_by_dkey: dict[str, tuple[str, ...]] = {}
+    for dkey, ext_order_id, bundled_oids, st, clm, items in merged_entries:
+        bundled_by_dkey[dkey] = bundled_oids
         if dkey in already_frozen_delivery_keys:
             planned.append(
                 PlannedDelivery(
@@ -515,6 +834,7 @@ def plan_deliveries_for_orders(
                     delivery_key=dkey,
                     status="EXCLUDED",
                     hold_reason="ALREADY_FROZEN",
+                    bundled_order_ids=bundled_oids,
                 )
             )
             continue
@@ -526,14 +846,16 @@ def plan_deliveries_for_orders(
                     delivery_key=dkey,
                     status="EXCLUDED",
                     hold_reason=f"STATUS_{st}",
+                    bundled_order_ids=bundled_oids,
                 )
             )
             continue
-        eligible_statuses = (
-            ELIGIBLE_CP_STATUSES
-            if channel_prefix.upper() == "CP"
-            else ELIGIBLE_NV_STATUSES
-        )
+        if ch_u == "CP":
+            eligible_statuses = ELIGIBLE_CP_STATUSES
+        elif ch_u == "ST":
+            eligible_statuses = ELIGIBLE_ST_STATUSES
+        else:
+            eligible_statuses = ELIGIBLE_NV_STATUSES
         if st not in eligible_statuses:
             planned.append(
                 PlannedDelivery(
@@ -557,6 +879,7 @@ def plan_deliveries_for_orders(
                             ),
                         ),
                     ),
+                    bundled_order_ids=bundled_oids,
                 )
             )
             continue
@@ -568,6 +891,7 @@ def plan_deliveries_for_orders(
                     delivery_key=dkey,
                     status="HELD",
                     hold_reason=f"ACTIVE_CLAIM_{clm}",
+                    bundled_order_ids=bundled_oids,
                 )
             )
             continue
@@ -649,6 +973,7 @@ def plan_deliveries_for_orders(
                     status="HELD",
                     issues=tuple(issues),
                     hold_reason=issues[0].reason_code,
+                    bundled_order_ids=bundled_by_dkey.get(dkey, (ext_order_id,)),
                 )
             )
             continue
@@ -661,6 +986,7 @@ def plan_deliveries_for_orders(
                     delivery_key=dkey,
                     status="EXCLUDED",
                     hold_reason="ZERO_EFFECTIVE_QTY",
+                    bundled_order_ids=bundled_by_dkey.get(dkey, (ext_order_id,)),
                 )
             )
             continue
@@ -689,6 +1015,7 @@ def plan_deliveries_for_orders(
                     plan=dplan,
                     issues=tuple(issues),
                     hold_reason=reason,
+                    bundled_order_ids=bundled_by_dkey.get(dkey, (ext_order_id,)),
                 )
             )
         else:
@@ -699,6 +1026,8 @@ def plan_deliveries_for_orders(
                     delivery_key=dkey,
                     status="PLANNED",
                     plan=dplan,
+                    bundled_order_ids=bundled_by_dkey.get(dkey, (ext_order_id,)),
+                    frozen_line_qtys=compute_effective_line_qtys(items),
                 )
             )
 

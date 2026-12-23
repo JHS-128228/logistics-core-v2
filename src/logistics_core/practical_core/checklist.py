@@ -38,6 +38,7 @@ VALID_CHECKLIST_MODES = frozenset(
 CHANNEL_LABEL_KO: dict[str, str] = {
     "CP": "쿠팡(CP)",
     "NV": "네이버(NV)",
+    "ST": "11번가(ST)",
 }
 
 
@@ -82,7 +83,7 @@ class ChecklistDocument:
 
 def _channel_from_account(account_code: str) -> str:
     prefix = (account_code or "")[:2].upper()
-    return prefix if prefix in ("CP", "NV") else (prefix or "OTHER")
+    return prefix if prefix in ("CP", "NV", "ST") else (prefix or "OTHER")
 
 
 def _planned_delivery_to_demand_item(d: PlannedDelivery) -> Optional[ChecklistDemandItem]:
@@ -523,7 +524,7 @@ def _pinned_row_sort_key(
 _TRAILING_PACK_RE = re.compile(r"\s*\d+\s*PACK\s*$", re.IGNORECASE)
 _TRAILING_PACK_KO_RE = re.compile(r"\s*\(?\d+\s*팩\)?\s*$")
 _REDUNDANT_BUNDLE_RE = re.compile(r"\s+1묶음\s*$")
-_TRAILING_BARE_ONE_RE = re.compile(r"(?:(?<=\s)|(?<=[가-힣]))1\s*$")
+_TRAILING_BARE_ONE_RE = re.compile(r"(?<=[^\d])1\s*$")
 
 
 def format_checklist_display_name(

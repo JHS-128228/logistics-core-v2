@@ -9,6 +9,10 @@ from .allocator import (
     SessionRecord,
     WorkAllocation,
 )
+from .channel_adapters import (
+    ElevenStChannelAdapter,
+    ElevenStCredentials,
+)
 from .checklist import (
     ChecklistDocument,
     ChecklistRow,
@@ -98,6 +102,8 @@ __all__ = [
     "CommitOutcomeUnknownError",
     "ConfirmAttemptResult",
     "CsvExtractionResult",
+    "ElevenStChannelAdapter",
+    "ElevenStCredentials",
     "HANJIN_COLUMNS",
     "HanjinExportResult",
     "HttpAttemptOutcome",

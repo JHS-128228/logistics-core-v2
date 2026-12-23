@@ -680,6 +680,197 @@ class InvoiceService:
             )
         return shipment_id
 
+    def _get_account_info(self, conn: sqlite3.Connection, account_id: int) -> str:
+        row = conn.execute(
+            """
+            SELECT c.channel_prefix
+            FROM accounts a
+            JOIN channels c ON a.channel_id = c.channel_id
+            WHERE a.account_id = ?
+            """,
+            (account_id,),
+        ).fetchone()
+        return str(row["channel_prefix"]).upper() if row is not None else ""
+
+    def _load_account_order_docs_batch(
+        self,
+        conn: sqlite3.Connection,
+        account_id: int,
+        target_oids: Sequence[str],
+        target_dkeys: Sequence[str],
+    ) -> tuple[bool, dict[str, str], dict[str, list[str]]]:
+        """N-05 / R3-11: Load order docs ONCE per Run batch with O(M) structured delivery-key indexing."""
+        has_any = conn.execute(
+            "SELECT 1 FROM orders WHERE account_id = ? LIMIT 1",
+            (account_id,),
+        ).fetchone() is not None
+        if not has_any:
+            return False, {}, {}
+
+        clean_oids = list(dict.fromkeys(str(o).strip() for o in target_oids if str(o).strip()))
+        dkey_set = {str(d).strip() for d in target_dkeys if str(d).strip()}
+
+        raw_by_oid: dict[str, str] = {}
+        dkey_to_oids: dict[str, list[str]] = {}
+        if clean_oids or dkey_set:
+            rows = conn.execute(
+                "SELECT external_order_id, latest_doc_json FROM orders WHERE account_id = ?",
+                (account_id,),
+            ).fetchall()
+            oid_set = set(clean_oids)
+            for r in rows:
+                oid = str(r["external_order_id"])
+                raw_json = str(r["latest_doc_json"] or "")
+                matched = oid in oid_set
+                if dkey_set:
+                    try:
+                        doc = json.loads(raw_json)
+                    except Exception:
+                        doc = None
+                    if isinstance(doc, dict):
+                        doc_dks: set[str] = set()
+                        for k in ("shipmentBoxId", "dlvNo", "productOrderId"):
+                            v = str(doc.get(k) or "").strip()
+                            if v:
+                                doc_dks.add(v)
+                        ships = doc.get("shipments")
+                        if isinstance(ships, list):
+                            for sh in ships:
+                                if isinstance(sh, dict):
+                                    for k in ("shipmentBoxId", "dlvNo", "productOrderId"):
+                                        v = str(sh.get(k) or "").strip()
+                                        if v:
+                                            doc_dks.add(v)
+                        pos = doc.get("productOrders")
+                        if isinstance(pos, list):
+                            for po in pos:
+                                if isinstance(po, dict):
+                                    v = str(po.get("productOrderId") or "").strip()
+                                    if v:
+                                        doc_dks.add(v)
+                        for dk in doc_dks & dkey_set:
+                            matched = True
+                            dkey_to_oids.setdefault(dk, [])
+                            if oid not in dkey_to_oids[dk]:
+                                dkey_to_oids[dk].append(oid)
+                if matched:
+                    raw_by_oid[oid] = raw_json
+        return True, raw_by_oid, dkey_to_oids
+
+    def _check_post_freeze_claim_block(
+        self,
+        *,
+        channel_prefix: str,
+        external_order_id: str,
+        delivery_key: str,
+        plan_snapshot_json: Optional[str],
+        has_account_orders: bool,
+        raw_by_oid: dict[str, str],
+        dkey_to_oids: dict[str, list[str]],
+    ) -> Optional[str]:
+        """F-03 / N-02 / N-03 / R3-02 / R3-05 / C07: Delivery-scoped post-freeze claim & quantity verification."""
+        from .packing_service import (
+            ACTIVE_CLAIM_STATUSES,
+            _extract_deliveries_from_order_doc,
+            compute_effective_line_qtys,
+        )
+
+        ch_u = (channel_prefix or "").upper()
+        bundled_oids: list[str] = []
+        frozen_line_qtys: Optional[tuple[tuple[str, int], ...]] = None
+        is_real_frozen_snapshot = False
+        raw_snap = (plan_snapshot_json or "").strip()
+        if raw_snap:
+            try:
+                snap = json.loads(raw_snap)
+            except Exception:
+                # R3-05: Corrupt freeze snapshot MUST fail closed rather than silently skipping qty checks!
+                return "POST_FREEZE_SNAPSHOT_CORRUPT"
+            if not isinstance(snap, dict):
+                return "POST_FREEZE_SNAPSHOT_CORRUPT"
+            if isinstance(snap.get("bundled_order_ids"), list) and snap["bundled_order_ids"]:
+                bundled_oids = [str(x).strip() for x in snap["bundled_order_ids"] if str(x).strip()]
+                is_real_frozen_snapshot = True
+            if isinstance(snap.get("frozen_line_qtys"), list) and len(snap["frozen_line_qtys"]) > 0:
+                frozen_line_qtys = tuple(
+                    sorted(
+                        (str(pair[0]), int(pair[1]))
+                        for pair in snap["frozen_line_qtys"]
+                        if isinstance(pair, (list, tuple)) and len(pair) == 2
+                    )
+                )
+                is_real_frozen_snapshot = True
+            if isinstance(snap.get("runs"), list) and len(snap["runs"]) > 0:
+                is_real_frozen_snapshot = True
+
+        if not bundled_oids and external_order_id:
+            bundled_oids = [external_order_id]
+
+        # R3-02: Never bypass safety checks when orders=0 for ST or any real frozen snapshot!
+        # Only allow empty-orders passthrough for minimal non-ST synthetic fixtures without snapshot data.
+        if not has_account_orders:
+            if ch_u == "ST" or is_real_frozen_snapshot:
+                return f"POST_FREEZE_ORDER_DOC_MISSING:{bundled_oids[0] if bundled_oids else delivery_key}"
+            return None
+
+        # F-03: Fail closed if ANY frozen order doc is missing or unreadable!
+        for oid in bundled_oids:
+            if oid not in raw_by_oid:
+                return f"POST_FREEZE_ORDER_DOC_MISSING:{oid}"
+
+        target_oids = list(dict.fromkeys([*bundled_oids, *dkey_to_oids.get(delivery_key, ())]))
+        cancel_blocking_statuses = frozenset(
+            {
+                "CANCELED",
+                "CANCELLED",
+                "CANCEL",
+                "CANCEL_DONE",
+                "RETURNED",
+                "RETURN",
+                "RETURN_DONE",
+                "RETURNS_COMPLETED",
+                "CLAIM_ONLY_EXCLUDED",
+            }
+        )
+
+        matched_any_for_dkey = False
+        all_current_items: list[dict[str, Any]] = []
+        for ext_oid in target_oids:
+            raw_txt = raw_by_oid.get(ext_oid)
+            if raw_txt is None:
+                return f"POST_FREEZE_ORDER_DOC_MISSING:{ext_oid}"
+            try:
+                doc = json.loads(raw_txt or "")
+            except Exception:
+                return f"POST_FREEZE_ORDER_DOC_CORRUPT:{ext_oid}"
+            if not isinstance(doc, dict):
+                return f"POST_FREEZE_ORDER_DOC_CORRUPT:{ext_oid}"
+
+            for dk, st, clm, items in _extract_deliveries_from_order_doc(channel_prefix, ext_oid, doc):
+                if dk != delivery_key:
+                    continue
+                matched_any_for_dkey = True
+                if clm and clm in ACTIVE_CLAIM_STATUSES:
+                    return f"POST_FREEZE_ACTIVE_CLAIM:{clm}"
+                if st in ACTIVE_CLAIM_STATUSES or st in ("REAPPROVAL_WAITING", "MIXED_STATUS_HOLD") or st.startswith("UNKNOWN_STAT_"):
+                    return f"POST_FREEZE_ACTIVE_CLAIM:{st}"
+                if st in cancel_blocking_statuses:
+                    return f"POST_FREEZE_CANCELLED:{st}"
+                all_current_items.extend(items)
+
+        if not matched_any_for_dkey:
+            return "POST_FREEZE_DELIVERY_NOT_FOUND_IN_ORDERS"
+
+        # N-02 / R3-05: Compare current delivery-scoped effective line quantities against freeze-time snapshot!
+        if frozen_line_qtys is not None:
+            current_line_qtys = compute_effective_line_qtys(all_current_items)
+            if current_line_qtys != frozen_line_qtys:
+                return "POST_FREEZE_QTY_CHANGED_REVISION_REQUIRED"
+        elif ch_u == "ST" or is_real_frozen_snapshot:
+            # R3-05: Legacy snapshot lacking frozen_line_qtys cannot verify post-freeze partial cancel!
+            return "POST_FREEZE_LEGACY_SNAPSHOT_QTY_UNVERIFIABLE"
+        return None
+
     def register_invoices_for_run(
         self,
         account_code: str,
@@ -693,12 +884,13 @@ class InvoiceService:
         account_id = self._get_account_id(account_code)
         filter_set = set(delivery_keys) if delivery_keys is not None else None
 
-        # Inspect ready vs incomplete deliveries in Run (enforce Run owner first — F01)
+        claim_blocked_notices: list[tuple[str, str]] = []
         with self.db.read_connection() as conn:
             self._assert_run_owner(conn, run_id, account_code, account_id, expected_work_date=work_date)
+            ch_prefix = self._get_account_info(conn, account_id)
             delivs = conn.execute(
                 """
-                SELECT run_delivery_id, external_order_id, delivery_key, current_status
+                SELECT run_delivery_id, external_order_id, delivery_key, current_status, plan_snapshot_json
                 FROM run_deliveries
                 WHERE run_id = ? AND account_id = ? AND current_status IN ('CONFIRMED', 'FROZEN')
                 ORDER BY run_delivery_id
@@ -706,11 +898,42 @@ class InvoiceService:
                 (run_id, account_id),
             ).fetchall()
 
+            target_oids_batch: list[str] = []
+            target_dkeys_batch: list[str] = []
+            for d in delivs:
+                dk = str(d["delivery_key"])
+                if filter_set is not None and dk not in filter_set:
+                    continue
+                target_dkeys_batch.append(dk)
+                target_oids_batch.append(str(d["external_order_id"]))
+                try:
+                    sn = json.loads(d["plan_snapshot_json"] or "{}")
+                    if isinstance(sn, dict) and isinstance(sn.get("bundled_order_ids"), list):
+                        target_oids_batch.extend(str(x) for x in sn["bundled_order_ids"])
+                except Exception:
+                    pass
+            has_acc_orders, raw_by_oid, dkey_to_oids = self._load_account_order_docs_batch(
+                conn, account_id, target_oids_batch, target_dkeys_batch
+            )
+
             ready_targets: list[tuple[int, str, str, str, list[str]]] = []
             incomplete: list[str] = []
             for d in delivs:
                 dkey = str(d["delivery_key"])
                 if filter_set is not None and dkey not in filter_set:
+                    continue
+                claim_block = self._check_post_freeze_claim_block(
+                    channel_prefix=ch_prefix,
+                    external_order_id=str(d["external_order_id"]),
+                    delivery_key=dkey,
+                    plan_snapshot_json=str(d["plan_snapshot_json"] or ""),
+                    has_account_orders=has_acc_orders,
+                    raw_by_oid=raw_by_oid,
+                    dkey_to_oids=dkey_to_oids,
+                )
+                if claim_block is not None:
+                    incomplete.append(dkey)
+                    claim_blocked_notices.append((dkey, claim_block))
                     continue
                 rd_id = int(d["run_delivery_id"])
                 brows = conn.execute(
@@ -729,6 +952,17 @@ class InvoiceService:
                 all_tracks = [str(r["tracking_no"]) for r in brows]
                 rep_track = select_representative_tracking_number(all_tracks)
                 ready_targets.append((rd_id, str(d["external_order_id"]), dkey, rep_track, all_tracks))
+
+        for blk_dk, blk_reason in claim_blocked_notices:
+            self.logger.emit(
+                level="WARNING",
+                category="IMPORTANT_NOTICE",
+                phase="INVOICE",
+                account_code=account_code,
+                message_ko=f"[{account_code}] 배송 {blk_dk} 송장등록 차단 — 동결 이후 클레임·취소 변경이 감지되었습니다({blk_reason}).",
+                next_action_ko="판매자센터에서 취소/클레임 상태를 확인하고 필요 시 해당 마감 건을 취소·재포장하세요.",
+                details={"run_id": run_id, "delivery_key": blk_dk, "reason": blk_reason},
+            )
 
         if not ready_targets:
             return InvoiceBatchOutcome(
@@ -812,6 +1046,30 @@ class InvoiceService:
         step = 1 if total <= 10 else 10
 
         for idx, (action_id, dkey, rep_track, payload) in enumerate(intents, 1):
+            # F-04 / R3-06: Before ANY retry external call, atomically claim FAILED -> INTENT_SAVED
+            # ONLY if rowcount == 1 AND delivery is NOT REVISED_CANCELLED (prevents concurrent double-send!).
+            if is_resume:
+                def _claim_inv_retry_inflight(conn: sqlite3.Connection, aid=action_id) -> bool:
+                    cur = conn.execute(
+                        """
+                        UPDATE external_actions
+                        SET status = 'INTENT_SAVED', response_summary = 'RETRY_IN_FLIGHT', updated_at_utc = ?
+                        WHERE action_id = ?
+                          AND status = 'FAILED'
+                          AND EXISTS (
+                              SELECT 1 FROM run_deliveries rd
+                              WHERE rd.run_id = external_actions.run_id
+                                AND rd.delivery_key = external_actions.delivery_key
+                                AND rd.current_status != 'REVISED_CANCELLED'
+                          )
+                        """,
+                        (utc_now_iso(), aid),
+                    )
+                    return cur.rowcount == 1
+
+                if not self.db.execute_write_with_retry(_claim_inv_retry_inflight).value:
+                    continue
+
             # Execute external registration OUTSIDE DB write lock (§5, §6)
             res = register_fn(dkey, rep_track, payload)
             if res.outcome == "REGISTERED":
@@ -840,7 +1098,7 @@ class InvoiceService:
                     (ast, det, now, aid),
                 )
                 conn.execute(
-                    "UPDATE run_deliveries SET current_status = ?, updated_at_utc = ? WHERE run_id = ? AND delivery_key = ?",
+                    "UPDATE run_deliveries SET current_status = ?, updated_at_utc = ? WHERE run_id = ? AND delivery_key = ? AND current_status != 'REVISED_CANCELLED'",
                     (rst, now, run_id, dk),
                 )
                 if ast == "SENT_CONFIRMED":
@@ -941,23 +1199,83 @@ class InvoiceService:
         Never resends SENT_CONFIRMED, UNKNOWN_PENDING_RECONCILE, or EXTERNAL_MANUAL_DISPATCH (C14).
         """
         account_id = self._get_account_id(account_code)
+        claim_blocked: list[tuple[str, str]] = []
+        intents: list[tuple[int, str, str, dict[str, Any]]] = []
+        first_work_code: Optional[str] = None
         with self.db.read_connection() as conn:
             self._assert_run_owner(conn, run_id, account_code, account_id)
+            ch_prefix = self._get_account_info(conn, account_id)
+            # F-04 / N-04: Resume ONLY verified FAILED actions whose delivery is NOT REVISED_CANCELLED
+            # and still has active frozen boxes.
             act_rows = conn.execute(
                 """
-                SELECT ea.action_id, ea.delivery_key, ea.intent_payload_json, we.work_code
+                SELECT ea.action_id, ea.delivery_key, ea.intent_payload_json, we.work_code,
+                       rd.external_order_id, rd.plan_snapshot_json
                 FROM external_actions ea
                 JOIN work_executions we ON ea.work_id = we.work_id
+                JOIN run_deliveries rd ON rd.run_id = ea.run_id AND rd.delivery_key = ea.delivery_key
                 WHERE ea.run_id = ?
                   AND ea.account_id = ?
                   AND ea.action_type = 'INVOICE_REGISTER'
-                  AND ea.status IN ('FAILED', 'INTENT_SAVED')
+                  AND ea.status = 'FAILED'
+                  AND rd.current_status != 'REVISED_CANCELLED'
+                  AND EXISTS (
+                      SELECT 1 FROM frozen_boxes fb
+                      WHERE fb.run_delivery_id = rd.run_delivery_id AND fb.is_active = 1
+                  )
                 ORDER BY ea.action_id
                 """,
                 (run_id, account_id),
             ).fetchall()
+            res_oids: list[str] = []
+            res_dkeys: list[str] = []
+            for a in act_rows:
+                pl = json.loads(a["intent_payload_json"])
+                res_dkeys.append(str(a["delivery_key"]))
+                res_oids.append(str(a["external_order_id"] or pl.get("external_order_id") or ""))
+                try:
+                    sn = json.loads(a["plan_snapshot_json"] or "{}")
+                    if isinstance(sn, dict) and isinstance(sn.get("bundled_order_ids"), list):
+                        res_oids.extend(str(x) for x in sn["bundled_order_ids"])
+                except Exception:
+                    pass
+            has_acc_orders, raw_by_oid, dkey_to_oids = self._load_account_order_docs_batch(
+                conn, account_id, res_oids, res_dkeys
+            )
+            for a in act_rows:
+                payload = json.loads(a["intent_payload_json"])
+                dkey = str(a["delivery_key"])
+                ext_oid = str(a["external_order_id"] or payload.get("external_order_id") or "")
+                claim_block = self._check_post_freeze_claim_block(
+                    channel_prefix=ch_prefix,
+                    external_order_id=ext_oid,
+                    delivery_key=dkey,
+                    plan_snapshot_json=str(a["plan_snapshot_json"] or ""),
+                    has_account_orders=has_acc_orders,
+                    raw_by_oid=raw_by_oid,
+                    dkey_to_oids=dkey_to_oids,
+                )
+                if claim_block is not None:
+                    claim_blocked.append((dkey, claim_block))
+                    continue
+                if first_work_code is None:
+                    first_work_code = str(a["work_code"])
+                intents.append(
+                    (int(a["action_id"]), dkey, str(payload["representative_tracking_no"]), payload)
+                )
 
-        if not act_rows:
+        for blk_dk, blk_reason in claim_blocked:
+            self.logger.emit(
+                level="WARNING",
+                category="IMPORTANT_NOTICE",
+                phase="INVOICE",
+                account_code=account_code,
+                message_ko=f"[{account_code}] 배송 {blk_dk} 송장등록 재개 차단 — 동결 이후 클레임·취소 변경이 감지되었습니다({blk_reason}).",
+                next_action_ko="판매자센터에서 취소/클레임 상태를 확인하고 필요 시 해당 마감 건을 취소·재포장하세요.",
+                details={"run_id": run_id, "delivery_key": blk_dk, "reason": blk_reason},
+            )
+
+        if not intents:
             return InvoiceBatchOutcome(
                 account_code=account_code,
                 run_id=run_id,
@@ -966,22 +1284,18 @@ class InvoiceService:
                 registered_count=0,
                 failed_count=0,
                 unknown_count=0,
+                skipped_incomplete=tuple(dk for dk, _ in claim_blocked),
             )
 
-        work = self.allocator.allocate_retry_execution(str(act_rows[0]["work_code"]))
-        intents: list[tuple[int, str, str, dict[str, Any]]] = []
-        for a in act_rows:
-            payload = json.loads(a["intent_payload_json"])
-            intents.append(
-                (int(a["action_id"]), str(a["delivery_key"]), str(payload["representative_tracking_no"]), payload)
-            )
+        assert first_work_code is not None
+        work = self.allocator.allocate_retry_execution(first_work_code)
         return self._execute_invoice_intents(
             account_code=account_code,
             run_id=run_id,
             work=work,
             intents=intents,
             register_fn=register_fn,
-            skipped_incomplete=(),
+            skipped_incomplete=tuple(dk for dk, _ in claim_blocked),
             is_resume=True,
         )
 
@@ -1002,14 +1316,18 @@ class InvoiceService:
             if expected_account_code is not None:
                 account_id = self._get_account_id(expected_account_code)
                 self._assert_run_owner(conn, run_id, expected_account_code, account_id)
+            # F-04 / N-04: Reconcile BOTH UNKNOWN_PENDING_RECONCILE and crash-remnant INTENT_SAVED,
+            # while protecting REVISED_CANCELLED deliveries from ever being reactivated.
             rows = conn.execute(
                 """
-                SELECT action_id, delivery_key, intent_payload_json
-                FROM external_actions
-                WHERE run_id = ?
-                  AND action_type = 'INVOICE_REGISTER'
-                  AND status = 'UNKNOWN_PENDING_RECONCILE'
-                ORDER BY action_id
+                SELECT ea.action_id, ea.delivery_key, ea.intent_payload_json, ea.status,
+                       rd.current_status AS rd_status
+                FROM external_actions ea
+                LEFT JOIN run_deliveries rd ON rd.run_id = ea.run_id AND rd.delivery_key = ea.delivery_key
+                WHERE ea.run_id = ?
+                  AND ea.action_type = 'INVOICE_REGISTER'
+                  AND ea.status IN ('UNKNOWN_PENDING_RECONCILE', 'INTENT_SAVED')
+                ORDER BY ea.action_id
                 """,
                 (run_id,),
             ).fetchall()
@@ -1029,6 +1347,11 @@ class InvoiceService:
                 message_ko=f"[{expected_account_code or 'RUN'}] 미확정 송장 상태 재확인 시작 (Run #{run_id}, 대상 {len(rows)}건)",
             )
         for r in rows:
+            prev_status = str(r["status"])
+            rd_cur_status = str(r["rd_status"] or "")
+            if rd_cur_status == "REVISED_CANCELLED":
+                # N-04: Never re-activate a REVISED_CANCELLED delivery via reconcile!
+                continue
             payload = json.loads(r["intent_payload_json"])
             dkey = str(r["delivery_key"])
             expected_track = str(payload["representative_tracking_no"])
@@ -1050,8 +1373,20 @@ class InvoiceService:
                 act_st, rd_st, src = "FAILED", "INVOICE_FAILED", None
                 final_track = expected_track
             else:
-                # F10: UNVERIFIABLE -> keep UNKNOWN_PENDING_RECONCILE untouched!
                 counts["unverifiable"] += 1
+                if prev_status == "INTENT_SAVED":
+                    def _mark_inv_unknown(conn: sqlite3.Connection, aid=int(r["action_id"]), dk=dkey, det=outcome.detail or "CRASH_INTENT_UNVERIFIABLE") -> None:
+                        now = utc_now_iso()
+                        conn.execute(
+                            "UPDATE external_actions SET status = 'UNKNOWN_PENDING_RECONCILE', response_summary = ?, updated_at_utc = ? WHERE action_id = ?",
+                            (det, now, aid),
+                        )
+                        conn.execute(
+                            "UPDATE run_deliveries SET current_status = 'INVOICE_UNKNOWN', updated_at_utc = ? WHERE run_id = ? AND delivery_key = ? AND current_status != 'REVISED_CANCELLED'",
+                            (now, run_id, dk),
+                        )
+
+                    self.db.execute_write_with_retry(_mark_inv_unknown)
                 continue
 
             def _upd(
@@ -1071,7 +1406,7 @@ class InvoiceService:
                     (ast, det, now, aid),
                 )
                 conn.execute(
-                    "UPDATE run_deliveries SET current_status = ?, updated_at_utc = ? WHERE run_id = ? AND delivery_key = ?",
+                    "UPDATE run_deliveries SET current_status = ?, updated_at_utc = ? WHERE run_id = ? AND delivery_key = ? AND current_status != 'REVISED_CANCELLED'",
                     (rst, now, run_id, dk),
                 )
                 if dsrc is not None:

@@ -2182,7 +2182,7 @@ class TestPracticalCoreR12Fixes(unittest.TestCase):
             self.assertIsNone(ws1["A4"].fill.fill_type)
             self.assertIsNone(ws1["D5"].fill.fill_type)
             self.assertIsNone(ws1["A11"].fill.fill_type)
-            self.assertEqual(wb["완박스"]["A5"].value, "완박스B11박스")
+            self.assertEqual(wb["완박스"]["A5"].value, "완박스B1박스")
             self.assertEqual(ws1["B11"].value, "=SUM(B5:B10)")
             self.assertEqual(ws1["C11"].value, "=SUM(C5:C10)")
             self.assertEqual(ws1["D11"].value, "=SUM(D5:D10)")

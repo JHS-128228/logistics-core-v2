@@ -325,6 +325,8 @@ class CloseService:
                     "revision_id": d.plan.revision_id,
                     "contract_id": d.plan.contract_id,
                     "box_count": d.plan.box_count,
+                    "bundled_order_ids": list(d.bundled_order_ids) if d.bundled_order_ids else [d.external_order_id],
+                    "frozen_line_qtys": [[k, int(v)] for k, v in d.frozen_line_qtys],
                     "runs": [
                         {
                             "item_id": r.item_id,
@@ -387,6 +389,7 @@ class CloseService:
                 intent_payload = {
                     "account_code": account_code,
                     "external_order_id": d.external_order_id,
+                    "bundled_order_ids": list(d.bundled_order_ids) if d.bundled_order_ids else [d.external_order_id],
                     "delivery_key": d.delivery_key,
                     "run_id": run_id,
                 }
@@ -440,6 +443,7 @@ class CloseService:
         confirm_fn: Optional[Callable[[str, dict[str, Any]], ConfirmAttemptResult]],
         skipped_dup: tuple[str, ...],
         has_held: bool,
+        is_resume: bool = False,
     ) -> CloseOutcome:
         confirmed = 0
         failed = 0
@@ -449,6 +453,30 @@ class CloseService:
             raise ValueError("CONFIRM_CALLER_REQUIRED: external confirm_fn must be provided")
 
         for action_id, dkey, _lkey, payload in intents:
+            # F-04 / R3-03 / R3-06: Before ANY retry external call, atomically claim FAILED -> INTENT_SAVED
+            # ONLY if rowcount == 1 AND delivery is NOT REVISED_CANCELLED (prevents concurrent double-send!).
+            if is_resume:
+                def _claim_retry_inflight(conn: sqlite3.Connection, aid=action_id) -> bool:
+                    cur = conn.execute(
+                        """
+                        UPDATE external_actions
+                        SET status = 'INTENT_SAVED', response_summary = 'RETRY_IN_FLIGHT', updated_at_utc = ?
+                        WHERE action_id = ?
+                          AND status = 'FAILED'
+                          AND EXISTS (
+                              SELECT 1 FROM run_deliveries rd
+                              WHERE rd.run_id = external_actions.run_id
+                                AND rd.delivery_key = external_actions.delivery_key
+                                AND rd.current_status != 'REVISED_CANCELLED'
+                          )
+                        """,
+                        (utc_now_iso(), aid),
+                    )
+                    return cur.rowcount == 1
+
+                if not self.db.execute_write_with_retry(_claim_retry_inflight).value:
+                    continue
+
             res = confirm_fn(dkey, payload)
 
             if res.outcome == "CONFIRMED":
@@ -572,12 +600,22 @@ class CloseService:
                 raise ValueError(f"UNKNOWN_RUN_ID:{run_id}")
             if int(rrow["owner_account_id"]) != account_id:
                 raise ValueError(f"RUN_ACCOUNT_MISMATCH:run={run_id}:requested={account_code}")
+            # R3-03: Exclude REVISED_CANCELLED deliveries (and deliveries without active frozen boxes)
+            # from confirmation retry so operator-cancelled deliveries NEVER re-trigger external confirm!
             act_rows = conn.execute(
                 """
-                SELECT action_id, delivery_key, logical_key, intent_payload_json
-                FROM external_actions
-                WHERE run_id = ? AND action_type = 'ORDER_CONFIRM' AND status IN ('FAILED', 'INTENT_SAVED')
-                ORDER BY action_id
+                SELECT ea.action_id, ea.delivery_key, ea.logical_key, ea.intent_payload_json
+                FROM external_actions ea
+                JOIN run_deliveries rd ON rd.run_id = ea.run_id AND rd.delivery_key = ea.delivery_key
+                WHERE ea.run_id = ?
+                  AND ea.action_type = 'ORDER_CONFIRM'
+                  AND ea.status = 'FAILED'
+                  AND rd.current_status != 'REVISED_CANCELLED'
+                  AND EXISTS (
+                      SELECT 1 FROM frozen_boxes fb
+                      WHERE fb.run_delivery_id = rd.run_delivery_id AND fb.is_active = 1
+                  )
+                ORDER BY ea.action_id
                 """,
                 (run_id,),
             ).fetchall()
@@ -606,6 +644,7 @@ class CloseService:
             confirm_fn=confirm_fn,
             skipped_dup=(),
             has_held=False,
+            is_resume=True,
         )
 
     def reconcile_unknown_confirmations(
@@ -642,23 +681,50 @@ class CloseService:
                 if expected_work_date is not None and str(orow["work_date"]) != expected_work_date.isoformat():
                     raise ValueError(f"RUN_WORK_DATE_MISMATCH:run={run_id}:requested={expected_work_date.isoformat()}")
 
+            # F-04 / R3-03: Reconcile BOTH UNKNOWN_PENDING_RECONCILE and crash-remnant INTENT_SAVED
+            # via GET before resume is ever allowed to resend, while skipping REVISED_CANCELLED deliveries.
             rows = conn.execute(
                 """
-                SELECT action_id, delivery_key
-                FROM external_actions
-                WHERE run_id = ? AND action_type = 'ORDER_CONFIRM' AND status = 'UNKNOWN_PENDING_RECONCILE'
+                SELECT ea.action_id, ea.delivery_key, ea.status, rd.current_status AS rd_status
+                FROM external_actions ea
+                LEFT JOIN run_deliveries rd ON rd.run_id = ea.run_id AND rd.delivery_key = ea.delivery_key
+                WHERE ea.run_id = ?
+                  AND ea.action_type = 'ORDER_CONFIRM'
+                  AND ea.status IN ('UNKNOWN_PENDING_RECONCILE', 'INTENT_SAVED')
                 """,
                 (run_id,),
             ).fetchall()
 
         resolved = 0
         for r in rows:
+            if str(r["rd_status"] or "") == "REVISED_CANCELLED":
+                continue
+            prev_status = str(r["status"])
             try:
                 verdict = reconcile_fn(str(r["delivery_key"]))
             except Exception:
                 verdict = None
-            # F10: UNVERIFIABLE (None) MUST remain UNKNOWN_PENDING_RECONCILE — never flip to FAILED!
+            # F10 / F-04: UNVERIFIABLE (None) MUST remain UNKNOWN_PENDING_RECONCILE — never flip to FAILED!
+            # Promote crash-remnant INTENT_SAVED -> UNKNOWN_PENDING_RECONCILE so resume never blindly resends.
             if verdict is None:
+                if prev_status == "INTENT_SAVED":
+                    def _mark_unknown(conn: sqlite3.Connection, aid=int(r["action_id"]), dk=str(r["delivery_key"])) -> None:
+                        now = utc_now_iso()
+                        conn.execute(
+                            "UPDATE external_actions SET status = 'UNKNOWN_PENDING_RECONCILE', response_summary = 'CRASH_INTENT_UNVERIFIABLE', updated_at_utc = ? WHERE action_id = ?",
+                            (now, aid),
+                        )
+                        conn.execute(
+                            "UPDATE run_deliveries SET current_status = 'CONFIRM_UNKNOWN', updated_at_utc = ? WHERE run_id = ? AND delivery_key = ? AND current_status != 'REVISED_CANCELLED'",
+                            (now, run_id, dk),
+                        )
+                        r_status = self._compute_run_status_in_tx(conn, run_id)
+                        conn.execute(
+                            "UPDATE close_runs SET status = ?, updated_at_utc = ? WHERE run_id = ?",
+                            (r_status, now, run_id),
+                        )
+
+                    self.db.execute_write_with_retry(_mark_unknown)
                 continue
             is_confirmed = bool(verdict)
             new_act = "SENT_CONFIRMED" if is_confirmed else "FAILED"
