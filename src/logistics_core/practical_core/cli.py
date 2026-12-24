@@ -29,6 +29,9 @@ from logistics_core.product_packing import (
 
 from .allocator import IdentifierAllocator
 from .channel_adapters import (
+    CF_DEFAULT_API_VERSION,
+    Cafe24ChannelAdapter,
+    Cafe24Credentials,
     CoupangChannelAdapter,
     CoupangCredentials,
     ElevenStChannelAdapter,
@@ -159,7 +162,7 @@ def _build_default_master_repo(config: dict[str, Any]) -> tuple[ConfigProductMas
     return ConfigProductMasterRepo(contract, tuple(items), code_map), contract_id
 
 
-_CHANNEL_KO_PREFIX = {"CP": "쿠팡", "NV": "네이버", "ST": "11번가"}
+_CHANNEL_KO_PREFIX = {"CP": "쿠팡", "NV": "네이버", "ST": "11번가", "CF": "카페24"}
 
 
 def _parse_env_file(path: Path) -> dict[str, str]:
@@ -263,7 +266,7 @@ def _format_env_display_name(
         parsed = parse_identifier(account_code)
         ko_ch = _CHANNEL_KO_PREFIX.get(channel_prefix.upper(), channel_prefix.upper())
         return f"{ko_ch}{parsed.account_no:02d} {comp}"
-    default_en = {"CP": "Coupang", "NV": "Naver", "ST": "11st"}.get(channel_prefix.upper(), channel_prefix.upper())
+    default_en = {"CP": "Coupang", "NV": "Naver", "ST": "11st", "CF": "Cafe24"}.get(channel_prefix.upper(), channel_prefix.upper())
     return f"{default_en} {account_code}"
 
 
@@ -273,6 +276,7 @@ def _load_adapters_and_accounts(
     *,
     allow_live_writes: bool = False,
     env_map: Optional[dict[str, str]] = None,
+    token_cache_dir: Optional[Path] = None,
 ) -> dict[str, ChannelAdapter]:
     """Register configured accounts (if absent) and construct Coupang/Naver adapters."""
     alloc = IdentifierAllocator(db)
@@ -353,6 +357,29 @@ def _load_adapters_and_accounts(
                 _ensure_account("ST", "11st", code, name, external_seller_id=str(acc.get("seller_id") or "") or None)
                 creds = ElevenStCredentials(api_key=api_key)
                 adapters[code] = ElevenStChannelAdapter(
+                    code, creds, allow_live_writes=allow_live_writes
+                )
+        elif ch == "CF":
+            mall_id = str(acc.get("mall_id", "")).strip()
+            cid = str(acc.get("client_id", "")).strip()
+            csec = str(acc.get("client_secret", "")).strip()
+            if mall_id and cid and csec:
+                _ensure_account("CF", "Cafe24", code, name, external_seller_id=mall_id)
+                raw_tcache = str(acc.get("token_cache_path") or "").strip()
+                tcache = Path(raw_tcache) if raw_tcache else ((token_cache_dir / "cafe24_tokens.json") if token_cache_dir else None)
+                creds = Cafe24Credentials(
+                    mall_id=mall_id,
+                    client_id=cid,
+                    client_secret=csec,
+                    refresh_token=str(acc.get("refresh_token", "")).strip(),
+                    access_token=str(acc.get("access_token", "")).strip(),
+                    redirect_uri=str(acc.get("redirect_uri", "")).strip(),
+                    api_version=str(acc.get("api_version") or CF_DEFAULT_API_VERSION).strip() or CF_DEFAULT_API_VERSION,
+                    shop_no=int(acc.get("shop_no") or 1),
+                    token_cache_path=tcache,
+                    carrier_code=str(acc.get("carrier_code", "")).strip(),
+                )
+                adapters[code] = Cafe24ChannelAdapter(
                     code, creds, allow_live_writes=allow_live_writes
                 )
 
@@ -485,6 +512,107 @@ def _load_adapters_and_accounts(
                 allow_live_writes=allow_live_writes,
             )
 
+    # Cafe24 primary (CAFE24_* -> CF01 default) + numbered multi-accounts (CF02_MALL_ID, CF03_MALL_ID, ...)
+    # P1-E: Resolve token cache identically to probe_cafe24_readonly.py:
+    #   1) <CODE>_TOKEN_CACHE_PATH (per-account override, incl. primary CF01_TOKEN_CACHE_PATH)
+    #   2) CAFE24_TOKEN_CACHE_PATH
+    #   3) CAFE24_TOKEN_CACHE_DIR / cafe24_tokens.json
+    #   4) token_cache_dir / cafe24_tokens.json
+    raw_cf_cache = env.get("CAFE24_TOKEN_CACHE_PATH", "").strip()
+    raw_cf_cache_dir = env.get("CAFE24_TOKEN_CACHE_DIR", "").strip()
+    if raw_cf_cache:
+        default_cf_cache: Optional[Path] = Path(raw_cf_cache).resolve()
+    elif raw_cf_cache_dir:
+        default_cf_cache = (Path(raw_cf_cache_dir) / "cafe24_tokens.json").resolve()
+    elif token_cache_dir is not None:
+        default_cf_cache = (token_cache_dir / "cafe24_tokens.json").resolve()
+    else:
+        default_cf_cache = None
+    cf_mall_id = env.get("CAFE24_MALL_ID", "").strip()
+    cf_cid = env.get("CAFE24_CLIENT_ID", "").strip()
+    cf_csec = env.get("CAFE24_CLIENT_SECRET", "").strip()
+    cf_ver_default = env.get("CAFE24_API_VERSION", CF_DEFAULT_API_VERSION).strip() or CF_DEFAULT_API_VERSION
+    cf_redir_default = env.get("CAFE24_REDIRECT_URI", "").strip()
+    cf_carrier_default = (
+        env.get("CAFE24_CARRIER_CODE", "").strip()
+        or env.get("CAFE24_HANJIN_CARRIER_CODE", "").strip()
+    )
+    try:
+        cf_shop_default = int(env.get("CAFE24_SHOP_NO", "1").strip() or "1")
+    except ValueError:
+        cf_shop_default = 1
+
+    if cf_mall_id and cf_cid and cf_csec:
+        cf_code = env.get("CAFE24_ACCOUNT_CODE", "CF01").strip() or "CF01"
+        if cf_code not in adapters:
+            cf_disp = _format_env_display_name(
+                "CF",
+                cf_code,
+                explicit_display_name=env.get("CAFE24_DISPLAY_NAME", ""),
+                company_name=company_name,
+            )
+            _ensure_account("CF", "Cafe24", cf_code, cf_disp, external_seller_id=cf_mall_id)
+            raw_primary_cache = env.get(f"{cf_code}_TOKEN_CACHE_PATH", "").strip()
+            primary_cf_cache = Path(raw_primary_cache).resolve() if raw_primary_cache else default_cf_cache
+            adapters[cf_code] = Cafe24ChannelAdapter(
+                cf_code,
+                Cafe24Credentials(
+                    mall_id=cf_mall_id,
+                    client_id=cf_cid,
+                    client_secret=cf_csec,
+                    refresh_token=env.get("CAFE24_REFRESH_TOKEN", "").strip(),
+                    access_token=env.get("CAFE24_ACCESS_TOKEN", "").strip(),
+                    redirect_uri=cf_redir_default,
+                    api_version=cf_ver_default,
+                    shop_no=cf_shop_default,
+                    token_cache_path=primary_cf_cache,
+                    carrier_code=cf_carrier_default,
+                ),
+                allow_live_writes=allow_live_writes,
+            )
+
+    cf_codes = sorted({m.group(1) for k in env for m in [re.match(r"^(CF\d{2})_MALL_ID$", k)] if m})
+    for code in cf_codes:
+        if code in adapters:
+            continue
+        m_id = env.get(f"{code}_MALL_ID", "").strip()
+        c_id = env.get(f"{code}_CLIENT_ID", "").strip() or cf_cid
+        c_sec = env.get(f"{code}_CLIENT_SECRET", "").strip() or cf_csec
+        if m_id and c_id and c_sec:
+            disp = _format_env_display_name(
+                "CF",
+                code,
+                explicit_display_name=env.get(f"{code}_DISPLAY_NAME", ""),
+                company_name=env.get(f"{code}_COMPANY_NAME", company_name),
+            )
+            _ensure_account("CF", "Cafe24", code, disp, external_seller_id=m_id)
+            raw_acc_cache = env.get(f"{code}_TOKEN_CACHE_PATH", "").strip()
+            acc_cache = Path(raw_acc_cache).resolve() if raw_acc_cache else default_cf_cache
+            try:
+                acc_shop = int(env.get(f"{code}_SHOP_NO", str(cf_shop_default)).strip() or str(cf_shop_default))
+            except ValueError:
+                acc_shop = cf_shop_default
+            adapters[code] = Cafe24ChannelAdapter(
+                code,
+                Cafe24Credentials(
+                    mall_id=m_id,
+                    client_id=c_id,
+                    client_secret=c_sec,
+                    refresh_token=env.get(f"{code}_REFRESH_TOKEN", "").strip(),
+                    access_token=env.get(f"{code}_ACCESS_TOKEN", "").strip(),
+                    redirect_uri=env.get(f"{code}_REDIRECT_URI", cf_redir_default).strip(),
+                    api_version=env.get(f"{code}_API_VERSION", cf_ver_default).strip() or CF_DEFAULT_API_VERSION,
+                    shop_no=acc_shop,
+                    token_cache_path=acc_cache,
+                    carrier_code=(
+                        env.get(f"{code}_CARRIER_CODE", "").strip()
+                        or env.get(f"{code}_HANJIN_CARRIER_CODE", "").strip()
+                        or cf_carrier_default
+                    ),
+                ),
+                allow_live_writes=allow_live_writes,
+            )
+
     return adapters
 
 
@@ -570,8 +698,13 @@ def build_staff_server_from_cli(
                 phase="STARTUP",
                 message_ko=f"[ENV] 단일 설정 파일 로드 완료: {loaded_env.name}",
             )
+        token_cache_dir = loaded_env.parent if loaded_env is not None else Path(db_path).resolve().parent
         adapters = _load_adapters_and_accounts(
-            db, config, allow_live_writes=allow_live_writes, env_map=env_map
+            db,
+            config,
+            allow_live_writes=allow_live_writes,
+            env_map=env_map,
+            token_cache_dir=token_cache_dir,
         )
 
         workflow = StaffWorkflowController(

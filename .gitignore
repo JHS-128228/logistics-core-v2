@@ -25,6 +25,11 @@ data/output/
 
 # Sensitive credentials, keys & local configs
 allenv.env
+cafe24_tokens.json
+cafe24_tokens.json.*
+*tokens*.json
+*tokens*.json.*
+*.lock
 *.secret
 *.key
 *.pem
@@ -40,4 +45,5 @@ data/*.db
 data/*.db-*
 data/backups/
 probe_11st/*_raw_*.json
+probe_cafe24/*_raw_*.json
 *_raw_*.json

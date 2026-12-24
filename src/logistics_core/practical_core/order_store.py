@@ -14,7 +14,7 @@ Implements docs/PROJECT_STATUS.md §3.1 & §4.2 (D01~D14):
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 import sqlite3
@@ -89,7 +89,10 @@ def sha256_canonical(obj: Any) -> str:
     return hashlib.sha256(canonical_json(obj).encode("utf-8")).hexdigest()
 
 
-def _parse_iso_utc(ts: str) -> Optional[datetime]:
+_KST = timezone(timedelta(hours=9))
+
+
+def _parse_iso_utc(ts: str, *, default_tz: timezone = timezone.utc) -> Optional[datetime]:
     """Parse an ISO-8601 timestamp and normalize to timezone-aware UTC (F05)."""
     s = ts.strip()
     if not s:
@@ -101,7 +104,7 @@ def _parse_iso_utc(ts: str) -> Optional[datetime]:
     except ValueError:
         return None
     if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
+        dt = dt.replace(tzinfo=default_tz)
     return dt.astimezone(timezone.utc)
 
 
@@ -244,7 +247,14 @@ def merge_order_documents(
                 merged[key] = sub_merged
                 diff[key] = sub_diff
         elif isinstance(old_val, list) and isinstance(val, list):
-            if len(val) == 0:
+            if key == "shipments" and incoming.get("_cf_complete_snapshot") is True:
+                # P0-04 / R2-P1-02: Authoritative complete Cafe24 order snapshot replaces shipments & nested
+                # orderItems when incoming_is_newer=True, and is completely ignored when stale so deleted
+                # items are NEVER restored by an older observation!
+                if incoming_is_newer:
+                    merged[key] = val
+                    diff[key] = {"replaced_snapshot": True, "count": len(val), "old": old_val}
+            elif len(val) == 0:
                 # Explicit empty list []
                 if incoming_is_newer and len(old_val) > 0:
                     merged[key] = []
@@ -334,6 +344,7 @@ class UpsertOrderOutcome:
     doc_version: int
     doc_sha256: str
     event_recorded: bool
+    incoming_is_newer: bool = True
 
 
 class OrderDocumentStore:
@@ -365,7 +376,7 @@ class OrderDocumentStore:
             raise ValueError("INVALID_EXTERNAL_ORDER_ID")
         ext_id = external_order_id.strip()
 
-        expected_incoming_sha_holder: dict[str, str] = {}
+        expected_state_holder: dict[str, Any] = {}
 
         def _write(conn: sqlite3.Connection) -> UpsertOrderOutcome:
             now = utc_now_iso()
@@ -383,7 +394,10 @@ class OrderDocumentStore:
             if row is None:
                 doc_json = canonical_json(payload)
                 doc_hash = sha256_canonical(payload)
-                expected_incoming_sha_holder["sha"] = doc_hash
+                expected_state_holder["sha"] = doc_hash
+                expected_state_holder["obs_ts"] = source_observed_at_utc
+                expected_state_holder["event_recorded"] = True
+                expected_state_holder["incoming_is_newer"] = True
                 status_val = order_status if order_status is not None else payload.get("status")
                 buyer_sub = {k: payload[k] for k in DEFAULT_BUYER_GROUP_KEYS if k in payload}
                 buyer_json = canonical_json(buyer_sub) if buyer_sub else None
@@ -449,16 +463,58 @@ class OrderDocumentStore:
             incoming_is_newer = _is_newer_or_equal(
                 source_observed_at_utc, row["source_observed_at_utc"]
             )
+            # P1-08: For Cafe24 complete snapshots, never allow a strictly older business timestamp
+            # (`updatedAt`) to overwrite a newer business timestamp just because its HTTP `received_at`
+            # arrived later. Equal business timestamps (e.g. market_cancel_request without updatedAt bump)
+            # still fall back to `source_observed_at_utc`.
+            if (
+                incoming_is_newer
+                and incoming_doc.get("_cf_complete_snapshot") is True
+                and existing_doc.get("_cf_complete_snapshot") is True
+            ):
+                in_biz_ts = incoming_doc.get("updatedAt") or incoming_doc.get("paidAt") or incoming_doc.get("orderedAt")
+                ex_biz_ts = existing_doc.get("updatedAt") or existing_doc.get("paidAt") or existing_doc.get("orderedAt")
+                if in_biz_ts and ex_biz_ts:
+                    # P1-C: Naive Cafe24 business timestamps are KST (matching channel_adapters & sync_service)
+                    dt_in_b = _parse_iso_utc(str(in_biz_ts), default_tz=_KST)
+                    dt_ex_b = _parse_iso_utc(str(ex_biz_ts), default_tz=_KST)
+                    if dt_in_b is not None and dt_ex_b is not None and dt_in_b < dt_ex_b:
+                        incoming_is_newer = False
             merged_doc, diff = merge_order_documents(
                 existing_doc,
                 incoming_doc,
                 incoming_is_newer=incoming_is_newer,
             )
             new_hash = sha256_canonical(merged_doc)
-            expected_incoming_sha_holder["sha"] = new_hash
+            expected_state_holder["sha"] = new_hash
+            expected_state_holder["incoming_is_newer"] = incoming_is_newer
 
             if new_hash == row["doc_sha256"]:
-                # Identical semantic content: ZERO doc rewrite, ZERO change event (D01, D07)
+                # Identical semantic content: ZERO doc rewrite, ZERO change event (D01, D07).
+                # R3-P1-01: Still advance `source_observed_at_utc` monotonically when a newer identical
+                # observation arrives so a subsequent older (out-of-order) snapshot cannot beat it!
+                should_bump_obs = (
+                    incoming_is_newer
+                    and source_observed_at_utc is not None
+                    and source_observed_at_utc != row["source_observed_at_utc"]
+                    and (
+                        row["source_observed_at_utc"] is None
+                        or not _is_newer_or_equal(row["source_observed_at_utc"], source_observed_at_utc)
+                    )
+                )
+                expected_state_holder["obs_ts"] = (
+                    source_observed_at_utc if should_bump_obs else row["source_observed_at_utc"]
+                )
+                expected_state_holder["event_recorded"] = False
+                if should_bump_obs:
+                    conn.execute(
+                        """
+                        UPDATE orders
+                        SET source_observed_at_utc = ?, last_received_at_utc = ?, updated_at_utc = ?
+                        WHERE order_pk = ?
+                        """,
+                        (source_observed_at_utc, now, now, int(row["order_pk"])),
+                    )
                 if inject_before_commit is not None:
                     inject_before_commit(conn)
                 return UpsertOrderOutcome(
@@ -467,6 +523,7 @@ class OrderDocumentStore:
                     doc_version=int(row["doc_version"]),
                     doc_sha256=row["doc_sha256"],
                     event_recorded=False,
+                    incoming_is_newer=incoming_is_newer,
                 )
 
             new_version = int(row["doc_version"]) + 1
@@ -475,6 +532,8 @@ class OrderDocumentStore:
                 if incoming_is_newer and source_observed_at_utc is not None
                 else row["source_observed_at_utc"]
             )
+            expected_state_holder["obs_ts"] = new_obs_ts
+            expected_state_holder["event_recorded"] = True
             new_status = (
                 (order_status if order_status is not None else merged_doc.get("status"))
                 if incoming_is_newer
@@ -546,25 +605,31 @@ class OrderDocumentStore:
                 doc_version=new_version,
                 doc_sha256=new_hash,
                 event_recorded=True,
+                incoming_is_newer=incoming_is_newer,
             )
 
         def _reconcile(rconn: sqlite3.Connection) -> Optional[UpsertOrderOutcome]:
             row = rconn.execute(
                 """
-                SELECT order_pk, doc_version, doc_sha256
+                SELECT order_pk, doc_version, doc_sha256, source_observed_at_utc
                 FROM orders
                 WHERE account_id = ? AND external_order_id = ?
                 """,
                 (account_id, ext_id),
             ).fetchone()
-            target_sha = expected_incoming_sha_holder.get("sha")
+            target_sha = expected_state_holder.get("sha")
+            target_obs = expected_state_holder.get("obs_ts")
             if row is not None and target_sha is not None and row["doc_sha256"] == target_sha:
+                # P1-07: Also verify `source_observed_at_utc` actually committed when it was expected to advance!
+                if target_obs is not None and row["source_observed_at_utc"] != target_obs:
+                    return None
                 return UpsertOrderOutcome(
                     order_pk=int(row["order_pk"]),
                     action="RECONCILED_COMMITTED",
                     doc_version=int(row["doc_version"]),
                     doc_sha256=row["doc_sha256"],
-                    event_recorded=True,
+                    event_recorded=bool(expected_state_holder.get("event_recorded", False)),
+                    incoming_is_newer=bool(expected_state_holder.get("incoming_is_newer", True)),
                 )
             return None
 

@@ -17,7 +17,7 @@ Implements docs/PROJECT_STATUS.md §2, §4.3 (S02~S10), §4.4 (Q01~Q10), §5, §
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 import json
 import time
 from typing import Any, Callable, Optional, Sequence
@@ -50,6 +50,8 @@ class SyncOutcome:
     remaining_pending_discoveries: int = 0
     first_normal_sync_recorded: bool = False
     observed_order_ids: tuple[str, ...] = ()
+    newer_observed_order_ids: tuple[str, ...] = ()
+    failed_detail_order_ids: tuple[str, ...] = ()
     observed_delivery_keys: tuple[str, ...] = ()
     verified_delivery_keys: tuple[str, ...] = ()
     verified_order_delivery_pairs: tuple[tuple[str, str], ...] = ()
@@ -59,7 +61,7 @@ class SyncOutcome:
 def _extract_delivery_keys_from_doc(channel_prefix: str, ext_id: str, doc: dict[str, Any]) -> list[str]:
     """F09: Extract actual delivery identifiers (shipmentBoxId / productOrderId) from a normalized order doc."""
     keys: list[str] = []
-    if channel_prefix in ("CP", "ST"):
+    if channel_prefix in ("CP", "ST", "CF"):
         ships = doc.get("shipments")
         if isinstance(ships, list) and ships:
             for s in ships:
@@ -92,6 +94,93 @@ def _extract_delivery_keys_from_doc(channel_prefix: str, ext_id: str, doc: dict[
     return keys
 
 
+def _cf_verified_delivery_keys_for_doc(
+    doc: dict[str, Any],
+    read_result: ReadResult,
+) -> list[str]:
+    """R2-P1-04 / R2-P1-06: Per-shipment close-sufficiency check for Cafe24 complete order snapshots.
+
+    A sibling shipment with UNKNOWN_STAT_* or missing line ID is held/unverified without blocking
+    independently valid sibling shipments; duplicate `orderItemCode` across shipments disqualifies
+    every shipment carrying that duplicated code.
+    """
+    if any(
+        iss in (
+            "MISSING_LINE_ID",
+            "MISSING_ITEMS",
+            "INVALID_RESPONSE_SHAPE",
+            "EMPTY_ORDER_DETAIL",
+            "RECEIVER_SHIPPING_CODE_MISMATCH",
+            "SHOP_NO_MISMATCH",
+            "ORDER_ID_MISMATCH",
+            "PAGE_LIMIT_EXCEEDED",
+        )
+        or iss.startswith(("API_", "HTTP_", "JSON_", "TRANSPORT_", "AUTH_"))
+        for iss in read_result.issues
+    ):
+        return []
+    ships_raw = doc.get("shipments")
+    if isinstance(ships_raw, list) and ships_raw:
+        ships = [s for s in ships_raw if isinstance(s, dict)]
+    else:
+        ships = [doc]
+
+    # R2-P1-04 / R3-P1-04: Detect orderItemCode duplicated across shipments (incl. terminated items!)
+    code_to_dkeys: dict[str, set[str]] = {}
+    code_counts_all: dict[str, int] = {}
+    for shp in ships:
+        dkey = str(shp.get("shipmentBoxId") or shp.get("shippingCode") or "").strip()
+        for it in (shp.get("orderItems") or ()):
+            if not isinstance(it, dict):
+                continue
+            oic = str(it.get("orderItemCode") or "").strip()
+            if oic:
+                code_to_dkeys.setdefault(oic, set()).add(dkey)
+                code_counts_all[oic] = code_counts_all.get(oic, 0) + 1
+    dup_cross_oics = {c for c, dks in code_to_dkeys.items() if len(dks) > 1} | {
+        c for c, cnt in code_counts_all.items() if cnt > 1
+    }
+
+    verified: list[str] = []
+    for shp in ships:
+        if shp.get("_cf_shipment_issues"):
+            continue
+        dkey = str(shp.get("shipmentBoxId") or shp.get("shippingCode") or "").strip()
+        if not dkey:
+            continue
+        st = str(shp.get("status") or "").strip().upper()
+        if not st or st.startswith("UNKNOWN_STAT_") or st == "MIXED_STATUS_HOLD":
+            continue
+        items = shp.get("orderItems")
+        if not isinstance(items, list) or len(items) == 0:
+            continue
+        seen_local: set[str] = set()
+        shp_ok = True
+        for it in items:
+            if not isinstance(it, dict):
+                shp_ok = False
+                break
+            ist = str(it.get("itemStatus") or "").strip().upper()
+            oic = str(it.get("orderItemCode") or "").strip()
+            if oic and oic in dup_cross_oics:
+                shp_ok = False
+                break
+            if ist in ("CANCELED", "RETURNED", "EXCHANGED"):
+                continue
+            qty_raw = it.get("shippingCount", it.get("quantity", 0))
+            try:
+                qty = int(qty_raw)
+            except Exception:
+                qty = 0
+            if not oic or oic in seen_local or qty <= 0:
+                shp_ok = False
+                break
+            seen_local.add(oic)
+        if shp_ok:
+            verified.append(dkey)
+    return verified
+
+
 def _is_close_sufficient_delivery(
     channel_prefix: str,
     raw_row: dict[str, Any],
@@ -103,11 +192,23 @@ def _is_close_sufficient_delivery(
     item composition (SKU/item identifier + positive quantity), with no item-completeness issues.
     """
     if any(
-        iss in ("MISSING_LINE_ID", "MISSING_ITEMS", "INVALID_RESPONSE_SHAPE", "EMPTY_ORDER_DETAIL")
-        or iss.startswith(("API_", "HTTP_", "JSON_", "TRANSPORT_"))
+        iss in (
+            "MISSING_LINE_ID",
+            "MISSING_ITEMS",
+            "INVALID_RESPONSE_SHAPE",
+            "EMPTY_ORDER_DETAIL",
+            "RECEIVER_SHIPPING_CODE_MISMATCH",
+            "SHOP_NO_MISMATCH",
+            "ORDER_ID_MISMATCH",
+            "PAGE_LIMIT_EXCEEDED",
+        )
+        or iss.startswith(("API_", "HTTP_", "JSON_", "TRANSPORT_", "AUTH_"))
         for iss in read_result.issues
     ):
         return False
+
+    if channel_prefix == "CF":
+        return bool(_cf_verified_delivery_keys_for_doc(raw_row, read_result))
 
     if channel_prefix == "ST":
         st = str(raw_row.get("status") or "").strip().upper()
@@ -192,6 +293,8 @@ def _extract_request_range(read_result: ReadResult) -> Optional[dict[str, str]]:
             return {"start": str(p["from"]), "end": str(p["to"])}
         if "createdAtFrom" in p and "createdAtTo" in p:
             return {"start": str(p["createdAtFrom"])[:10], "end": str(p["createdAtTo"])[:10]}
+        if "start_date" in p and "end_date" in p:
+            return {"start": str(p["start_date"])[:10], "end": str(p["end_date"])[:10]}
     return None
 
 
@@ -258,9 +361,13 @@ def _parse_cursor_ts(val: Optional[str]) -> Optional[datetime]:
         return None
     try:
         if len(s) == 10:
-            # Date-only Coupang range end -> end of that KST day
+            # Date-only Coupang/Cafe24 range end -> end of that KST day
             return datetime.fromisoformat(f"{s}T23:59:59+09:00")
-        return datetime.fromisoformat(s.replace("Z", "+00:00"))
+        dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
+        # R2-P2-03: Normalize naive timestamps to KST so aware/naive comparisons never raise TypeError
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone(timedelta(hours=9)))
+        return dt
     except Exception:
         return None
 
@@ -330,14 +437,21 @@ def _extract_orders_from_read_result(
 
     for idx, att in enumerate(read_result.attempts):
         if att.error is not None or att.response is None:
-            envelopes.append(
-                {
-                    "attempt_index": idx,
-                    "stream": att.request.stream,
-                    "error": att.error or "NO_RESPONSE",
-                    "status": att.response.status if att.response else None,
-                }
-            )
+            err_env: dict[str, Any] = {
+                "attempt_index": idx,
+                "stream": att.request.stream,
+                "error": att.error or "NO_RESPONSE",
+                "status": att.response.status if att.response else None,
+            }
+            # P1-D: Preserve full raw JSON business payload on failed/rejected parse attempts (D01/D08)
+            if att.response is not None and att.response.body:
+                try:
+                    raw_err_body = json.loads(att.response.body.decode("utf-8"))
+                    if isinstance(raw_err_body, (dict, list)):
+                        err_env["raw_payload"] = raw_err_body
+                except Exception:
+                    pass
+            envelopes.append(err_env)
             continue
 
         obs_ts = att.response.received_at.isoformat()
@@ -429,16 +543,37 @@ def _extract_orders_from_read_result(
                 unattributed_rows.append(row)
                 continue
 
-            row_obs_ts = (
-                row.get("updated_at")
-                or row.get("updatedAt")
-                or row.get("modifiedAt")
-                or row.get("lastChangedDate")
-                or row.get("paidAt")
-                or row.get("orderedAt")
-                or row.get("createdAt")
-                or obs_ts
-            )
+            if channel_prefix == "CF" and row.get("_cf_complete_snapshot") is True:
+                # P0-04: Cafe24 does not bump payment_date/order_date when market_cancel_request or item
+                # composition changes; use max(updatedAt, response.received_at) as source_observed_at_utc
+                # while keeping doc["updatedAt"] deterministic so identical re-ingests remain UNCHANGED.
+                cand_ts = (
+                    row.get("updated_at")
+                    or row.get("updatedAt")
+                    or row.get("paidAt")
+                    or row.get("orderedAt")
+                )
+                row_obs_ts = obs_ts
+                if cand_ts and obs_ts:
+                    dt_c = _parse_cursor_ts(str(cand_ts))
+                    dt_o = _parse_cursor_ts(str(obs_ts))
+                    if dt_c is not None and dt_o is not None and dt_c > dt_o:
+                        # P1-02: Always persist timezone-aware ISO timestamp (KST) so order_store never treats naive KST as UTC
+                        row_obs_ts = dt_c.isoformat()
+                elif cand_ts and not obs_ts:
+                    dt_c = _parse_cursor_ts(str(cand_ts))
+                    row_obs_ts = dt_c.isoformat() if dt_c is not None else str(cand_ts)
+            else:
+                row_obs_ts = (
+                    row.get("updated_at")
+                    or row.get("updatedAt")
+                    or row.get("modifiedAt")
+                    or row.get("lastChangedDate")
+                    or row.get("paidAt")
+                    or row.get("orderedAt")
+                    or row.get("createdAt")
+                    or obs_ts
+                )
             status_val = (
                 row.get("status")
                 or row.get("productOrderStatus")
@@ -674,9 +809,16 @@ class ChannelSyncService:
         updated = 0
         unchanged = 0
         observed_keys: set[str] = set()
+        newer_observed_keys: set[str] = set()
+        failed_detail_oids: set[str] = set()
         observed_dkeys: set[str] = set()
         verified_dkeys: set[str] = set()
         verified_pairs: set[tuple[str, str]] = set()
+        for att in read_result.attempts:
+            if att.error is not None or att.response is None or att.response.status >= 400:
+                for rid_id in att.request.ids:
+                    if str(rid_id).strip():
+                        failed_detail_oids.add(str(rid_id).strip())
         with self.db.keep_open():
             for ext_id, doc, obs_ts, status_val, is_sufficient in extracted_orders:
                 res = self.order_store.upsert_order(
@@ -689,12 +831,28 @@ class ChannelSyncService:
                     order_status=status_val,
                 )
                 observed_keys.add(ext_id)
+                if res.value.incoming_is_newer:
+                    newer_observed_keys.add(ext_id)
                 dks = _extract_delivery_keys_from_doc(channel_prefix, ext_id, doc)
                 observed_dkeys.update(dks)
-                if is_sufficient:
-                    verified_dkeys.update(dks)
+                if res.value.incoming_is_newer:
+                    ver_dks_set = (
+                        set(_cf_verified_delivery_keys_for_doc(doc, read_result))
+                        if (is_sufficient and channel_prefix == "CF")
+                        else (set(dks) if is_sufficient else set())
+                    )
+                    # R3-P1-02: Revoke earlier verification if a newer observation for this order/delivery is NOT sufficient!
                     for dk in dks:
-                        verified_pairs.add((ext_id, dk))
+                        if dk in ver_dks_set:
+                            verified_pairs.add((ext_id, dk))
+                        else:
+                            verified_pairs.discard((ext_id, dk))
+                    if channel_prefix == "CF" and doc.get("_cf_complete_snapshot") is True:
+                        dks_set = set(dks)
+                        for pair_oid, pair_dk in list(verified_pairs):
+                            if pair_oid == ext_id and pair_dk not in dks_set:
+                                verified_pairs.discard((pair_oid, pair_dk))
+                    verified_dkeys = {dk for _oid, dk in verified_pairs}
                 if res.value.action == "INSERTED":
                     inserted += 1
                 elif res.value.action == "UPDATED":
@@ -793,6 +951,8 @@ class ChannelSyncService:
             remaining_pending_discoveries=remaining_pending,
             first_normal_sync_recorded=first_sync_recorded,
             observed_order_ids=tuple(sorted(observed_keys)),
+            newer_observed_order_ids=tuple(sorted(newer_observed_keys)),
+            failed_detail_order_ids=tuple(sorted(failed_detail_oids)),
             observed_delivery_keys=tuple(sorted(observed_dkeys)),
             verified_delivery_keys=tuple(sorted(verified_dkeys)),
             verified_order_delivery_pairs=tuple(sorted(verified_pairs)),
@@ -991,6 +1151,8 @@ class ChannelSyncService:
         total_failed_attempts = 0
         all_issues: list[str] = []
         observed_keys: set[str] = set()
+        newer_observed_keys: set[str] = set()
+        failed_detail_oids: set[str] = set()
         observed_dkeys: set[str] = set()
         verified_dkeys: set[str] = set()
         verified_pairs: set[tuple[str, str]] = set()
@@ -1033,6 +1195,9 @@ class ChannelSyncService:
                 if is_failed:
                     failed_attempts += 1
                     req_status = "FAILED"
+                    for rid_id in att.request.ids:
+                        if str(rid_id).strip():
+                            failed_detail_oids.add(str(rid_id).strip())
                 else:
                     req_status = "SUCCESS"
 
@@ -1085,6 +1250,7 @@ class ChannelSyncService:
             )
 
             # F16: Preserve all non-order API envelopes & business results
+            stream_rejected_oids: set[str] = set()
             for env in envelopes:
                 kind = "ERROR" if "error" in env else "ENVELOPE"
                 self.order_store.record_api_business_result(
@@ -1096,6 +1262,23 @@ class ChannelSyncService:
                     attempt_exec_id=work.attempt_exec_id,
                     scope={"stream": stream_name},
                 )
+                # P1-01: Track any order rejected structurally in list response envelopes (`rejected_orders`)
+                meta_obj = env.get("meta") if isinstance(env, dict) else None
+                rej_list = meta_obj.get("rejected_orders") if isinstance(meta_obj, dict) else None
+                if isinstance(rej_list, list):
+                    for rej in rej_list:
+                        if isinstance(rej, dict) and isinstance(rej.get("rawOrder"), dict):
+                            r_oid = str(rej["rawOrder"].get("order_id") or "").strip()
+                            if r_oid:
+                                stream_rejected_oids.add(r_oid)
+            if stream_rejected_oids:
+                failed_detail_oids.update(stream_rejected_oids)
+                verified_pairs = {
+                    (pair_oid, pair_dk)
+                    for (pair_oid, pair_dk) in verified_pairs
+                    if pair_oid not in stream_rejected_oids
+                }
+                verified_dkeys = {dk for _oid, dk in verified_pairs}
 
             if read_result.missing_ids:
                 self.order_store.record_pending_discoveries(
@@ -1119,12 +1302,28 @@ class ChannelSyncService:
                         order_status=status_val,
                     )
                     observed_keys.add(ext_id)
+                    if res.value.incoming_is_newer:
+                        newer_observed_keys.add(ext_id)
                     dks = _extract_delivery_keys_from_doc(channel_prefix, ext_id, doc)
                     observed_dkeys.update(dks)
-                    if is_sufficient:
-                        verified_dkeys.update(dks)
+                    if res.value.incoming_is_newer:
+                        ver_dks_set = (
+                            set(_cf_verified_delivery_keys_for_doc(doc, read_result))
+                            if (is_sufficient and channel_prefix == "CF")
+                            else (set(dks) if is_sufficient else set())
+                        )
+                        # R3-P1-02: Never let an earlier stream's verification survive a newer incomplete observation!
                         for _dk in dks:
-                            verified_pairs.add((ext_id, _dk))
+                            if _dk in ver_dks_set:
+                                verified_pairs.add((ext_id, _dk))
+                            else:
+                                verified_pairs.discard((ext_id, _dk))
+                        if channel_prefix == "CF" and doc.get("_cf_complete_snapshot") is True:
+                            dks_set = set(dks)
+                            for pair_oid, pair_dk in list(verified_pairs):
+                                if pair_oid == ext_id and pair_dk not in dks_set:
+                                    verified_pairs.discard((pair_oid, pair_dk))
+                        verified_dkeys = {dk for _oid, dk in verified_pairs}
                     if res.value.action == "INSERTED":
                         total_inserted += 1
                     elif res.value.action == "UPDATED":
@@ -1301,6 +1500,8 @@ class ChannelSyncService:
             remaining_pending_discoveries=remaining_pending,
             first_normal_sync_recorded=first_sync_recorded,
             observed_order_ids=tuple(sorted(observed_keys)),
+            newer_observed_order_ids=tuple(sorted(newer_observed_keys)),
+            failed_detail_order_ids=tuple(sorted(failed_detail_oids)),
             observed_delivery_keys=tuple(sorted(observed_dkeys)),
             verified_delivery_keys=tuple(sorted(verified_dkeys)),
             verified_order_delivery_pairs=tuple(sorted(verified_pairs)),

@@ -25,7 +25,7 @@ from logistics_core.identifiers import WorkKind
 
 from .allocator import CloseRunRecord, IdentifierAllocator, SessionRecord, WorkAllocation
 from .db import OperationsDB
-from .order_store import canonical_json
+from .order_store import canonical_json, sha256_canonical
 from .packing_service import EXCLUDED_STATUSES, PlannedDelivery, _extract_deliveries_from_order_doc
 from .schema import utc_now_iso
 from .work_log import WorkLogger
@@ -35,6 +35,7 @@ from .work_log import WorkLogger
 class ConfirmAttemptResult:
     outcome: str  # 'CONFIRMED' | 'FAILED' | 'UNKNOWN'
     detail: str = ""
+    response_payload: Optional[dict[str, Any]] = None
 
 
 @dataclass(frozen=True)
@@ -127,6 +128,22 @@ class CloseService:
             ).fetchone()[0]
             if open_disc > 0:
                 return False, f"PENDING_DISCOVERIES_{open_disc}"
+
+            # R3-P1-08 / P1-03: Block final close when any required list/window sync checkpoint remains
+            # PARTIAL or FAILED, while excluding ad-hoc single-order detail/open-refresh streams that
+            # do not carry date windows and are superseded once subsequent list sync verifies all orders.
+            unrecovered_cp = conn.execute(
+                """
+                SELECT COUNT(*) FROM query_checkpoints
+                WHERE account_id = ?
+                  AND status IN ('PARTIAL', 'FAILED')
+                  AND stream_name NOT LIKE '%_DETAIL'
+                  AND stream_name NOT LIKE '%_OPEN_REFRESH'
+                """,
+                (account_id,),
+            ).fetchone()[0]
+            if unrecovered_cp > 0:
+                return False, f"UNRECOVERED_QUERY_CHECKPOINTS_{unrecovered_cp}"
 
             unconfirmed = conn.execute(
                 """
@@ -392,6 +409,7 @@ class CloseService:
                     "bundled_order_ids": list(d.bundled_order_ids) if d.bundled_order_ids else [d.external_order_id],
                     "delivery_key": d.delivery_key,
                     "run_id": run_id,
+                    "frozen_line_qtys": [[k, int(q)] for k, q in d.frozen_line_qtys],
                 }
                 cur_act = conn.execute(
                     """
@@ -489,7 +507,16 @@ class CloseService:
                 failed += 1
                 act_st, rd_st = "FAILED", "CONFIRM_FAILED"
 
-            def _record_result(conn: sqlite3.Connection, aid=action_id, dk=dkey, ast=act_st, rst=rd_st, det=res.detail) -> None:
+            def _record_result(
+                conn: sqlite3.Connection,
+                aid=action_id,
+                dk=dkey,
+                ast=act_st,
+                rst=rd_st,
+                det=res.detail,
+                rpl=res.response_payload,
+                outcome_val=res.outcome,
+            ) -> None:
                 now = utc_now_iso()
                 conn.execute(
                     "UPDATE external_actions SET status = ?, response_summary = ?, updated_at_utc = ? WHERE action_id = ?",
@@ -502,6 +529,37 @@ class CloseService:
                     """,
                     (rst, now, run_rec.run_id, dk),
                 )
+                if rpl is not None:
+                    # P1-F: Persist full write response business fields into api_business_results (D08)
+                    biz_obj = {
+                        "action_id": aid,
+                        "run_id": run_rec.run_id,
+                        "delivery_key": dk,
+                        "outcome": outcome_val,
+                        "detail": det,
+                        "response": rpl,
+                    }
+                    biz_json = canonical_json(biz_obj)
+                    biz_sha = sha256_canonical(biz_obj)
+                    r_kind = "BATCH_RESULT" if outcome_val == "CONFIRMED" else "ERROR"
+                    conn.execute(
+                        """
+                        INSERT OR IGNORE INTO api_business_results (
+                            account_id, work_id, attempt_exec_id, operation_name,
+                            result_kind, scope_json, payload_json, payload_sha256, recorded_at_utc
+                        ) VALUES (?, ?, ?, 'ORDER_CONFIRM', ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            account_id,
+                            work.work_id,
+                            work.attempt_exec_id,
+                            r_kind,
+                            canonical_json({"run_id": run_rec.run_id, "delivery_key": dk}),
+                            biz_json,
+                            biz_sha,
+                            now,
+                        ),
+                    )
 
             self.db.execute_write_with_retry(_record_result)
 

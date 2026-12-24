@@ -22,6 +22,7 @@ from logistics_core.product_packing import DeliveryPlan, plan_delivery
 ELIGIBLE_CP_STATUSES = frozenset({"ACCEPT", "INSTRUCT"})
 ELIGIBLE_NV_STATUSES = frozenset({"PAYED", "PAID", "PREPARING", "PRODUCT_PREPARE"})
 ELIGIBLE_ST_STATUSES = frozenset({"PAYED", "PREPARING", "202", "301"})
+ELIGIBLE_CF_STATUSES = frozenset({"PAYED", "PREPARING", "N10", "N20"})
 EXCLUDED_STATUSES = frozenset(
     {
         "PAYMENT_WAITING",
@@ -124,6 +125,20 @@ def extract_exact_sku_code(
         if seller is None or seller == "":
             return None, "optionManageCode/sellerProductCode"
         return (seller if isinstance(seller, str) else str(seller)), "sellerProductCode"
+
+    if channel_prefix == "CF":
+        mk = str(item.get("marketId") or item.get("market_id") or "").strip().lower()
+        is_external_market = bool(mk and mk not in ("self", "cafe24_own"))
+        field_order = (
+            ("custom_variant_code", "market_custom_variant_code", "custom_product_code")
+            if is_external_market
+            else ("custom_variant_code", "custom_product_code", "market_custom_variant_code")
+        )
+        for fname in field_order:
+            val = item.get(fname)
+            if val is not None and val != "":
+                return (val if isinstance(val, str) else str(val)), fname
+        return None, "custom_variant_code/custom_product_code/market_custom_variant_code"
 
     if channel_prefix == "ST":
         stock = item.get("sellerStockCd")
@@ -558,6 +573,63 @@ def _apply_st_item_safety_checks(
     return eff_st, eff_clm, active_items
 
 
+def _apply_cf_item_safety_checks(
+    external_order_id: str,
+    st: str,
+    clm_u: Optional[str],
+    items: list[dict[str, Any]],
+) -> tuple[str, Optional[str], list[dict[str, Any]]]:
+    """Fail-closed per-item safety checks for Cafe24 (own mall + MarketPlus Gmarket/Auction)."""
+    eff_st = st
+    eff_clm = clm_u
+    active_items: list[dict[str, Any]] = []
+    saw_open_line = False
+    saw_incompat_line = False
+    saw_canceled_line = False
+
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        item_st = str(it.get("itemStatus") or "").strip().upper()
+        item_clm = str(it.get("claimStatus") or "").strip().upper()
+        if item_st.startswith("UNKNOWN_STAT_"):
+            eff_st = item_st
+            active_items.append(it)
+            continue
+        if item_st in ("CANCELED", "RETURNED", "EXCHANGED"):
+            saw_canceled_line = True
+            continue
+        if item_clm and item_clm in ACTIVE_CLAIM_STATUSES:
+            eff_clm = eff_clm or item_clm
+            active_items.append(it)
+            continue
+        if str(it.get("marketCancelRequest") or "").strip().upper() in ("T", "Y", "TRUE", "1"):
+            eff_clm = eff_clm or "CANCEL_REQUEST"
+            active_items.append(it)
+            continue
+        raw_cq = it.get("claimQuantity")
+        if raw_cq not in (None, "", 0, "0"):
+            try:
+                clm_qty = int(raw_cq)
+            except (TypeError, ValueError):
+                clm_qty = -1
+            if clm_qty != 0:
+                eff_clm = eff_clm or "CLAIM_QTY_UNVERIFIED"
+                active_items.append(it)
+                continue
+        if item_st in ("PAYED", "PREPARING"):
+            saw_open_line = True
+        elif item_st in ("SHIPPING_STANDBY", "SHIPPING_HOLD", "PAYMENT_WAITING", "DELIVERING", "DELIVERED", "PURCHASE_DECIDED"):
+            saw_incompat_line = True
+        active_items.append(it)
+
+    if saw_open_line and saw_incompat_line and not eff_st.startswith("UNKNOWN_STAT_"):
+        eff_st = "MIXED_STATUS_HOLD"
+    elif saw_canceled_line and not active_items and eff_st not in EXCLUDED_STATUSES:
+        eff_st = "CANCELED"
+    return eff_st, eff_clm, active_items
+
+
 def compute_effective_line_qtys(items: Sequence[dict[str, Any]]) -> tuple[tuple[str, int], ...]:
     """N-02: Compute deterministic sorted `(line_key, effective_qty)` snapshot for post-freeze change detection."""
     totals: dict[str, int] = {}
@@ -581,7 +653,8 @@ def compute_effective_line_qtys(items: Sequence[dict[str, Any]]) -> tuple[tuple[
             lkey = f"{ord_no}:{oseq}:{prd_no}" if ord_no else f"{oseq}:{prd_no}"
         else:
             lkey = str(
-                it.get("productOrderId")
+                it.get("orderItemCode")
+                or it.get("productOrderId")
                 or it.get("vendorItemId")
                 or it.get("sequenceNo")
                 or f"idx:{idx}"
@@ -636,10 +709,14 @@ def _extract_deliveries_from_order_doc(
                 clm = shp_clm or claim_hold
             else:
                 items = base_items
-                clm = shp_clm or doc.get("claimStatus")
+                # R2-P1-03: Cafe24 complete order snapshots track claims strictly per-shipment so a claim on
+                # sibling shipment T never holds an independent normal sibling shipment S.
+                clm = shp_clm if channel_prefix.upper() == "CF" else (shp_clm or doc.get("claimStatus"))
             clm_u = str(clm).upper() if clm else None
             if channel_prefix.upper() == "ST":
                 st, clm_u, items = _apply_st_item_safety_checks(external_order_id, st, clm_u, items)
+            elif channel_prefix.upper() == "CF":
+                st, clm_u, items = _apply_cf_item_safety_checks(external_order_id, st, clm_u, items)
             out.append((dkey, st, clm_u, items))
         return out
 
@@ -854,6 +931,8 @@ def plan_deliveries_for_orders(
             eligible_statuses = ELIGIBLE_CP_STATUSES
         elif ch_u == "ST":
             eligible_statuses = ELIGIBLE_ST_STATUSES
+        elif ch_u == "CF":
+            eligible_statuses = ELIGIBLE_CF_STATUSES
         else:
             eligible_statuses = ELIGIBLE_NV_STATUSES
         if st not in eligible_statuses:

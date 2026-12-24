@@ -34,7 +34,7 @@ from logistics_core.identifiers import WorkKind
 
 from .allocator import IdentifierAllocator, WorkAllocation
 from .db import OperationsDB
-from .order_store import canonical_json
+from .order_store import canonical_json, sha256_canonical
 from .schema import utc_now_iso
 from .work_log import WorkLogger, explain_error_ko, status_label_ko
 
@@ -100,6 +100,7 @@ class InvoiceRegisterAttemptResult:
     outcome: str  # 'REGISTERED' | 'FAILED' | 'UNKNOWN'
     detail: str = ""
     actual_handover_at_utc: Optional[str] = None
+    response_payload: Optional[dict[str, Any]] = None
 
 
 @dataclass(frozen=True)
@@ -418,13 +419,13 @@ class InvoiceService:
                 str(r["tracking_no"]): int(r["frozen_box_id"])
                 for r in conn.execute("SELECT tracking_no, frozen_box_id FROM box_invoices WHERE is_active = 1").fetchall()
             }
-            # Protect deliveries whose invoice registration is already finalized from overwrite
-            locked_delivery_ids: set[int] = {
+            # Protect deliveries whose invoice registration is already finalized OR pending reconcile (P2-B)
+            finalized_locked_ids: set[int] = {
                 int(r["run_delivery_id"])
                 for r in conn.execute(
                     """
                     SELECT run_delivery_id FROM run_deliveries
-                    WHERE run_id = ? AND current_status IN ('INVOICE_REGISTERED', 'INVOICE_UNKNOWN', 'EXTERNAL_MANUAL_DISPATCH')
+                    WHERE run_id = ? AND current_status IN ('INVOICE_REGISTERED', 'EXTERNAL_MANUAL_DISPATCH')
                     UNION
                     SELECT run_delivery_id FROM shipment_history
                     WHERE run_id = ? AND run_delivery_id IS NOT NULL
@@ -435,11 +436,30 @@ class InvoiceService:
                       ON rd.run_id = ea.run_id AND rd.delivery_key = ea.delivery_key
                     WHERE ea.run_id = ?
                       AND ea.action_type = 'INVOICE_REGISTER'
-                      AND ea.status IN ('SENT_CONFIRMED', 'UNKNOWN_PENDING_RECONCILE', 'EXTERNAL_MANUAL_DISPATCH')
+                      AND ea.status IN ('SENT_CONFIRMED', 'EXTERNAL_MANUAL_DISPATCH')
                     """,
                     (run_id, run_id, run_id),
                 ).fetchall()
             }
+            pending_reconcile_locked_ids: set[int] = {
+                int(r["run_delivery_id"])
+                for r in conn.execute(
+                    """
+                    SELECT run_delivery_id FROM run_deliveries
+                    WHERE run_id = ? AND current_status = 'INVOICE_UNKNOWN'
+                    UNION
+                    SELECT rd.run_delivery_id
+                    FROM external_actions ea
+                    JOIN run_deliveries rd
+                      ON rd.run_id = ea.run_id AND rd.delivery_key = ea.delivery_key
+                    WHERE ea.run_id = ?
+                      AND ea.action_type = 'INVOICE_REGISTER'
+                      AND ea.status IN ('INTENT_SAVED', 'UNKNOWN_PENDING_RECONCILE')
+                    """,
+                    (run_id, run_id),
+                ).fetchall()
+            }
+            locked_delivery_ids: set[int] = finalized_locked_ids | pending_reconcile_locked_ids
 
             seen_box_ids: set[int] = set()
             seen_tracking: dict[str, int] = {}
@@ -492,8 +512,11 @@ class InvoiceService:
                         continue
 
                 frozen_box_id, run_delivery_id = box_info
-                if run_delivery_id in locked_delivery_ids:
+                if run_delivery_id in finalized_locked_ids:
                     rejected.append(RejectedImportRow(idx, "ALREADY_REGISTERED_LOCKED", dkey, box_seq, raw_track))
+                    continue
+                if run_delivery_id in pending_reconcile_locked_ids:
+                    rejected.append(RejectedImportRow(idx, "PENDING_RECONCILE_LOCKED", dkey, box_seq, raw_track))
                     continue
                 if frozen_box_id in seen_box_ids:
                     rejected.append(RejectedImportRow(idx, "DUPLICATE_BOX_ROW", dkey, box_seq, raw_track))
@@ -809,7 +832,7 @@ class InvoiceService:
         # R3-02: Never bypass safety checks when orders=0 for ST or any real frozen snapshot!
         # Only allow empty-orders passthrough for minimal non-ST synthetic fixtures without snapshot data.
         if not has_account_orders:
-            if ch_u == "ST" or is_real_frozen_snapshot:
+            if ch_u in ("ST", "CF") or is_real_frozen_snapshot:
                 return f"POST_FREEZE_ORDER_DOC_MISSING:{bundled_oids[0] if bundled_oids else delivery_key}"
             return None
 
@@ -856,6 +879,10 @@ class InvoiceService:
                     return f"POST_FREEZE_ACTIVE_CLAIM:{st}"
                 if st in cancel_blocking_statuses:
                     return f"POST_FREEZE_CANCELLED:{st}"
+                if ch_u == "CF" and st not in ("PAYED", "PREPARING", "N10", "N20"):
+                    # P0-03: Block Cafe24 N21(SHIPPING_STANDBY), N22(SHIPPING_HOLD), N30+(DELIVERING/DELIVERED),
+                    # and PAYMENT_WAITING from blind POST /shipments after freeze.
+                    return f"POST_FREEZE_DISPATCH_BLOCKED_STATUS:{st or 'EMPTY'}"
                 all_current_items.extend(items)
 
         if not matched_any_for_dkey:
@@ -866,7 +893,7 @@ class InvoiceService:
             current_line_qtys = compute_effective_line_qtys(all_current_items)
             if current_line_qtys != frozen_line_qtys:
                 return "POST_FREEZE_QTY_CHANGED_REVISION_REQUIRED"
-        elif ch_u == "ST" or is_real_frozen_snapshot:
+        elif ch_u in ("ST", "CF") or is_real_frozen_snapshot:
             # R3-05: Legacy snapshot lacking frozen_line_qtys cannot verify post-freeze partial cancel!
             return "POST_FREEZE_LEGACY_SNAPSHOT_QTY_UNVERIFIABLE"
         return None
@@ -885,6 +912,7 @@ class InvoiceService:
         filter_set = set(delivery_keys) if delivery_keys is not None else None
 
         claim_blocked_notices: list[tuple[str, str]] = []
+        pending_intent_skipped: list[str] = []
         with self.db.read_connection() as conn:
             self._assert_run_owner(conn, run_id, account_code, account_id, expected_work_date=work_date)
             ch_prefix = self._get_account_info(conn, account_id)
@@ -897,6 +925,20 @@ class InvoiceService:
                 """,
                 (run_id, account_id),
             ).fetchall()
+            # P2-C: Exclude deliveries that already have an INVOICE_REGISTER external_action (e.g. crash-remnant
+            # INTENT_SAVED or UNKNOWN_PENDING_RECONCILE) so a single interrupted delivery NEVER causes a UNIQUE
+            # constraint crash that blocks independent healthy deliveries in the same Run!
+            existing_inv_action_dkeys: set[str] = {
+                str(r["delivery_key"])
+                for r in conn.execute(
+                    """
+                    SELECT DISTINCT delivery_key
+                    FROM external_actions
+                    WHERE run_id = ? AND account_id = ? AND action_type = 'INVOICE_REGISTER'
+                    """,
+                    (run_id, account_id),
+                ).fetchall()
+            }
 
             target_oids_batch: list[str] = []
             target_dkeys_batch: list[str] = []
@@ -921,6 +963,10 @@ class InvoiceService:
             for d in delivs:
                 dkey = str(d["delivery_key"])
                 if filter_set is not None and dkey not in filter_set:
+                    continue
+                if dkey in existing_inv_action_dkeys:
+                    incomplete.append(dkey)
+                    pending_intent_skipped.append(dkey)
                     continue
                 claim_block = self._check_post_freeze_claim_block(
                     channel_prefix=ch_prefix,
@@ -952,6 +998,17 @@ class InvoiceService:
                 all_tracks = [str(r["tracking_no"]) for r in brows]
                 rep_track = select_representative_tracking_number(all_tracks)
                 ready_targets.append((rd_id, str(d["external_order_id"]), dkey, rep_track, all_tracks))
+
+        for pend_dk in pending_intent_skipped:
+            self.logger.emit(
+                level="WARNING",
+                category="IMPORTANT_NOTICE",
+                phase="INVOICE",
+                account_code=account_code,
+                message_ko=f"[{account_code}] 배송 {pend_dk} 일반 송장등록 건너뜀 — 기존 미확정 송장등록 이력이 남아 있습니다.",
+                next_action_ko="중복 등록을 막기 위해 '송장 상태 재확인 및 재개' 기능으로 실제 등록 여부를 먼저 확인하세요.",
+                details={"run_id": run_id, "delivery_key": pend_dk, "reason": "EXISTING_INVOICE_ACTION"},
+            )
 
         for blk_dk, blk_reason in claim_blocked_notices:
             self.logger.emit(
@@ -1091,6 +1148,8 @@ class InvoiceService:
                 rst=rd_st,
                 det=res.detail,
                 ho=res.actual_handover_at_utc,
+                rpl=res.response_payload,
+                outcome_val=res.outcome,
             ) -> None:
                 now = utc_now_iso()
                 conn.execute(
@@ -1109,6 +1168,41 @@ class InvoiceService:
                         representative_tracking_no=rt,
                         dispatch_source="BATCH_REGISTERED",
                         actual_handover_at_utc=ho,
+                    )
+                if rpl is not None:
+                    # P1-F: Persist full write response business fields into api_business_results (D08)
+                    biz_obj = {
+                        "action_id": aid,
+                        "run_id": run_id,
+                        "delivery_key": dk,
+                        "representative_tracking_no": rt,
+                        "outcome": outcome_val,
+                        "detail": det,
+                        "response": rpl,
+                    }
+                    biz_json = canonical_json(biz_obj)
+                    biz_sha = sha256_canonical(biz_obj)
+                    r_kind = "BATCH_RESULT" if outcome_val == "REGISTERED" else "ERROR"
+                    conn.execute(
+                        """
+                        INSERT OR IGNORE INTO api_business_results (
+                            account_id, work_id, attempt_exec_id, operation_name,
+                            result_kind, scope_json, payload_json, payload_sha256, recorded_at_utc
+                        ) VALUES (
+                            (SELECT account_id FROM external_actions WHERE action_id = ?),
+                            ?, ?, 'INVOICE_REGISTER', ?, ?, ?, ?, ?
+                        )
+                        """,
+                        (
+                            aid,
+                            work.work_id,
+                            work.attempt_exec_id,
+                            r_kind,
+                            canonical_json({"run_id": run_id, "delivery_key": dk}),
+                            biz_json,
+                            biz_sha,
+                            now,
+                        ),
                     )
 
             self.db.execute_write_with_retry(_record)
@@ -1210,7 +1304,7 @@ class InvoiceService:
             act_rows = conn.execute(
                 """
                 SELECT ea.action_id, ea.delivery_key, ea.intent_payload_json, we.work_code,
-                       rd.external_order_id, rd.plan_snapshot_json
+                       rd.run_delivery_id, rd.external_order_id, rd.plan_snapshot_json
                 FROM external_actions ea
                 JOIN work_executions we ON ea.work_id = we.work_id
                 JOIN run_deliveries rd ON rd.run_id = ea.run_id AND rd.delivery_key = ea.delivery_key
@@ -1242,9 +1336,12 @@ class InvoiceService:
             has_acc_orders, raw_by_oid, dkey_to_oids = self._load_account_order_docs_batch(
                 conn, account_id, res_oids, res_dkeys
             )
+            incomplete_resume: list[str] = []
+            corrected_intents: list[tuple[int, str, str, str, dict[str, Any]]] = []
             for a in act_rows:
                 payload = json.loads(a["intent_payload_json"])
                 dkey = str(a["delivery_key"])
+                rd_id = int(a["run_delivery_id"])
                 ext_oid = str(a["external_order_id"] or payload.get("external_order_id") or "")
                 claim_block = self._check_post_freeze_claim_block(
                     channel_prefix=ch_prefix,
@@ -1258,11 +1355,78 @@ class InvoiceService:
                 if claim_block is not None:
                     claim_blocked.append((dkey, claim_block))
                     continue
+
+                # R3-P0-04: Verify current active box_invoices match stored intent before resuming.
+                # If staff re-imported a corrected Hanjin tracking number after INVOICE_FAILED,
+                # synchronize intent_payload_json atomically to the active box_invoices so the stale
+                # tracking number is NEVER re-sent!
+                box_rows = conn.execute(
+                    """
+                    SELECT fb.box_seq, bi.tracking_no
+                    FROM frozen_boxes fb
+                    LEFT JOIN box_invoices bi
+                      ON bi.frozen_box_id = fb.frozen_box_id AND bi.is_active = 1
+                    WHERE fb.run_delivery_id = ? AND fb.is_active = 1
+                    ORDER BY fb.box_seq ASC
+                    """,
+                    (rd_id,),
+                ).fetchall()
+                if not box_rows or any(not str(br["tracking_no"] or "").strip() for br in box_rows):
+                    incomplete_resume.append(dkey)
+                    continue
+                active_tracks = [str(br["tracking_no"]).strip() for br in box_rows]
+                active_rep = select_representative_tracking_number(active_tracks)
+                old_rep = str(payload.get("representative_tracking_no") or "").strip()
+                old_all = [str(t).strip() for t in (payload.get("all_box_tracking_nos") or []) if str(t).strip()]
+                if active_rep != old_rep or active_tracks != old_all:
+                    updated_payload = dict(payload)
+                    updated_payload["representative_tracking_no"] = active_rep
+                    updated_payload["all_box_tracking_nos"] = active_tracks
+                    if old_rep and old_rep != active_rep:
+                        updated_payload["corrected_from_tracking_no"] = old_rep
+                    payload = updated_payload
+                    corrected_intents.append((int(a["action_id"]), dkey, old_rep, active_rep, payload))
+
                 if first_work_code is None:
                     first_work_code = str(a["work_code"])
                 intents.append(
-                    (int(a["action_id"]), dkey, str(payload["representative_tracking_no"]), payload)
+                    (int(a["action_id"]), dkey, active_rep, payload)
                 )
+
+        if corrected_intents:
+            def _sync_corrected_intents(conn: sqlite3.Connection) -> None:
+                now = utc_now_iso()
+                for act_id_c, _dk_c, _old_t, _new_t, pl_c in corrected_intents:
+                    conn.execute(
+                        """
+                        UPDATE external_actions
+                        SET intent_payload_json = ?, updated_at_utc = ?
+                        WHERE action_id = ? AND status = 'FAILED'
+                        """,
+                        (canonical_json(pl_c), now, act_id_c),
+                    )
+
+            self.db.execute_write_with_retry(_sync_corrected_intents)
+            for _act_id_c, dk_c, old_t, new_t, _pl_c in corrected_intents:
+                self.logger.emit(
+                    level="INFO",
+                    category="IMPORTANT_NOTICE",
+                    phase="INVOICE",
+                    account_code=account_code,
+                    message_ko=f"[{account_code}] 배송 {dk_c} 실패 후 정정된 최신 송장번호({new_t}, 기존 {old_t})로 재등록을 진행합니다.",
+                    details={"run_id": run_id, "delivery_key": dk_c, "old_tracking_no": old_t, "new_tracking_no": new_t},
+                )
+
+        for inc_dk in incomplete_resume:
+            self.logger.emit(
+                level="WARNING",
+                category="IMPORTANT_NOTICE",
+                phase="INVOICE",
+                account_code=account_code,
+                message_ko=f"[{account_code}] 배송 {inc_dk} 송장등록 재개 보류 — 활성 박스 중 송장번호가 누락된 박스가 있습니다.",
+                next_action_ko="한진 엑셀 결과를 다시 가져와 모든 활성 박스의 송장을 반영한 뒤 재개하세요.",
+                details={"run_id": run_id, "delivery_key": inc_dk},
+            )
 
         for blk_dk, blk_reason in claim_blocked:
             self.logger.emit(
@@ -1275,6 +1439,7 @@ class InvoiceService:
                 details={"run_id": run_id, "delivery_key": blk_dk, "reason": blk_reason},
             )
 
+        skipped_all = tuple([dk for dk, _ in claim_blocked] + incomplete_resume)
         if not intents:
             return InvoiceBatchOutcome(
                 account_code=account_code,
@@ -1284,7 +1449,7 @@ class InvoiceService:
                 registered_count=0,
                 failed_count=0,
                 unknown_count=0,
-                skipped_incomplete=tuple(dk for dk, _ in claim_blocked),
+                skipped_incomplete=skipped_all,
             )
 
         assert first_work_code is not None
@@ -1295,7 +1460,7 @@ class InvoiceService:
             work=work,
             intents=intents,
             register_fn=register_fn,
-            skipped_incomplete=tuple(dk for dk, _ in claim_blocked),
+            skipped_incomplete=skipped_all,
             is_resume=True,
         )
 

@@ -10,6 +10,8 @@ from .allocator import (
     WorkAllocation,
 )
 from .channel_adapters import (
+    Cafe24ChannelAdapter,
+    Cafe24Credentials,
     ElevenStChannelAdapter,
     ElevenStCredentials,
 )
@@ -93,6 +95,8 @@ __all__ = [
     "ActiveOwnerLockError",
     "BackupResult",
     "BoundedRetryResult",
+    "Cafe24ChannelAdapter",
+    "Cafe24Credentials",
     "ChannelSyncService",
     "ChecklistDocument",
     "ChecklistRow",

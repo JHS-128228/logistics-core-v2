@@ -39,6 +39,7 @@ CHANNEL_LABEL_KO: dict[str, str] = {
     "CP": "쿠팡(CP)",
     "NV": "네이버(NV)",
     "ST": "11번가(ST)",
+    "CF": "카페24(CF)",
 }
 
 
@@ -83,7 +84,7 @@ class ChecklistDocument:
 
 def _channel_from_account(account_code: str) -> str:
     prefix = (account_code or "")[:2].upper()
-    return prefix if prefix in ("CP", "NV", "ST") else (prefix or "OTHER")
+    return prefix if prefix in ("CP", "NV", "ST", "CF") else (prefix or "OTHER")
 
 
 def _planned_delivery_to_demand_item(d: PlannedDelivery) -> Optional[ChecklistDemandItem]:

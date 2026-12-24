@@ -1,0 +1,360 @@
+<!-- DummiFyle AI-Safe Schema Summary: privacy_check=PASSED -->
+# 파일 구조·규칙 안전 요약서 (DummiFyle)
+
+- **요약 파일 수**: 1개
+- **감지된 파일/테이블 간 연결 관계**: 6건
+- **원본 민감정보 검사**: 통과 (0건)
+
+## [F01] `cafe24_raw_CF01_20261224_084049.json` (JSON)
+
+### JSON 구조 요약
+- `root` (object)
+  - `orders_http`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 200~200 / 단위 100
+  - `orders_body` (object)
+    - `orders_body.orders` (array, 항목 수 3~3개)
+      - `orders_body.orders[]` (object)
+        - `shop_no`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 1~1
+        - `currency`: `str` (enum, 고유 1건, 결측 0%) — 길이 3~3자
+        - `order_id`: `str` (code_mask, 고유 3건, 결측 0%) — 형식 `99999999-9999999` / 길이 16~16자
+        - `market_id`: `str` (latin_text, 고유 3건, 결측 0%) — 길이 4~7자
+        - `market_order_no`: `str` (code_mask, 고유 2건, 결측 33%) [null 33%] — 형식 `9999999999` / 식별자(10~10자리, 범위 비노출)
+        - `member_id`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+        - `member_email`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `member_authentication`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `billing_name`: `str` (korean_text, 고유 3건, 결측 0%) — 길이 3~6자 / 연결 `REL_01`
+        - `bank_code`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+        - `bank_code_name`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `orders_body.orders[].payment_method` (array, 항목 수 1~1개)
+          - `payment_method[]`: `str` (latin_text, 고유 2건, 결측 0%) — 길이 3~4자
+        - `orders_body.orders[].payment_method_name` (array, 항목 수 1~1개)
+          - `payment_method_name[]`: `str` (korean_text, 고유 2건, 결측 0%) — 길이 2~4자
+        - `orders_body.orders[].payment_gateway_names` (array, 항목 수 1~1개) [null 67%]
+          - `payment_gateway_names[]`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 6~6자
+        - `sub_payment_method_name`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `sub_payment_method_code`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `orders_body.orders[].transaction_ids` (array, 항목 수 1~1개) [null 67%]
+          - `orders_body.orders[].transaction_ids[]` (object)
+            - `payment_gateway_name`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 6~6자
+            - `id`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 40~40자
+        - `paid`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+        - `canceled`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+        - `order_date`: `datetime` (datetime, 고유 3건, 결측 0%) — 원시타입 `str` / 형식 `ISO8601|T|0|+09:00` / 기간 2026-12-22~2026-12-23
+        - `first_order`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+        - `payment_date`: `datetime` (datetime, 고유 3건, 결측 0%) — 원시타입 `str` / 형식 `ISO8601|T|0|+09:00` / 기간 2026-12-22~2026-12-23
+        - `order_from_mobile`: `str` (enum, 고유 2건, 결측 0%) — 길이 1~1자
+        - `use_escrow`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+        - `group_no_when_ordering`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00 / 빈문자열 67%
+        - `orders_body.orders[].initial_order_amount` (object)
+          - `order_price_amount`: `str` (numeric_str, 고유 3건, 결측 0%) — 범위 34,500.00~90,000.00
+          - `shipping_fee`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+          - `points_spent_amount`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+          - `credits_spent_amount`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+          - `coupon_discount_price`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+          - `coupon_shipping_fee_amount`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+          - `membership_discount_amount`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+          - `shipping_fee_discount_amount`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+          - `set_product_discount_amount`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+          - `app_discount_amount`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+          - `point_incentive_amount`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+          - `total_amount_due`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+          - `payment_amount`: `str` (numeric_str, 고유 3건, 결측 0%) — 형식 `99999` / 식별자(5~5자리, 범위 비노출)
+          - `market_other_discount_amount`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+          - `tax`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `orders_body.orders[].actual_order_amount` (object)
+          - `order_price_amount`: `str` (numeric_str, 고유 3건, 결측 0%) — 범위 34,500.00~90,000.00
+          - `shipping_fee`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+          - `points_spent_amount`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+          - `credits_spent_amount`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+          - `coupon_discount_price`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+          - `coupon_shipping_fee_amount`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+          - `membership_discount_amount`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+          - `shipping_fee_discount_amount`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+          - `set_product_discount_amount`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+          - `app_discount_amount`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+          - `point_incentive_amount`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+          - `total_amount_due`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+          - `payment_amount`: `str` (numeric_str, 고유 3건, 결측 0%) — 형식 `99999` / 식별자(5~5자리, 범위 비노출)
+          - `market_other_discount_amount`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+          - `tax`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `bank_account_no`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+        - `bank_account_owner_name`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `market_seller_id`: `str` (code_mask, 고유 1건, 결측 33%) [null 33%] — 형식 `aa9aaaa9` / 길이 8~8자
+        - `payment_amount`: `str` (numeric_str, 고유 3건, 결측 0%) — 형식 `99999` / 식별자(5~5자리, 범위 비노출)
+        - `cancel_date`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `order_place_name`: `str` (korean_text, 고유 3건, 결측 0%) — 길이 2~4자
+        - `order_place_id`: `str` (latin_text, 고유 3건, 결측 0%) — 길이 4~7자
+        - `payment_confirmation`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `commission`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+        - `postpay`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+        - `admin_additional_amount`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `additional_shipping_fee`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+        - `international_shipping_insurance`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+        - `additional_handling_fee`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+        - `eu_customs_fee`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+        - `customs_duty_fee`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+        - `shipping_type`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+        - `shipping_type_text`: `str` (enum, 고유 1건, 결측 0%) — 길이 4~4자
+        - `shipping_status`: `str` (enum, 고유 2건, 결측 0%) — 길이 1~1자
+        - `wished_delivery_date`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+        - `wished_delivery_time`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `wished_carrier_id`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `wished_carrier_name`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `return_confirmed_date`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `total_supply_price`: `str` (numeric_str, 고유 2건, 결측 0%) — 범위 0.00~15,200.00 / 단위 100
+        - `naver_point`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `orders_body.orders[].additional_order_info_list` (array, 항목 수 0~0개, 빈배열 100%)
+        - `store_pickup`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+        - `easypay_name`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+        - `loan_status`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `subscription`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+        - `subscription_id`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `orders_body.orders[].items` (array, 항목 수 1~1개)
+          - `orders_body.orders[].items[]` (object)
+            - *산술 규칙*: `option_price = shipping_company_id × market_discount_amount`
+            - *산술 규칙*: `additional_discount_price = shipping_company_id × market_discount_amount`
+            - *산술 규칙*: `coupon_discount_price = shipping_company_id × market_discount_amount`
+            - *산술 규칙*: `tax_rate = shipping_company_id × market_discount_amount`
+            - *산술 규칙*: `claim_quantity = shipping_company_id × market_discount_amount`
+            - *산술 규칙*: `product_bundle_no = shipping_company_id × market_discount_amount`
+            - *산술 규칙*: `individual_shipping_fee = shipping_company_id × market_discount_amount`
+            - *산술 규칙*: `payment_info_id = shipping_company_id × market_discount_amount`
+            - *비율 규칙*: `shop_no ≈ shipping_company_id × 0.25`
+            - *비율 규칙*: `item_no ≈ supply_price × 0.095`
+            - *비율 규칙*: `quantity ≈ shipping_company_id × 0.25`
+            - *비율 규칙*: `shipping_company_id ≈ product_weight × 0.4`
+            - *비율 규칙*: `product_weight ≈ product_no × 0.1`
+            - *비율 규칙*: `supply_price ≈ product_price × 0.441`
+            - `shop_no`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 1~1
+            - `item_no`: `int` (numeric_int, 고유 3건, 결측 0%) — 범위 1,448~1,450
+            - `order_item_code`: `str` (code_mask, 고유 3건, 결측 0%) — 형식 `99999999-9999999-99` / 길이 19~19자
+            - `variant_code`: `str` (mixed_text, 고유 2건, 결측 0%) — 길이 12~12자
+            - `product_no`: `int` (numeric_int, 고유 2건, 결측 0%) — 범위 -99,999~100
+            - `product_code`: `str` (latin_text, 고유 3건, 결측 0%) — 길이 8~10자
+            - `internal_product_name`: `str` (code_mask, 고유 1건, 결측 67%) [null 67%] — 형식 `A-9a` / 길이 4~4자
+            - `custom_product_code`: `str` (code_mask, 고유 1건, 결측 67%) [null 67%] — 형식 `A-9a` / 길이 4~4자
+            - `custom_variant_code`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `eng_product_name`: `str` (latin_text, 고유 1건, 결측 0%) — 길이 63~63자 / 빈문자열 67%
+            - `option_id`: `str` (mixed_text, 고유 2건, 결측 0%) — 길이 4~12자
+            - `option_value`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `option_value_default`: `str` (empty, 고유 0건, 결측 67%) [null 67%] — 빈문자열 33%
+            - `additional_option_value`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `orders_body.orders[].items[].additional_option_values` (array, 항목 수 1~1개)
+              - `orders_body.orders[].items[].additional_option_values[]` (object)
+                - `key`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+                - `type`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+                - `name`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+                - `value`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `product_name`: `str` (korean_text, 고유 3건, 결측 0%) — 길이 38~41자
+            - `product_name_default`: `str` (korean_text, 고유 3건, 결측 0%) — 길이 38~41자
+            - `product_price`: `str` (numeric_str, 고유 3건, 결측 0%) — 범위 34,500.00~90,000.00
+            - `option_price`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+            - `additional_discount_price`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+            - `coupon_discount_price`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+            - `app_item_discount_amount`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `payment_amount`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `quantity`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 1~1
+            - `product_tax_type`: `str` (enum, 고유 2건, 결측 0%) — 길이 1~1자
+            - `tax_rate`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 0~0
+            - `supplier_product_name`: `str` (code_mask, 고유 1건, 결측 67%) [null 67%] — 형식 `A-9a` / 길이 4~4자
+            - `supplier_transaction_type`: `empty` (empty, 고유 0건, 결측 0%) — 원시타입 `null`
+            - `supplier_id`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `A9999999` / 길이 8~8자
+            - `supplier_name`: `str` (enum, 고유 1건, 결측 0%) — 길이 4~4자
+            - `tracking_no`: `str` (code_mask, 고유 1건, 결측 67%) [null 67%] — 형식 `999999999999` / 식별자(12~12자리, 범위 비노출)
+            - `shipping_code`: `str` (code_mask, 고유 3건, 결측 0%) — 형식 `A-99999999-9999999-99` / 길이 21~21자 / 연결 `REL_06`
+            - `claim_code`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `claim_reason_type`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `claim_reason`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `refund_bank_name`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `refund_bank_account_no`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `refund_bank_account_holder`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `post_express_flag`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `order_status`: `str` (code_mask, 고유 2건, 결측 0%) — 형식 `A99` / 길이 3~3자
+            - `request_undone`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `order_status_additional_info`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `claim_quantity`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 0~0
+            - `status_code`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `A9` / 길이 2~2자
+            - `status_text`: `str` (korean_text, 고유 2건, 결측 0%) — 길이 3~5자
+            - `open_market_status`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `bundled_shipping_type`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+            - `shipping_company_id`: `str` (numeric_str, 고유 2건, 결측 0%) — 범위 0.00~4.00
+            - `shipping_company_name`: `str` (korean_text, 고유 1건, 결측 67%) [null 67%] — 길이 4~4자
+            - `shipping_company_code`: `str` (code_mask, 고유 1건, 결측 67%) [null 67%] — 형식 `9999` / 길이 4~4자
+            - `product_bundle`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+            - `product_bundle_no`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+            - `product_bundle_name`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `product_bundle_name_default`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `product_bundle_type`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `was_product_bundle`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `original_bundle_item_no`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `naver_pay_order_id`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `naver_pay_claim_status`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `individual_shipping_fee`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+            - `shipping_fee_type`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+            - `shipping_fee_type_text`: `str` (enum, 고유 1건, 결측 0%) — 길이 4~4자
+            - `shipping_payment_option`: `str` (enum, 고유 2건, 결측 0%) — 길이 1~1자
+            - `payment_info_id`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+            - `orders_body.orders[].items[].original_item_no` (array, 항목 수 0~0개, 빈배열 100%)
+            - `store_pickup`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+            - `ordered_date`: `datetime` (datetime, 고유 1건, 결측 67%) [null 67%] — 원시타입 `str` / 형식 `ISO8601|T|0|+09:00` / 기간 2026-12-22~2026-12-22
+            - `shipped_date`: `datetime` (datetime, 고유 1건, 결측 67%) [null 67%] — 원시타입 `str` / 형식 `ISO8601|T|0|+09:00` / 기간 2026-12-22~2026-12-22
+            - `delivered_date`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `purchaseconfirmation_date`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `cancel_date`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `return_confirmed_date`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `return_request_date`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `return_collected_date`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `cancel_request_date`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `refund_date`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `exchange_request_date`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `exchange_date`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `product_material`: `str` (empty, 고유 0건, 결측 67%) [null 67%] — 빈문자열 33%
+            - `product_material_eng`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `cloth_fabric`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `product_weight`: `str` (numeric_str, 고유 1건, 결측 67%) [null 67%] — 범위 10.00~10.00
+            - `volume_size`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `volume_size_weight`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `clearance_category`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `clearance_category_info`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `clearance_category_code`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `hs_code`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `one_plus_n_event`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `origin_place`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `origin_place_no`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `made_in_code`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `origin_place_value`: `str` (enum, 고유 1건, 결측 67%) [null 67%] — 길이 2~2자
+            - `gift`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+            - `item_granting_gift`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `subscription`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+            - `product_bundle_list`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `market_cancel_request`: `str` (enum, 고유 1건, 결측 33%) [null 33%] — 길이 1~1자
+            - `market_cancel_request_quantity`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `market_fail_reason`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `market_fail_reason_guide`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `market_fail_reason_type`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `market_item_no`: `str` (numeric_str, 고유 1건, 결측 33%) [null 33%] — 범위 1.00~1.00
+            - `market_custom_variant_code`: `str` (code_mask, 고유 2건, 결측 33%) [null 33%] — 형식 `A-9` / 길이 3~3자
+            - `option_type`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `orders_body.orders[].items[].options` (array, 항목 수 0~0개, 빈배열 100%)
+            - `market_discount_amount`: `str` (numeric_str, 고유 3건, 결측 0%) — 범위 0.00~13,560.00
+            - `labels`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `order_status_before_cs`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `supply_price`: `str` (numeric_str, 고유 1건, 결측 67%) [null 67%] — 범위 15,200.00~15,200.00
+            - `multi_invoice`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `shipping_expected_date`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `orders_body.orders[].receivers` (array, 항목 수 1~1개)
+          - `orders_body.orders[].receivers[]` (object)
+            - `shop_no`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 1~1
+            - `name`: `str` (korean_text, 고유 3건, 결측 0%) — 길이 3~3자 / 연결 `REL_01`
+            - `name_furigana`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `phone`: `str` (phone, 고유 2건, 결측 0%) — 형식 `999-9999-9999` / 길이 13~13자 / 빈문자열 33%
+            - `cellphone`: `str` (phone, 고유 3건, 결측 0%) — 형식 `999-9999-9999` / 길이 13~13자 / 연결 `REL_05`
+            - `virtual_phone_no`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `zipcode`: `str` (numeric_str, 고유 3건, 결측 0%) — 범위 47,015.00~53,321.00 / 연결 `REL_04`
+            - `address1`: `str` (korean_text, 고유 3건, 결측 0%) — 길이 27~32자 / 연결 `REL_02`
+            - `address2`: `str` (korean_text, 고유 3건, 결측 0%) — 길이 9~16자 / 연결 `REL_03`
+            - `address_state`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `address_city`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `address_street`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `address_full`: `str` (korean_text, 고유 3건, 결측 0%) — 길이 37~45자
+            - `name_en`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `city_en`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `state_en`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `street_en`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `country_code`: `str` (enum, 고유 1건, 결측 33%) [null 33%] — 길이 2~2자
+            - `country_name`: `str` (enum, 고유 1건, 결측 33%) [null 33%] — 길이 4~4자
+            - `country_name_en`: `str` (enum, 고유 1건, 결측 33%) [null 33%] — 길이 15~15자
+            - `shipping_message`: `str` (korean_text, 고유 1건, 결측 0%) — 길이 16~16자 / 빈문자열 67%
+            - `clearance_information_type`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `clearance_information`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `wished_delivery_date`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+            - `wished_delivery_time`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+            - `shipping_code`: `str` (code_mask, 고유 3건, 결측 0%) — 형식 `A-99999999-9999999-99` / 길이 21~21자 / 연결 `REL_06`
+        - `orders_body.orders[].buyer` (object)
+          - `shop_no`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 1~1
+          - `member_id`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+          - `member_group_no`: `int` (numeric_int, 고유 1건, 결측 67%) [null 67%] — 범위 0~0
+          - `name`: `str` (korean_text, 고유 3건, 결측 0%) — 길이 3~6자 / 연결 `REL_01`
+          - `names_furigana`: `str` (empty, 고유 0건, 결측 0%) — 빈문자열 100%
+          - `email`: `str` (email, 고유 1건, 결측 0%) — 형식 `user@domain.tld` / 길이 20~20자 / 빈문자열 67%
+          - `phone`: `str` (phone, 고유 2건, 결측 0%) — 형식 `99999999999` / 길이 11~12자 / 빈문자열 33%
+          - `cellphone`: `str` (phone, 고유 3건, 결측 0%) — 형식 `999-9999-9999` / 길이 13~13자 / 연결 `REL_05`
+          - `customer_notification`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+          - `updated_date`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+          - `user_id`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+          - `user_name`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+          - `company_name`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+          - `company_registration_no`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+          - `buyer_zipcode`: `str` (numeric_str, 고유 3건, 결측 0%) — 범위 47,015.00~53,321.00 / 연결 `REL_04`
+          - `buyer_address1`: `str` (korean_text, 고유 3건, 결측 0%) — 길이 27~32자 / 연결 `REL_02`
+          - `buyer_address2`: `str` (korean_text, 고유 3건, 결측 0%) — 길이 9~16자 / 연결 `REL_03`
+        - `orders_body.orders[].shipping_fee_detail` (array, 항목 수 0~1개, 빈배열 67%)
+          - `orders_body.orders[].shipping_fee_detail[]` (object)
+            - `shipping_group_code`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 3,785~3,785
+            - `supplier_code`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `A9999999` / 길이 8~8자
+            - `shipping_fee`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+            - `cancel_shipping_fee`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+            - `additional_shipping_fee`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+            - `refunded_shipping_fee`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+            - `return_shipping_fee`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 0.00~0.00
+            - `orders_body.orders[].shipping_fee_detail[].items` (array, 항목 수 1~1개)
+              - `items[]`: `str` (code_mask, 고유 1건, 결측 0%) — 형식 `99999999-9999999-99` / 길이 19~19자
+        - `orders_body.orders[].regional_surcharge_detail` (array, 항목 수 0~0개, 빈배열 100%)
+        - `multiple_addresses`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+        - `exchange_rate`: `str` (numeric_str, 고유 1건, 결측 0%) — 범위 1.00~1.00
+        - `presentment_currency`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `orders_body.orders[].first_payment_methods` (array, 항목 수 1~1개)
+          - `first_payment_methods[]`: `str` (latin_text, 고유 2건, 결측 0%) — 길이 3~4자
+        - `naverpay_payment_information`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `include_tax`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+        - `tax_detail`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `service_type`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `service_data`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `show_shipping_address`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+        - `social_member_code`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `social_name`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `global_aio_order`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+        - `global_aio_captured`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+        - `global_aio_capture_status`: `str` (enum, 고유 1건, 결측 0%) — 길이 4~4자
+    - `orders_body.links` (array, 항목 수 0~0개, 빈배열 100%)
+  - `carriers_http`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 200~200 / 단위 100
+  - `carriers_body` (object)
+    - `carriers_body.carriers` (array, 항목 수 2~2개)
+      - `carriers_body.carriers[]` (object)
+        - `shop_no`: `int` (numeric_int, 고유 1건, 결측 0%) — 범위 1~1
+        - `carrier_id`: `int` (numeric_int, 고유 2건, 결측 0%) — 범위 1~4
+        - `shipping_carrier_code`: `str` (code_mask, 고유 2건, 결측 0%) — 형식 `9999` / 길이 4~4자
+        - `shipping_carrier`: `str` (korean_text, 고유 2건, 결측 0%) — 길이 4~4자
+        - `track_shipment_url`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `shipping_type`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+        - `contact`: `str` (phone, 고유 1건, 결측 50%) [null 50%] — 형식 `999-999-9999` / 길이 12~12자
+        - `secondary_contact`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `email`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `default_shipping_fee`: `str` (numeric_str, 고유 2건, 결측 0%) — 범위 0.00~4,000.00 / 단위 1,000
+        - `homepage_url`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `default_shipping_carrier`: `str` (enum, 고유 2건, 결측 0%) — 길이 1~1자
+        - `shipping_fee_setting`: `str` (enum, 고유 1건, 결측 0%) — 길이 1~1자
+        - `shipping_fee_setting_detail`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+        - `carriers_body.carriers[].express_exception_setting` (object)
+          - `weight`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+          - `volume`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+          - `shipping_type`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+          - `box_type`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+          - `sender_name`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+          - `sender_phone`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+          - `sender_cellphone`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+          - `sender_zipcode`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+          - `sender_address1`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+          - `sender_address2`: `empty` (empty, 고유 0건, 결측 100%) [null 100%] — 원시타입 `null`
+
+**부모-자식 식별자 일관성 규칙**
+- `orders_body.orders[].payment_amount` -> `orders_body.orders[].initial_order_amount.payment_amount` (auto_hierarchy, 일치율 100%)
+- `orders_body.orders[].payment_amount` -> `orders_body.orders[].actual_order_amount.payment_amount` (auto_hierarchy, 일치율 100%)
+- `orders_body.orders[].billing_name` -> `orders_body.orders[].buyer.name` (auto_hierarchy, 일치율 100%)
+
+## 파일·테이블 간 참조(연결) 관계
+- **REL_01** (value_overlap, 겹침 67%): `F01:orders_body.orders[].billing_name` ↔ `F01:orders_body.orders[].buyer.name` ↔ `F01:orders_body.orders[].receivers[].name`
+- **REL_02** (value_overlap, 겹침 100%): `F01:orders_body.orders[].buyer.buyer_address1` ↔ `F01:orders_body.orders[].receivers[].address1`
+- **REL_03** (value_overlap, 겹침 100%): `F01:orders_body.orders[].buyer.buyer_address2` ↔ `F01:orders_body.orders[].receivers[].address2`
+- **REL_04** (value_overlap, 겹침 100%): `F01:orders_body.orders[].buyer.buyer_zipcode` ↔ `F01:orders_body.orders[].receivers[].zipcode`
+- **REL_05** (value_overlap, 겹침 67%): `F01:orders_body.orders[].buyer.cellphone` ↔ `F01:orders_body.orders[].receivers[].cellphone`
+- **REL_06** (value_overlap, 겹침 100%): `F01:orders_body.orders[].items[].shipping_code` ↔ `F01:orders_body.orders[].receivers[].shipping_code`

@@ -32,7 +32,15 @@ from urllib.parse import parse_qs, urlparse
 from logistics_core.identifiers import WorkKind
 
 from .allocator import IdentifierAllocator, WorkAllocation
-from .channel_adapters import KST, CoupangChannelAdapter, ElevenStChannelAdapter, NaverChannelAdapter, compute_kst_cutoff
+from .channel_adapters import (
+    KST,
+    Cafe24ChannelAdapter,
+    CoupangChannelAdapter,
+    ElevenStChannelAdapter,
+    NaverChannelAdapter,
+    _parse_strict_int,
+    compute_kst_cutoff,
+)
 from .checklist import (
     ChecklistDocument,
     ChecklistRoundDelta,
@@ -52,7 +60,13 @@ from .hanjin_export import export_combined_hanjin_xlsx, export_hanjin_csv, expor
 from .invoice_service import InvoiceService, parse_hanjin_result_file_bytes
 from .ops_safety import RuntimeOwnerLock, backup_operations_db
 from .order_store import OrderDocumentStore
-from .packing_service import EXCLUDED_STATUSES, _extract_deliveries_from_order_doc, plan_deliveries_for_orders
+from .packing_service import (
+    EXCLUDED_STATUSES,
+    _extract_deliveries_from_order_doc,
+    compute_effective_line_qtys,
+    extract_exact_sku_code,
+    plan_deliveries_for_orders,
+)
 from .reporting import build_operational_report, extract_orders_rows
 from .sync_service import (
     ChannelSyncService,
@@ -61,7 +75,7 @@ from .sync_service import (
 )
 from .work_log import WorkLogger, explain_error_ko, status_label_ko
 
-ChannelAdapter = Union[CoupangChannelAdapter, NaverChannelAdapter, ElevenStChannelAdapter]
+ChannelAdapter = Union[CoupangChannelAdapter, NaverChannelAdapter, ElevenStChannelAdapter, Cafe24ChannelAdapter]
 
 
 class StaffWorkflowController:
@@ -235,10 +249,164 @@ class StaffWorkflowController:
             "orderItems": all_items,
         }
 
-    def _make_confirm_fn_for(self, account_code: str, adapter: ChannelAdapter) -> Any:
+    def _lookup_cf_delivery_context(
+        self, account_code: str, delivery_key: str, *, run_id: Optional[int] = None
+    ) -> Optional[dict[str, Any]]:
+        """Resolve Cafe24 `{orderId, shippingCode, shopNo, orderItemCodes, orderItems}` from SQLite."""
+        dk = str(delivery_key or "").strip()
+        if not dk:
+            return None
+        with self.db.read_connection() as conn:
+            arow = conn.execute(
+                "SELECT account_id FROM accounts WHERE account_code = ?",
+                (account_code,),
+            ).fetchone()
+            if arow is None:
+                return None
+            account_id = int(arow["account_id"])
+            snap_row = None
+            if run_id is not None:
+                snap_row = conn.execute(
+                    """
+                    SELECT external_order_id, plan_snapshot_json
+                    FROM run_deliveries
+                    WHERE run_id = ? AND account_id = ? AND delivery_key = ?
+                    LIMIT 1
+                    """,
+                    (run_id, account_id, dk),
+                ).fetchone()
+                if snap_row is None:
+                    # R3-P0-03: Fail-closed if frozen run_deliveries row is missing when run_id is given
+                    return {"bundle_mismatch": True, "shippingCode": dk}
+            expected_oid_filter = str(snap_row["external_order_id"] or "").strip() if snap_row is not None else ""
+            if expected_oid_filter:
+                # R3-P2-03: Fetch ONLY the frozen order row instead of scanning all account orders
+                rows = conn.execute(
+                    "SELECT external_order_id, latest_doc_json FROM orders WHERE account_id = ? AND external_order_id = ? LIMIT 1",
+                    (account_id, expected_oid_filter),
+                ).fetchall()
+            else:
+                # R3-P1-05 / R3-P2-03: Prefilter by delivery_key & order by latest observation matching packing_service
+                dk_esc = dk.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+                rows = conn.execute(
+                    """
+                    SELECT external_order_id, latest_doc_json
+                    FROM orders
+                    WHERE account_id = ? AND latest_doc_json LIKE ? ESCAPE '\\'
+                    ORDER BY COALESCE(source_observed_at_utc, '') DESC, order_pk DESC
+                    """,
+                    (account_id, f"%{dk_esc}%"),
+                ).fetchall()
+
+        matched_oid: Optional[str] = None
+        matched_shop_no: int = 1
+        matched_items: list[dict[str, Any]] = []
+        corrupt_oids: set[str] = set()
+
+        for r in rows:
+            ext_oid = str(r["external_order_id"] or "").strip()
+            try:
+                doc = json.loads(r["latest_doc_json"] or "{}")
+            except Exception:
+                if ext_oid:
+                    corrupt_oids.add(ext_oid)
+                continue
+            if not isinstance(doc, dict):
+                if ext_oid:
+                    corrupt_oids.add(ext_oid)
+                continue
+            ships = doc.get("shipments")
+            if isinstance(ships, list):
+                for sh in ships:
+                    if isinstance(sh, dict) and str(sh.get("shipmentBoxId") or sh.get("shippingCode") or "").strip() == dk:
+                        matched_oid = str(sh.get("orderId") or ext_oid).strip()
+                        try:
+                            matched_shop_no = int(sh.get("shopNo") or doc.get("shopNo") or 1)
+                        except (TypeError, ValueError):
+                            matched_shop_no = 1
+                        matched_items = [dict(it) for it in (sh.get("orderItems") or []) if isinstance(it, dict)]
+                        break
+            if matched_oid:
+                break
+
+        frozen_line_qtys_tuple: Optional[tuple[tuple[str, int], ...]] = None
+        if snap_row is not None:
+            expected_oid = str(snap_row["external_order_id"] or "").strip()
+            if not expected_oid or expected_oid in corrupt_oids or matched_oid != expected_oid:
+                return {"bundle_mismatch": True, "shippingCode": dk}
+            raw_snap = str(snap_row["plan_snapshot_json"] or "").strip()
+            if not raw_snap:
+                return {"bundle_mismatch": True, "shippingCode": dk}
+            try:
+                snap_obj = json.loads(raw_snap)
+            except Exception:
+                return {"bundle_mismatch": True, "shippingCode": dk}
+            if not isinstance(snap_obj, dict) or not isinstance(snap_obj.get("frozen_line_qtys"), list):
+                return {"bundle_mismatch": True, "shippingCode": dk}
+            frozen_pairs: list[tuple[str, int]] = []
+            for pair in snap_obj["frozen_line_qtys"]:
+                if isinstance(pair, (list, tuple)) and len(pair) == 2 and str(pair[0]).strip():
+                    q_int = _parse_strict_int(pair[1])
+                    if q_int is None or q_int <= 0:
+                        return {"bundle_mismatch": True, "shippingCode": dk}
+                    frozen_pairs.append((str(pair[0]).strip(), q_int))
+                else:
+                    return {"bundle_mismatch": True, "shippingCode": dk}
+            if not frozen_pairs:
+                # R3-P0-03: Empty frozen_line_qtys MUST be rejected explicitly
+                return {"bundle_mismatch": True, "shippingCode": dk}
+            frozen_line_qtys_tuple = tuple(sorted(frozen_pairs))
+            # P1-04: Verify exact active item composition & quantities (not subset) and no active claim
+            active_matched: list[dict[str, Any]] = []
+            for it in matched_items:
+                ist = str(it.get("itemStatus") or "").strip().upper()
+                if ist in ("CANCELED", "RETURNED", "EXCHANGED"):
+                    continue
+                if it.get("claimStatus") or str(it.get("marketCancelRequest") or "").strip().upper() in ("T", "Y", "TRUE", "1"):
+                    return {"bundle_mismatch": True, "shippingCode": dk}
+                raw_cq = it.get("claimQuantity")
+                if raw_cq not in (None, "", 0, "0"):
+                    return {"bundle_mismatch": True, "shippingCode": dk}
+                if ist.startswith("UNKNOWN_STAT_") or ist in ("MIXED_STATUS_HOLD", "SHIPPING_HOLD"):
+                    return {"bundle_mismatch": True, "shippingCode": dk}
+                active_matched.append(it)
+            current_qtys = compute_effective_line_qtys(active_matched)
+            if current_qtys != frozen_line_qtys_tuple:
+                return {"bundle_mismatch": True, "shippingCode": dk}
+
+        if not matched_oid:
+            return None
+        codes = [
+            str(it.get("orderItemCode") or it.get("order_item_code") or "").strip()
+            for it in matched_items
+            if str(it.get("itemStatus") or "").strip().upper() not in ("CANCELED", "RETURNED", "EXCHANGED")
+            and str(it.get("orderItemCode") or it.get("order_item_code") or "").strip()
+        ]
+        return {
+            "orderId": matched_oid,
+            "shippingCode": dk,
+            "shopNo": matched_shop_no,
+            "orderItemCodes": codes,
+            "orderItems": matched_items,
+            "frozenLineQtys": frozen_line_qtys_tuple,
+        }
+
+    def _make_confirm_fn_for(
+        self,
+        account_code: str,
+        adapter: ChannelAdapter,
+        *,
+        run_id: Optional[int] = None,
+        require_remote_precheck: bool = True,
+    ) -> Any:
         if isinstance(adapter, ElevenStChannelAdapter):
             return adapter.make_confirm_fn(
-                order_lookup_fn=lambda dk, ac=account_code: self._lookup_st_delivery_context(ac, dk)
+                order_lookup_fn=lambda dk, ac=account_code, rid=run_id: self._lookup_st_delivery_context(ac, dk, run_id=rid)
+            )
+        if isinstance(adapter, Cafe24ChannelAdapter):
+            return adapter.make_confirm_fn(
+                order_lookup_fn=lambda dk, ac=account_code, rid=run_id: self._lookup_cf_delivery_context(ac, dk, run_id=rid),
+                require_remote_precheck=require_remote_precheck,
             )
         return adapter.make_confirm_fn()
 
@@ -249,7 +417,26 @@ class StaffWorkflowController:
             return adapter.make_confirm_reconcile_fn(
                 order_lookup_fn=lambda dk, ac=account_code, rid=run_id: self._lookup_st_delivery_context(ac, dk, run_id=rid)
             )
+        if isinstance(adapter, Cafe24ChannelAdapter):
+            return adapter.make_confirm_reconcile_fn(
+                order_lookup_fn=lambda dk, ac=account_code, rid=run_id: self._lookup_cf_delivery_context(ac, dk, run_id=rid)
+            )
         return adapter.make_confirm_reconcile_fn()
+
+    def _make_invoice_register_fn_for(
+        self,
+        account_code: str,
+        adapter: ChannelAdapter,
+        *,
+        run_id: Optional[int] = None,
+        require_remote_precheck: bool = True,
+    ) -> Any:
+        if isinstance(adapter, Cafe24ChannelAdapter):
+            return adapter.make_invoice_register_fn(
+                order_lookup_fn=lambda dk, ac=account_code, rid=run_id: self._lookup_cf_delivery_context(ac, dk, run_id=rid),
+                require_remote_precheck=require_remote_precheck,
+            )
+        return adapter.make_invoice_register_fn()
 
     def _make_invoice_reconcile_fn_for(
         self, account_code: str, adapter: ChannelAdapter, *, run_id: Optional[int] = None
@@ -257,6 +444,10 @@ class StaffWorkflowController:
         if isinstance(adapter, ElevenStChannelAdapter):
             return adapter.make_invoice_reconcile_fn(
                 order_lookup_fn=lambda dk, ac=account_code, rid=run_id: self._lookup_st_delivery_context(ac, dk, run_id=rid)
+            )
+        if isinstance(adapter, Cafe24ChannelAdapter):
+            return adapter.make_invoice_reconcile_fn(
+                order_lookup_fn=lambda dk, ac=account_code, rid=run_id: self._lookup_cf_delivery_context(ac, dk, run_id=rid)
             )
         return adapter.make_invoice_reconcile_fn()
 
@@ -374,6 +565,8 @@ class StaffWorkflowController:
             return "CP_LIST_ACCEPT"
         if channel_prefix == "ST":
             return "ST_COMPLETE"
+        if channel_prefix == "CF":
+            return "CF_ORDERS_ORDER_DATE"
         return "NV_CHANGED"
 
     def run_day_start_or_sync(
@@ -403,8 +596,8 @@ class StaffWorkflowController:
         # F13: Resolve KST fixed cutoff, independent per-stream checkpoints, and unrecovered failed ranges
         cutoff = cutoff_kst or compute_kst_cutoff(work_date, now_kst=datetime.now(KST))
         account_id, ch_prefix, existing_orders = self._load_account_orders(account_code)
-        open_st_ord_nos: list[str] = []
-        if isinstance(adapter, ElevenStChannelAdapter) and resolved_scope in ("FULL", "INCREMENTAL"):
+        open_refresh_ord_nos: list[str] = []
+        if isinstance(adapter, (ElevenStChannelAdapter, Cafe24ChannelAdapter)) and resolved_scope in ("FULL", "INCREMENTAL"):
             for eo in existing_orders:
                 e_oid = str(eo.get("external_order_id") or "").strip()
                 if not e_oid:
@@ -421,8 +614,8 @@ class StaffWorkflowController:
                         and str(sh.get("status") or "").strip().upper() in ("", "PAYED", "PREPARING", "ACCEPT")
                         for sh in ships
                     )
-                if has_open and e_oid not in open_st_ord_nos:
-                    open_st_ord_nos.append(e_oid)
+                if has_open and e_oid not in open_refresh_ord_nos:
+                    open_refresh_ord_nos.append(e_oid)
         cp_details = self.order_store.get_checkpoint_details(account_id)
         stream_checkpoints: dict[str, Optional[str]] = {}
         corrupt_unrecoverable_streams: set[str] = set()
@@ -495,7 +688,7 @@ class StaffWorkflowController:
 
         if resolved_scope in ("FULL", "INCREMENTAL", "PRE_CLOSE"):
             if resolved_scope == "FULL":
-                if isinstance(adapter, ElevenStChannelAdapter):
+                if isinstance(adapter, (ElevenStChannelAdapter, Cafe24ChannelAdapter)):
                     streams = adapter.fetch_full_orders(
                         work_date,
                         checkpoint_iso=checkpoint_iso,
@@ -503,7 +696,7 @@ class StaffWorkflowController:
                         pending_failed_ranges=pending_failed_ranges,
                         pending_discovery_ids=pending_discovery_ids,
                         cutoff_kst=cutoff,
-                        open_order_ids=open_st_ord_nos,
+                        open_order_ids=open_refresh_ord_nos,
                     )
                 else:
                     streams = adapter.fetch_full_orders(
@@ -524,7 +717,7 @@ class StaffWorkflowController:
                     cutoff_kst=cutoff,
                 )
             else:
-                if isinstance(adapter, ElevenStChannelAdapter):
+                if isinstance(adapter, (ElevenStChannelAdapter, Cafe24ChannelAdapter)):
                     streams = adapter.fetch_incremental_q_orders(
                         work_date,
                         checkpoint_iso=checkpoint_iso,
@@ -532,7 +725,7 @@ class StaffWorkflowController:
                         pending_failed_ranges=pending_failed_ranges,
                         pending_discovery_ids=pending_discovery_ids,
                         cutoff_kst=cutoff,
-                        open_order_ids=open_st_ord_nos,
+                        open_order_ids=open_refresh_ord_nos,
                     )
                 else:
                     streams = adapter.fetch_incremental_q_orders(
@@ -2002,6 +2195,15 @@ class StaffWorkflowController:
                                     (lambda _c=chunk_oids: adapter.fetch_order_status_by_ord_nos(_c, stream_name="ST_ORDER_STATUS")),
                                 )
                             )
+                elif isinstance(adapter, Cafe24ChannelAdapter):
+                    target_oids = list(dict.fromkeys(oid for oid, _dk in unverified_pairs if oid))
+                    for oid in target_oids:
+                        detail_streams.append(
+                            (
+                                "CF_PRE_CLOSE_DETAIL",
+                                (lambda _oid=oid: adapter.fetch_order_detail(_oid, stream_name="CF_PRE_CLOSE_DETAIL")),
+                            )
+                        )
                 if detail_streams:
                     self.logger.emit(
                         level="INFO",
@@ -2021,8 +2223,37 @@ class StaffWorkflowController:
                         finish_work=False,
                         trace_consumer=adapter.consume_http_traces,
                     )
-                    verified_dkeys.update(detail_out.verified_delivery_keys)
-                    verified_pairs.update(detail_out.verified_order_delivery_pairs)
+                    # P1-01 / P1-A: For any Cafe24 order whose detail read succeeded with a NEWER
+                    # snapshot OR failed structurally (`failed_detail_order_ids`), REPLACE its prior
+                    # verification entries with the fresh detail result; stale detail reads never revoke
+                    # fresher list verifications!
+                    if isinstance(adapter, Cafe24ChannelAdapter):
+                        replaced_oids = set(detail_out.newer_observed_order_ids or ()) | set(
+                            detail_out.failed_detail_order_ids or ()
+                        )
+                        if replaced_oids:
+                            fresh_ver_pairs = set(detail_out.verified_order_delivery_pairs or ())
+                            revoked_pairs = [
+                                (oid, dk)
+                                for (oid, dk) in verified_pairs
+                                if oid in replaced_oids and (oid, dk) not in fresh_ver_pairs
+                            ]
+                            for rp in revoked_pairs:
+                                if rp not in unverified_pairs:
+                                    unverified_pairs.append(rp)
+                                if rp[1] not in unverified_dkeys:
+                                    unverified_dkeys.append(rp[1])
+                            verified_pairs = {
+                                (oid, dk) for (oid, dk) in verified_pairs if oid not in replaced_oids
+                            }
+                            verified_pairs.update(fresh_ver_pairs)
+                            verified_dkeys = {dk for _oid, dk in verified_pairs}
+                        else:
+                            verified_dkeys.update(detail_out.verified_delivery_keys)
+                            verified_pairs.update(detail_out.verified_order_delivery_pairs)
+                    else:
+                        verified_dkeys.update(detail_out.verified_delivery_keys)
+                        verified_pairs.update(detail_out.verified_order_delivery_pairs)
                     account_id, ch_prefix, orders = self._load_account_orders(account_code)
 
             if use_pair_verification:
@@ -2277,8 +2508,21 @@ class StaffWorkflowController:
                 details={"run_id": run_id, "rejected_count": len(imp.rejected_rows)},
             )
         dup_cnt = sum(1 for r in imp.rejected_rows if r.reason.startswith("DUPLICATE_"))
-        locked_cnt = sum(1 for r in imp.rejected_rows if r.reason == "ALREADY_REGISTERED_LOCKED")
+        finalized_locked_cnt = sum(1 for r in imp.rejected_rows if r.reason == "ALREADY_REGISTERED_LOCKED")
+        pending_locked_cnt = sum(1 for r in imp.rejected_rows if r.reason == "PENDING_RECONCILE_LOCKED")
+        # P2-01: Keep `locked_count` as total protected count (finalized + pending) for backward compatibility
+        # with existing callers/tests while exposing explicit breakdown fields.
+        locked_cnt = finalized_locked_cnt + pending_locked_cnt
         mismatch_cnt = len(imp.rejected_rows) - dup_cnt - locked_cnt
+        if pending_locked_cnt > 0:
+            self.logger.emit(
+                level="WARNING",
+                category="IMPORTANT_NOTICE",
+                phase="HANJIN",
+                message_ko=f"미확정 송장등록 보호 {pending_locked_cnt}건 (Run #{run_id}) — 이전 송장등록 결과가 미확정 상태라 덮어쓰기를 차단했습니다.",
+                next_action_ko="'송장 상태 재확인 및 재개'를 먼저 실행해 실제 등록 여부를 확인하세요.",
+                details={"run_id": run_id, "pending_locked_count": pending_locked_cnt},
+            )
         return {
             "status": imp.status,
             "run_id": imp.run_id,
@@ -2288,6 +2532,8 @@ class StaffWorkflowController:
             "incomplete_count": len(imp.incomplete_delivery_keys),
             "duplicate_count": dup_cnt,
             "locked_count": locked_cnt,
+            "finalized_locked_count": finalized_locked_cnt,
+            "pending_locked_count": pending_locked_cnt,
             "mismatch_count": mismatch_cnt,
             "rejected_rows": [asdict(r) for r in imp.rejected_rows],
             "ready_delivery_keys": list(imp.ready_delivery_keys),
@@ -2319,6 +2565,8 @@ class StaffWorkflowController:
         total_incomplete = 0
         total_dup = 0
         total_locked = 0
+        total_finalized_locked = 0
+        total_pending_locked = 0
         total_mismatch = len(unassigned)
 
         for rid in sorted(grouped.keys()):
@@ -2328,9 +2576,15 @@ class StaffWorkflowController:
             total_ready += int(sub.get("ready_count") or 0)
             total_incomplete += int(sub.get("incomplete_count") or 0)
             total_dup += int(sub.get("duplicate_count") or 0)
-            total_locked += int(sub.get("locked_count") or 0)
+            sub_fin = int(sub.get("finalized_locked_count") or 0)
+            sub_pend = int(sub.get("pending_locked_count") or 0)
+            sub_lck = int(sub.get("locked_count") or (sub_fin + sub_pend))
+            total_finalized_locked += sub_fin
+            total_pending_locked += sub_pend
+            total_locked += max(sub_lck, sub_fin + sub_pend)
             total_mismatch += int(sub.get("mismatch_count") or 0)
 
+        # P1-04: Account for ALL locked rows (including pending_locked_count) in combined status & summary
         has_rejected = (total_dup + total_locked + total_mismatch) > 0
         if total_matched > 0 and not has_rejected:
             status = "IMPORTED"
@@ -2350,8 +2604,17 @@ class StaffWorkflowController:
                 f"(대상 Run {run_label}, 매칭 {total_matched}박스, 등록가능 {total_ready}건, "
                 f"반려/미식별 {total_dup + total_locked + total_mismatch}건, {elapsed:.1f}초)"
             ),
-            next_action_ko=None if status == "IMPORTED" else "출고번호(R{Run}-V{버전}-X{박스ID})가 누락되거나 불일치한 행을 확인하세요.",
-            details={"filename": filename, "run_ids": sorted(grouped.keys()), "unassigned_count": len(unassigned)},
+            next_action_ko=None if status == "IMPORTED" else (
+                "'송장 상태 재확인 및 재개'로 미확정 배송 상태를 먼저 확인하세요."
+                if total_pending_locked > 0 and total_mismatch == 0 and total_dup == 0
+                else "출고번호(R{Run}-V{버전}-X{박스ID})가 누락되거나 불일치한 행 및 미확정 보호 건을 확인하세요."
+            ),
+            details={
+                "filename": filename,
+                "run_ids": sorted(grouped.keys()),
+                "unassigned_count": len(unassigned),
+                "pending_locked_count": total_pending_locked,
+            },
         )
         return {
             "status": status,
@@ -2363,6 +2626,8 @@ class StaffWorkflowController:
             "incomplete_count": total_incomplete,
             "duplicate_count": total_dup,
             "locked_count": total_locked,
+            "finalized_locked_count": total_finalized_locked,
+            "pending_locked_count": total_pending_locked,
             "mismatch_count": total_mismatch,
             "unassigned_rows": unassigned,
             "runs": per_run,
@@ -2374,7 +2639,7 @@ class StaffWorkflowController:
             account_code,
             work_date,
             run_id,
-            register_fn=adapter.make_invoice_register_fn(),
+            register_fn=self._make_invoice_register_fn_for(account_code, adapter, run_id=run_id),
         )
         return {
             "status": reg.status,
@@ -2530,7 +2795,12 @@ class StaffWorkflowController:
             expected_work_date=work_date,
         )
         resumed = self.close_service.resume_close_run(
-            account_code, work_date, run_id, confirm_fn=self._make_confirm_fn_for(account_code, adapter)
+            account_code,
+            work_date,
+            run_id,
+            confirm_fn=self._make_confirm_fn_for(
+                account_code, adapter, run_id=run_id, require_remote_precheck=True
+            ),
         )
         # F-17: Report true Run-wide remaining failed/unknown counts from DB so UI & logs stay consistent
         with self.db.read_connection() as conn:
@@ -2594,7 +2864,9 @@ class StaffWorkflowController:
             expected_account_code=account_code,
         )
         resumed = self.invoice_service.resume_invoice_registration(
-            account_code, run_id, register_fn=adapter.make_invoice_register_fn()
+            account_code,
+            run_id,
+            register_fn=self._make_invoice_register_fn_for(account_code, adapter, run_id=run_id),
         )
         # F-17: Report true Run-wide remaining failed/unknown counts from DB alongside reconciled summary
         with self.db.read_connection() as conn:
@@ -2769,6 +3041,45 @@ class StaffWorkflowController:
             else:
                 for st_sname, st_rr in adapter.fetch_recent_orders_for_single_detail(wd):
                     streams.append((st_sname, (lambda _rr=st_rr: _rr)))
+        elif isinstance(adapter, Cafe24ChannelAdapter):
+            cf_oids: list[str] = []
+            if resolved_oid:
+                cf_oids.append(resolved_oid)
+            elif qid:
+                cf_ctx = self._lookup_cf_delivery_context(acc, qid)
+                if cf_ctx and cf_ctx.get("orderId"):
+                    cf_oids.append(str(cf_ctx["orderId"]))
+                else:
+                    # P2-05: Exact account-wide match on MarketPlus marketOrderNo (no 20-row truncation)
+                    with self.db.read_connection() as conn:
+                        cur = conn.execute(
+                            "SELECT external_order_id, latest_doc_json FROM orders WHERE account_id = ? AND latest_doc_json LIKE ? ORDER BY order_pk DESC",
+                            (account_id, f"%{qid}%"),
+                        )
+                        for cr in cur:
+                            try:
+                                cdoc = json.loads(cr["latest_doc_json"] or "{}")
+                            except Exception:
+                                continue
+                            if not isinstance(cdoc, dict):
+                                continue
+                            cships = cdoc.get("shipments") if isinstance(cdoc.get("shipments"), list) else []
+                            if str(cdoc.get("marketOrderNo") or "").strip() == qid or any(
+                                isinstance(sh, dict) and str(sh.get("marketOrderNo") or "").strip() == qid
+                                for sh in cships
+                            ):
+                                oid_m = str(cr["external_order_id"])
+                                if oid_m not in cf_oids:
+                                    cf_oids.append(oid_m)
+                    if len(cf_oids) > 1:
+                        raise ValueError(f"AMBIGUOUS_MARKET_ORDER_NO:{qid}:{','.join(cf_oids)}")
+                    if not cf_oids:
+                        cf_oids.append(qid)
+            target_keys = list(dict.fromkeys(cf_oids))
+            for oid in target_keys:
+                streams.append(
+                    ("CF_SINGLE_DETAIL", (lambda _oid=oid: adapter.fetch_order_detail(_oid, stream_name="CF_SINGLE_DETAIL")))
+                )
         else:
             raise ValueError(f"UNSUPPORTED_ADAPTER_FOR_SINGLE_DETAIL:{acc}")
 
@@ -2939,7 +3250,7 @@ class StaffWorkflowController:
 
         if not resolved_oid and updated_oids:
             resolved_oid = updated_oids[0]
-        if not resolved_oid:
+        if not resolved_oid and not isinstance(adapter, Cafe24ChannelAdapter):
             with self.db.read_connection() as conn:
                 r3 = conn.execute(
                     """
@@ -3081,22 +3392,97 @@ def _summarize_order_doc(doc: dict[str, Any]) -> dict[str, Any]:
     ).strip()
 
     items: list[dict[str, Any]] = []
-    cp_items: list[dict[str, Any]] = []
+    cp_items_with_ship: list[tuple[dict[str, Any], str, str]] = []
+    shipments_summary: list[dict[str, Any]] = []
     if isinstance(doc.get("orderItems"), list) and doc.get("orderItems"):
-        cp_items = [it for it in doc["orderItems"] if isinstance(it, dict)]
+        for it in doc["orderItems"]:
+            if isinstance(it, dict):
+                cp_items_with_ship.append((it, "", receiver_name))
     elif ship_list:
         for sh in ship_list:
-            if isinstance(sh.get("orderItems"), list):
-                cp_items.extend(it for it in sh["orderItems"] if isinstance(it, dict))
-    if cp_items:
-        for it in cp_items:
+            sh_sc = str(sh.get("shipmentBoxId") or sh.get("shippingCode") or "").strip()
+            sh_recv = sh.get("receiver") if isinstance(sh.get("receiver"), dict) else {}
+            # P2-04: Never silently attribute a shipment with missing/conflicting receiver to receiver #1
+            sh_rname = str(sh_recv.get("name") or sh.get("receiverName") or "").strip()
+            sh_rphone = str(sh_recv.get("safeNumber") or sh_recv.get("receiverNumber") or sh.get("receiverSafeNumber") or "").strip()
+            # P2-A: Preserve ALL distinct phone numbers (receiverNumber & tel2) so secondary landline is never dropped!
+            sh_extra_phones = [
+                p
+                for p in (
+                    str(sh_recv.get("receiverNumber") or "").strip(),
+                    str(sh_recv.get("tel2") or "").strip(),
+                )
+                if p and p != sh_rphone
+            ]
+            sh_rphone2 = sh_extra_phones[0] if sh_extra_phones else ""
+            sh_rphone3 = sh_extra_phones[1] if len(sh_extra_phones) > 1 and sh_extra_phones[1] != sh_rphone2 else ""
+            sh_raddr = " ".join(
+                p
+                for p in (
+                    str(sh_recv.get("addr1") or sh.get("receiverAddress") or "").strip(),
+                    str(sh_recv.get("addr2") or "").strip(),
+                )
+                if p
+            ).strip()
+            sh_items_list = [it for it in (sh.get("orderItems") or ()) if isinstance(it, dict)]
+            for it in sh_items_list:
+                cp_items_with_ship.append((it, sh_sc, sh_rname))
+            shipments_summary.append(
+                {
+                    "shipping_code": sh_sc,
+                    "receiver_name": sh_rname,
+                    "phone": sh_rphone,
+                    "phone2": sh_rphone2,
+                    "phone3": sh_rphone3,
+                    "address": sh_raddr,
+                    "item_count": len(sh_items_list),
+                    "total_qty": sum(int(it.get("shippingCount") or it.get("quantity") or 0) for it in sh_items_list),
+                }
+            )
+    if len(shipments_summary) > 1:
+        # R3-P2-05: Distinguish multi-recipient shipments clearly instead of attributing all items to receiver #1
+        distinct_recvs = list(
+            dict.fromkeys((s["receiver_name"], s["address"]) for s in shipments_summary if s["receiver_name"] or s["address"])
+        )
+        if len(distinct_recvs) > 1 and receiver_name:
+            receiver_name = f"{receiver_name} 외 {len(distinct_recvs) - 1}곳"
+
+    if cp_items_with_ship:
+        for it, sh_sc, sh_rname in cp_items_with_ship:
             name = str(it.get("sellerProductName") or it.get("vendorItemName") or it.get("productName") or "").strip()
             opt = str(it.get("sellerProductItemName") or it.get("vendorItemName") or "").strip()
             if opt == name:
                 opt = ""
-            sku = str(it.get("externalVendorSkuCode") or it.get("sellerStockCd") or it.get("sellerPrdCd") or it.get("vendorItemId") or "").strip()
+            # P2-04: Preserve exact raw SKU without .strip() for Cafe24 (M03) so whitespace-distinct SKUs
+            # look up the exact ProductMaster alias instead of colliding with stripped codes.
+            is_cf_item = any(
+                k in it for k in ("custom_variant_code", "custom_product_code", "market_custom_variant_code", "orderItemCode")
+            )
+            if is_cf_item:
+                cf_raw_sku, _ = extract_exact_sku_code("CF", it)
+                sku = cf_raw_sku if cf_raw_sku is not None else ""
+            else:
+                raw_sku = (
+                    it.get("externalVendorSkuCode")
+                    if it.get("externalVendorSkuCode") not in (None, "")
+                    else (
+                        it.get("sellerStockCd")
+                        if it.get("sellerStockCd") not in (None, "")
+                        else (
+                            it.get("sellerPrdCd")
+                            if it.get("sellerPrdCd") not in (None, "")
+                            else it.get("vendorItemId")
+                        )
+                    )
+                )
+                sku = str(raw_sku) if raw_sku is not None else ""
             qty = int(it.get("shippingCount") or it.get("quantity") or 0)
-            items.append({"name": name, "option": opt, "sku": sku, "qty": qty})
+            entry_it: dict[str, Any] = {"name": name, "option": opt, "sku": sku, "qty": qty}
+            if len(shipments_summary) > 1 and sh_sc:
+                entry_it["shipping_code"] = sh_sc
+                if sh_rname:
+                    entry_it["receiver_name"] = sh_rname
+            items.append(entry_it)
     elif po_list:
         for po in po_list:
             if not isinstance(po, dict):
@@ -3135,6 +3521,9 @@ def _summarize_order_doc(doc: dict[str, Any]) -> dict[str, Any]:
         or ""
     ).strip()
     option_summary = str(items[0].get("option") or "").strip() if items else ""
+    market_id = str(doc.get("marketId") or first_ship.get("marketId") or "").strip()
+    market_label_ko = str(doc.get("marketLabelKo") or first_ship.get("marketLabelKo") or "").strip()
+    market_order_no = str(doc.get("marketOrderNo") or first_ship.get("marketOrderNo") or "").strip()
     return {
         "receiver_name": receiver_name,
         "orderer_name": orderer_name,
@@ -3147,7 +3536,11 @@ def _summarize_order_doc(doc: dict[str, Any]) -> dict[str, Any]:
         "doc_tracking_no": doc_tracking_no,
         "ordered_at": ordered_at,
         "option_summary": option_summary,
+        "market_id": market_id,
+        "market_label_ko": market_label_ko,
+        "market_order_no": market_order_no,
         "items": items,
+        "shipments_summary": shipments_summary,
         "item_count": len(items),
         "total_qty": total_qty,
         "product_summary": product_summary,
@@ -3157,6 +3550,8 @@ def _summarize_order_doc(doc: dict[str, Any]) -> dict[str, Any]:
 _ORDER_STATUS_GROUPS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("PAYED", "결제완료", ("ACCEPT", "PAYED")),
     ("CONFIRMED", "발주확정", ("CONFIRMED", "INSTRUCT", "PREPARING")),
+    ("SHIPPING_STANDBY", "배송대기", ("SHIPPING_STANDBY",)),
+    ("SHIPPING_HOLD", "배송보류", ("SHIPPING_HOLD",)),
     ("PARTIAL_SHIPPED", "부분 등록 완료", ("PARTIAL_SHIPPED",)),
     ("SHIPPED", "송장등록 완료", ("INVOICE_REGISTERED", "EXTERNAL_MANUAL_DISPATCH", "DISPATCHED", "DEPARTURE", "NONE_TRACKING")),
     ("DELIVERING", "배송중", ("DELIVERING",)),
@@ -3286,6 +3681,9 @@ def list_stored_orders_payload(
             "tracking_no": _get_tracking_str(acc_code, ext_oid, summ),
             "ordered_at": summ["ordered_at"],
             "option_summary": summ["option_summary"],
+            "market_id": summ.get("market_id", ""),
+            "market_label_ko": summ.get("market_label_ko", ""),
+            "market_order_no": summ.get("market_order_no", ""),
             "product_summary": summ["product_summary"],
             "total_qty": summ["total_qty"],
             "_items": summ["items"],
@@ -3297,23 +3695,55 @@ def list_stored_orders_payload(
             skus: list[str] = []
             for row_item in items_page:
                 for it in row_item.get("_items") or ():
-                    sku = str(it.get("sku") or "").strip()
-                    if sku:
+                    raw_sku = it.get("sku")
+                    sku = raw_sku if isinstance(raw_sku, str) else (str(raw_sku) if raw_sku is not None else "")
+                    if sku != "":
                         skus.append(sku)
             unique_skus = list(dict.fromkeys(skus))
             if unique_skus:
                 try:
-                    snap = master_repo.read_codes(unique_skus, contract_id=contract_id)
-                    for code, prod in snap.products.items():
-                        al = str(getattr(prod, "item_alias", "") or "").strip()
+                    snap = master_repo.read_codes(tuple(unique_skus), contract_id=contract_id)
+                    # R3-P2-04: Read aliases from real MasterSnapshot.results / packing.items
+                    packing_name_by_id: dict[int, str] = {}
+                    packing_obj = getattr(snap, "packing", None)
+                    if packing_obj is not None:
+                        for ip in getattr(packing_obj, "items", ()) or ():
+                            iid = getattr(ip, "item_id", None)
+                            cname = str(getattr(ip, "checklist_name", "") or "").strip()
+                            if iid is not None and cname:
+                                packing_name_by_id[int(iid)] = cname
+                    for lu in getattr(snap, "results", ()) or ():
+                        if getattr(lu, "status", None) != "FOUND":
+                            continue
+                        code = getattr(lu, "code", None)
+                        if not isinstance(code, str) or code == "":
+                            continue
+                        al = ""
+                        # P2-03: Match component item_id (NOT sales_product_id) against packing_name_by_id!
+                        comps = getattr(lu, "components", ()) or ()
+                        if comps:
+                            c0 = comps[0]
+                            cid = getattr(c0, "item_id", None)
+                            if cid is not None and int(cid) in packing_name_by_id:
+                                al = packing_name_by_id[int(cid)]
+                            if not al:
+                                al = str(getattr(c0, "item_name", "") or "").strip()
+                        if not al:
+                            al = str(getattr(lu, "product_name", "") or "").strip()
                         if al:
                             alias_map[code] = al
+                    if hasattr(snap, "products") and isinstance(snap.products, dict):
+                        for code, prod in snap.products.items():
+                            al = str(getattr(prod, "item_alias", "") or "").strip()
+                            if al and code not in alias_map:
+                                alias_map[code] = al
                 except Exception:
                     alias_map = {}
         for row_item in items_page:
             raw_items = row_item.pop("_items", None) or []
             if alias_map and raw_items:
-                first_sku = str(raw_items[0].get("sku") or "").strip()
+                r0 = raw_items[0].get("sku")
+                first_sku = r0 if isinstance(r0, str) else (str(r0) if r0 is not None else "")
                 first_alias = alias_map.get(first_sku)
                 if first_alias:
                     row_item["product_summary"] = (
@@ -3524,6 +3954,14 @@ def list_stored_orders_payload(
                 for ph in (summ["phone"], summ["phone2"], summ["orderer_phone"])
                 if ph
             )
+            ship_recvs_text = " ".join(
+                f"{sh.get('shipping_code', '')} {sh.get('receiver_name', '')} {sh.get('phone', '')} "
+                f"{''.join(ch for ch in str(sh.get('phone', '')) if ch.isdigit())} "
+                f"{sh.get('phone2', '')} {''.join(ch for ch in str(sh.get('phone2', '')) if ch.isdigit())} "
+                f"{sh.get('phone3', '')} {''.join(ch for ch in str(sh.get('phone3', '')) if ch.isdigit())} "
+                f"{sh.get('address', '')}"
+                for sh in (summ.get("shipments_summary") or ())
+            )
             haystack = " ".join(
                 [
                     ext_id,
@@ -3541,6 +3979,10 @@ def list_stored_orders_payload(
                     trk_str,
                     summ["delivery_memo"],
                     summ["address"],
+                    ship_recvs_text,
+                    summ.get("market_id", ""),
+                    summ.get("market_label_ko", ""),
+                    summ.get("market_order_no", ""),
                     " ".join(f"{it['name']} {it['option']} {it['sku']}" for it in summ["items"]),
                 ]
             ).lower()
@@ -4366,7 +4808,9 @@ async function refresh(mode) {
   const cpWait = (wch.CP && wch.CP.deliveries) || 0;
   const nvWait = (wch.NV && wch.NV.deliveries) || 0;
   const stWait = (wch.ST && wch.ST.deliveries) || 0;
+  const cfWait = (wch.CF && wch.CF.deliveries) || 0;
   const hasStAccount = (data.accounts || []).some(a => String(a.account_code || '').toUpperCase().startsWith('ST'));
+  const hasCfAccount = (data.accounts || []).some(a => String(a.account_code || '').toUpperCase().startsWith('CF'));
   const waitDel = ts.waiting_deliveries != null ? ts.waiting_deliveries : (ts.open_deliveries || 0);
   const waitBox = ts.waiting_boxes != null ? ts.waiting_boxes : (ts.open_boxes || 0);
   const waitUnits = ts.waiting_units != null ? ts.waiting_units : (ts.open_units || 0);
@@ -4434,7 +4878,7 @@ async function refresh(mode) {
       val: summaryInc ? '계산 오류 (확인 필요)' : `${waitDel}건 / ${waitBox}박스`,
       sub: summaryInc
         ? `상품마스터/DB 계산 중 오류 발생 (${escHtml(ts.summary_error || '상세 미상')}) — 상품마스터 연결을 확인하세요.`
-        : `쿠팡 ${cpWait}건 · 네이버 ${nvWait}건${(hasStAccount || stWait > 0) ? ` · 11번가 ${stWait}건` : ''} (마감 전 ${openDel}건)<div style="margin-top:3px;font-weight:700;color:#1e3a8a;">총 포장 수량: ${Number(waitUnits || 0).toLocaleString()}개</div>`
+        : `쿠팡 ${cpWait}건 · 네이버 ${nvWait}건${(hasStAccount || stWait > 0) ? ` · 11번가 ${stWait}건` : ''}${(hasCfAccount || cfWait > 0) ? ` · 카페24 ${cfWait}건` : ''} (마감 전 ${openDel}건)<div style="margin-top:3px;font-weight:700;color:#1e3a8a;">총 포장 수량: ${Number(waitUnits || 0).toLocaleString()}개</div>`
     },
     {
       cls: shippedDel > 0 ? 'kpi-card kpi-ok' : 'kpi-card',
@@ -4767,8 +5211,10 @@ async function runAction(url, extra) {
       const inc = data.incomplete_count != null ? data.incomplete_count : (data.incomplete_delivery_keys || []).length;
       const dup = data.duplicate_count || 0;
       const lck = data.locked_count || 0;
+      const plck = data.pending_locked_count || 0;
+      const flck = data.finalized_locked_count != null ? data.finalized_locked_count : Math.max(0, lck - plck);
       const mis = data.mismatch_count != null ? data.mismatch_count : Math.max(0, (data.rejected_rows || []).length - dup - lck);
-      summaryParts.push(`매칭 ${data.matched_boxes}박스 · 등록가능 ${rdy}건 · 누락/미완료 ${inc}건 · 매칭실패 ${mis}건 · 중복 ${dup}건` + (lck > 0 ? ` · 기등록보호 ${lck}건` : ''));
+      summaryParts.push(`매칭 ${data.matched_boxes}박스 · 등록가능 ${rdy}건 · 누락/미완료 ${inc}건 · 매칭실패 ${mis}건 · 중복 ${dup}건` + (flck > 0 ? ` · 기등록보호 ${flck}건` : '') + (plck > 0 ? ` · 미확정보호 ${plck}건` : ''));
     }
     if (data.backup_file) summaryParts.push('파일 ' + data.backup_file);
     if (data.held_unverified_orders > 0) summaryParts.push(`최신 상태 미확인 보류 ${data.held_unverified_orders}건`);
@@ -4978,6 +5424,7 @@ function orderStatusKo(st) {
   const m = {
     PAYED: '결제완료', ACCEPT: '결제완료',
     CONFIRMED: '발주확정', INSTRUCT: '발주확정', PREPARING: '발주확정',
+    SHIPPING_STANDBY: '배송대기', SHIPPING_HOLD: '배송보류',
     PARTIAL_SHIPPED: '부분 등록 완료',
     SHIPPED: '송장등록 완료', INVOICE_REGISTERED: '송장등록 완료', EXTERNAL_MANUAL_DISPATCH: '송장등록 완료',
     DISPATCHED: '송장등록 완료', DEPARTURE: '송장등록 완료', NONE_TRACKING: '송장등록 완료',
@@ -4996,7 +5443,8 @@ function orderStatusKo(st) {
 function orderStatusClass(st) {
   const u = String(st || '').toUpperCase();
   if (u === 'ACCEPT' || u === 'PAYED') return 'pill pill-pay';
-  if (u === 'CONFIRMED' || u === 'INSTRUCT' || u === 'PREPARING' || u === 'PARTIAL_SHIPPED') return 'pill pill-prep';
+  if (u === 'CONFIRMED' || u === 'INSTRUCT' || u === 'PREPARING' || u === 'PARTIAL_SHIPPED' || u === 'SHIPPING_STANDBY') return 'pill pill-prep';
+  if (u === 'SHIPPING_HOLD') return 'pill pill-cancel';
   if (u === 'SHIPPED' || u === 'INVOICE_REGISTERED' || u === 'EXTERNAL_MANUAL_DISPATCH' || u === 'DISPATCHED' || u === 'DEPARTURE' || u === 'NONE_TRACKING') return 'pill pill-ship';
   if (u === 'DELIVERING') return 'pill pill-deliv';
   if (u === 'FINAL_DELIVERY' || u === 'DELIVERED' || u === 'PURCHASE_DECIDED') return 'pill pill-done';
@@ -5071,6 +5519,12 @@ async function loadOrders(offset = 0) {
       tbody.innerHTML = data.orders.map(o => {
         const dtStr = fmtOrderDateKst(o.ordered_at || o.updated_at_utc);
         const mallLabel = o.display_name || o.account_code;
+        const marketBadgeHtml = o.market_label_ko
+          ? `<div style="margin-top:2px;"><span style="display:inline-block;padding:1px 6px;border-radius:10px;font-size:11px;font-weight:600;background:${o.market_id === 'gmarket' ? '#dcfce7;color:#166534' : (o.market_id === 'auction' ? '#fee2e2;color:#991b1b' : '#e0f2fe;color:#075985')};">${escHtml(o.market_label_ko)}</span></div>`
+          : '';
+        const marketOrdHtml = o.market_order_no
+          ? `<div style="font-size:11px;color:#64748b;margin-top:2px;">마켓: <code>${escHtml(o.market_order_no)}</code></div>`
+          : '';
         const buyerHtml = (o.orderer_name && o.orderer_name !== o.receiver_name)
           ? `<div style="font-size:11px;color:#64748b;margin-top:2px;">구매자: ${escHtml(o.orderer_name)}</div>` : '';
         const phoneLines = [];
@@ -5084,9 +5538,9 @@ async function loadOrders(offset = 0) {
         const trackHtml = o.tracking_no ? `<code>${escHtml(o.tracking_no)}</code>` : '<span style="color:#94a3b8;">-</span>';
         return (
           `<tr style="cursor:pointer;" onclick="openOrderDetail('${escHtml(o.account_code)}','${escHtml(o.external_order_id)}')">` +
-          `<td style="white-space:nowrap;"><strong>${escHtml(mallLabel)}</strong></td>` +
+          `<td style="white-space:nowrap;"><strong>${escHtml(mallLabel)}</strong>${marketBadgeHtml}</td>` +
           `<td style="white-space:nowrap;font-size:12px;color:#475569;">${escHtml(dtStr)}</td>` +
-          `<td style="white-space:nowrap;"><code>${escHtml(o.external_order_id)}</code></td>` +
+          `<td style="white-space:nowrap;"><code>${escHtml(o.external_order_id)}</code>${marketOrdHtml}</td>` +
           `<td style="white-space:nowrap;"><span class="${orderStatusClass(o.effective_status || o.order_status)}">${escHtml(o.status_label_ko || orderStatusKo(o.effective_status || o.order_status))}</span></td>` +
           `<td style="white-space:nowrap;"><strong>${escHtml(o.receiver_name || '-')}</strong>${buyerHtml}</td>` +
           `<td style="white-space:nowrap;font-size:12px;">${phoneHtml}</td>` +
@@ -5119,19 +5573,31 @@ async function openOrderDetail(accountCode, orderId) {
       return;
     }
     const s = d.summary || {};
+    const hasMultiShip = Array.isArray(s.shipments_summary) && s.shipments_summary.length > 1;
+    const shipsHtml = hasMultiShip
+      ? '<div style="margin-bottom:8px;"><b>배송별 수취인 (' + s.shipments_summary.length + '건):</b>' +
+        '<table><thead><tr><th>배송코드</th><th>수취인</th><th>연락처</th><th>주소</th><th>수량</th></tr></thead><tbody>' +
+        s.shipments_summary.map(sh => `<tr><td><code>${escHtml(sh.shipping_code || '-')}</code></td><td>${escHtml(sh.receiver_name || '-')}</td><td>${escHtml(sh.phone || '-')}</td><td>${escHtml(sh.address || '-')}</td><td>${sh.total_qty ?? 0}</td></tr>`).join('') +
+        '</tbody></table></div>'
+      : '';
     const itemsHtml = (s.items && s.items.length)
-      ? '<table><thead><tr><th>상품명</th><th>옵션</th><th>SKU/코드</th><th>수량</th></tr></thead><tbody>' +
-        s.items.map(it => `<tr><td>${escHtml(it.name)}</td><td>${escHtml(it.option || '-')}</td><td><code>${escHtml(it.sku || '-')}</code></td><td>${it.qty}</td></tr>`).join('') +
+      ? '<table><thead><tr>' + (hasMultiShip ? '<th>배송코드 / 수취인</th>' : '') + '<th>상품명</th><th>옵션</th><th>SKU/코드</th><th>수량</th></tr></thead><tbody>' +
+        s.items.map(it => '<tr>' + (hasMultiShip ? `<td><code>${escHtml(it.shipping_code || '-')}</code>${it.receiver_name ? ' · ' + escHtml(it.receiver_name) : ''}</td>` : '') + `<td>${escHtml(it.name)}</td><td>${escHtml(it.option || '-')}</td><td><code>${escHtml(it.sku || '-')}</code></td><td>${it.qty}</td></tr>`).join('') +
         '</tbody></table>'
       : '<div style="font-size:12px;color:#64748b;">파싱된 상품 항목 없음 (아래 원본 JSON 확인)</div>';
+    const marketDetailLine = s.market_label_ko
+      ? `<b>판매처(마켓):</b> ${escHtml(s.market_label_ko)}${s.market_order_no ? ` &nbsp;|&nbsp; <b>마켓주문번호:</b> <code>${escHtml(s.market_order_no)}</code>` : ''}<br>`
+      : '';
     panel.innerHTML =
       `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">` +
       `<strong>${escHtml(d.display_name || d.account_code)} [${escHtml(d.account_code)}] · 주문번호 ${escHtml(d.external_order_id)} · ${escHtml(orderStatusKo(d.order_status))} (${escHtml(d.order_status)})</strong>` +
       `<button class="sec" style="padding:3px 9px;font-size:12px;" onclick="document.getElementById('orderDetailPanel').style.display='none'">닫기</button></div>` +
       `<div style="font-size:13px;line-height:1.6;margin-bottom:8px;">` +
+      marketDetailLine +
       `<b>수취인:</b> ${escHtml(s.receiver_name || '-')} &nbsp;|&nbsp; <b>연락처:</b> ${escHtml(s.phone || '-')} &nbsp;|&nbsp; <b>우편번호:</b> ${escHtml(s.zipcode || '-')}<br>` +
       `<b>주소:</b> ${escHtml(s.address || '-')}<br>` +
       `<span style="font-size:12px;color:#64748b;">문서버전 v${d.doc_version} · 최근작업 ${escHtml(d.last_work_id || '-')} · 갱신(UTC) ${escHtml(d.updated_at_utc || '-')}</span></div>` +
+      shipsHtml +
       itemsHtml +
       `<details style="margin-top:8px;"><summary style="cursor:pointer;font-size:12px;color:#334155;">원본 API JSON 전체 보기</summary>` +
       `<pre class="log-box" style="margin-top:6px;max-height:280px;">${escHtml(JSON.stringify(d.doc, null, 2))}</pre></details>`;
